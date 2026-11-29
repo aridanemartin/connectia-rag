@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { v5 as uuidv5 } from "uuid";
+import { normalizeExtractedText } from "../sources/content-hash.js";
 import type {
   Chunk,
   ChunkInput,
@@ -8,7 +9,7 @@ import type {
   PageSection,
   TextChunkingErrorCode,
 } from "./document.types.js";
-import { hasExtractableText, normalizeExtractedText } from "./pdf-extractor.js";
+import { hasExtractableText } from "./pdf-extractor.js";
 
 export type {
   Chunk,

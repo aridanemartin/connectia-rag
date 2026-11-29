@@ -2,11 +2,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  normalizeExtractedText,
-  PdfExtractor,
-} from "../../src/documents/pdf-extractor.js";
+import { PdfExtractor } from "../../src/documents/pdf-extractor.js";
 import { TextChunker } from "../../src/documents/text-chunker.js";
+import { normalizeExtractedText } from "../../src/sources/content-hash.js";
 import { createTestPdf } from "../support/create-test-pdf.js";
 
 const DOCUMENT_ID = "00000000-0000-4000-8000-000000000001";
