@@ -2,7 +2,7 @@ import type { SourceKind } from "./sources.types.js";
 
 const SITES_HOST = "sites.google.com";
 const DOCS_HOST = "docs.google.com";
-const DOC_PATH = /^\/document\/d\/([A-Za-z0-9_-]+)(?:\/|$)/u;
+const DOC_PATH = /^\/document\/d\/([A-Za-z0-9_-]{20,})(?:\/|$)/u;
 const SITES_PATH = /^\/[^/]+\/[^/]+/u;
 
 /**
@@ -36,6 +36,7 @@ export function toFetchUrl(url: URL): URL {
     const fetchUrl = new URL(url.href);
     fetchUrl.search = "";
     fetchUrl.hash = "";
+    fetchUrl.pathname = fetchUrl.pathname.replace(/\/+$/u, "");
     return fetchUrl;
   }
   throw new Error(`Unsupported source url: ${url.href}`);

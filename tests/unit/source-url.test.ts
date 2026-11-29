@@ -34,4 +34,41 @@ describe("source url", () => {
   it("throws when asked to fetch an unsupported url", () => {
     expect(() => toFetchUrl(new URL("https://www.todofp.es/x"))).toThrow(Error);
   });
+
+  it("rejects published-to-web docs and short ids", () => {
+    const published = new URL(
+      "https://docs.google.com/document/d/e/2PACX-1vTabcdefghijklmnop/pub",
+    );
+    expect(detectSourceKind(published)).toBeNull();
+    expect(() => toFetchUrl(published)).toThrow(Error);
+    expect(
+      detectSourceKind(new URL("https://docs.google.com/document/d/abc/edit")),
+    ).toBeNull();
+  });
+
+  it("normalizes sites urls with trailing slash and uppercase host", () => {
+    const plain = toFetchUrl(
+      new URL("https://sites.google.com/ieselrincon.es/ciberseguridad/inicio"),
+    );
+    const slash = toFetchUrl(
+      new URL("https://sites.google.com/ieselrincon.es/ciberseguridad/inicio/"),
+    );
+    const upper = toFetchUrl(
+      new URL("https://SITES.GOOGLE.COM/ieselrincon.es/ciberseguridad/inicio/"),
+    );
+    expect(slash.href).toBe(plain.href);
+    expect(upper.href).toBe(plain.href);
+    expect(
+      toFetchUrl(new URL("https://sites.google.com/ieselrincon.es/site/")).href,
+    ).toBe("https://sites.google.com/ieselrincon.es/site");
+  });
+
+  it("rejects a sites url with a single path segment", () => {
+    expect(
+      detectSourceKind(new URL("https://sites.google.com/ieselrincon.es")),
+    ).toBeNull();
+    expect(
+      detectSourceKind(new URL("https://sites.google.com/ieselrincon.es/")),
+    ).toBeNull();
+  });
 });
