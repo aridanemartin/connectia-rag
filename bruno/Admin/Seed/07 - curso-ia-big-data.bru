@@ -1,0 +1,30 @@
+meta {
+  name: Seed curso-ia-big-data
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/sources
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "url": "https://sites.google.com/ieselrincon.es/inteligenciaartificialybigdata/inicio",
+    "title": "Curso de Especialización en Inteligencia Artificial y Big Data",
+    "academicYear": "2026-2027",
+    "audience": "externo",
+    "requiresReview": false
+  }
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}

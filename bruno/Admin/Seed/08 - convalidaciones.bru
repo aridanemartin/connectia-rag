@@ -1,0 +1,30 @@
+meta {
+  name: Seed convalidaciones
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/sources
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "url": "https://docs.google.com/document/d/1525uY-ETdxrCrMxt_5yAB0y8CtMTaX-38VJpI6SY7Hs/edit?tab=t.0#heading=h.fu0zfusa5sr9",
+    "title": "Convalidaciones",
+    "academicYear": "2026-2027",
+    "audience": "alumno",
+    "requiresReview": false
+  }
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}

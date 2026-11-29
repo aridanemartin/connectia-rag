@@ -1,0 +1,30 @@
+meta {
+  name: Seed matricula-ib
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/sources
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "url": "https://sites.google.com/ieselrincon.es/matrcula-ib/inicio",
+    "title": "Matrícula IB",
+    "academicYear": "2026-2027",
+    "audience": "externo",
+    "requiresReview": false
+  }
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}

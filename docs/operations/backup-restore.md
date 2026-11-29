@@ -219,7 +219,7 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-3. Re-upload the PDF corpus and re-index all documents.
+3. Register the Sources (for example with `bruno/Admin/Seed`) and run Comprobaciones until every Source reports `ok`. New or changed institutional content creates fresh Versions, embeddings, and Qdrant payloads; no PDF re-upload is needed. Review and activate candidates when the activation policy or a warning requires approval.
 
 ---
 

@@ -1,0 +1,30 @@
+meta {
+  name: Seed curso-videojuegos
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/sources
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "url": "https://sites.google.com/ieselrincon.es/desarrollodevideojuegosyrealid/inicio",
+    "title": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
+    "academicYear": "2026-2027",
+    "audience": "externo",
+    "requiresReview": false
+  }
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}

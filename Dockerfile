@@ -42,7 +42,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/scripts ./scripts
 
 # Create persistent data directories
-RUN mkdir -p /data/sqlite /data/tmp
+RUN mkdir -p /data/sqlite
 
 # Run as an unprivileged user (the official node image already provides the
 # "node" user; we just need to ensure our /data directories are writable).
@@ -76,7 +76,7 @@ RUN npm ci
 
 COPY tsconfig.json ./
 
-RUN mkdir -p /data/sqlite /data/tmp && chown -R node:node /data /app
+RUN mkdir -p /data/sqlite && chown -R node:node /data /app
 
 USER node
 

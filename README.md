@@ -1,24 +1,16 @@
 # connectia-rag
 
-Teacher-owned, Spanish-only RAG service for the Connectia course project. The
-service is designed for Node.js and TypeScript with LangChain, Ollama, Qdrant,
-SQLite, and Docker Compose on Ubuntu Server.
+Teacher-owned, Spanish-only RAG service for the Connectia course project. Sources are read directly from institutional Google Sites and Google Docs, kept up to date with scheduled Comprobaciones, indexed by section in Qdrant, and cited with their original URL.
 
 ## Prerequisites
 
-- **Docker Engine** 27.x and **Docker Compose** plugin v2.x
-- **Node.js** 24.x (for local development without Docker)
-- **Git**
-- At least **8 GB RAM** and **4 CPU cores** (for Ollama `gemma3:12b`)
+- Docker Engine 27.x and Docker Compose plugin v2.x
+- Node.js 24.x (for development without Docker)
+- Git
 - Ubuntu Server 24.04 LTS or compatible Linux
+- At least 8 GB RAM and 4 CPU cores (for `gemma3:12b`)
 
 ```bash
-# Quick check
-docker --version
-docker compose version
-node --version   # 24.x required
-
-# Clone the repository
 git clone https://github.com/aridanemartin/connectia-rag.git
 cd connectia-rag
 ```
@@ -27,45 +19,29 @@ cd connectia-rag
 
 ## 1. Configuration
 
-Copy the environment template and set your own values:
+Copy `.env.example` to `.env` and set a strong public `AUTH_TOKEN` (32 characters or more). An independent `ADMIN_AUTH_TOKEN` is optional but required to use the admin API and the Bruno Admin collection. If configured, it must also be at least 32 characters and **different** from `AUTH_TOKEN`.
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and set at minimum:
+The public token and admin token are never interchangeable. Without `ADMIN_AUTH_TOKEN`, every `/api/v1/admin` request returns 404. `AUTH_DISABLED=true` never opens admin or public HTTP endpoints.
 
-```ini
-# Required: a strong secret token (at least 32 characters)
-AUTH_TOKEN=replace-with-a-secret-token-of-at-least-32-characters
+Sources use `SOURCE_ALLOWED_HOSTS`, fetch timeouts, maximum response bytes, failure thresholds, and a fixed hourly interval configured through the six `SOURCE_*` values in `.env.example`. The default allow-list is Google Sites, Google Docs, and `*.googleusercontent.com`.
 
-# Optional: Caddy site address (":80" for local, or a domain for TLS)
-SITE_ADDRESS=:80
-```
-
-The `.env` file is excluded from version control by `.gitignore`.
+For local HTTP development with Caddy, keep `SITE_ADDRESS=:80`.
 
 ---
 
 ## 2. Stack startup
 
-Start all services with Docker Compose:
+Start the complete stack:
 
 ```bash
 docker compose up -d --build
 ```
 
-This starts five services:
-
-| Service | Purpose |
-|---|---|
-| `api` | RAG API (Express, port 3000) |
-| `ollama` | LLM inference server |
-| `model-init` | One-shot model downloader (see Section 3) |
-| `qdrant` | Vector database |
-| `caddy` | Reverse proxy (ports 80/443) |
-
-Monitor the startup:
+This starts five services: `api` (Express), `ollama`, `model-init`, `qdrant`, and `caddy`. Only Caddy exposes production HTTP ports. API, Ollama, and Qdrant remain internal to Compose. Logs are available with:
 
 ```bash
 docker compose logs -f api
@@ -75,412 +51,314 @@ docker compose logs -f api
 
 ## 3. Model warmup
 
-The first start automatically downloads Ollama models (`gemma3:12b` and
-`qwen3-embedding:0.6b`) via the `model-init` service, which can take several
-minutes. The API will not accept requests until all dependencies are healthy.
-
-To wait for models to be ready from the command line (useful in scripts or
-after a restart):
+The initial `model-init` run downloads `gemma3:12b` and `qwen3-embedding:0.6b`. It may take several minutes; the API remains unready until models are healthy.
 
 ```bash
 npm run wait:models
-```
-
-This polls `OLLAMA_BASE_URL` (default `http://localhost:11434`) until both
-models are registered, with a 3-minute timeout.
-
-Verify models are loaded:
-
-```bash
 curl http://localhost:11434/api/tags
-```
-
-The API's readiness endpoint reports dependency health:
-
-```bash
 curl http://localhost/health/ready
 ```
 
+Use `/health/live` for liveness and `/health/ready` for SQLite, Qdrant, collection dimensions, Ollama, embedding-model, and chat-model readiness.
+
 ---
 
-## 4. Fixture generation
+## 4. Source registration
 
-Generate the synthetic Spanish corpus (deterministic PDFs, manifests, and
-metadata):
+Review the real Sources in `fixtures/sources/manifest.json` (eight institutional URLs for `2026-2027`). Then configure `adminToken` in Bruno's local environment to your distinct admin secret and run each request in `bruno/Admin/Seed` once. The first seven Sources use audience `externo`; `convalidaciones` uses `alumno`.
 
-```bash
-npm run fixtures:generate
+```text
+bruno/Admin/Seed/
+├── 01 - matricula-ciclos.bru
+├── 02 - matricula-eso-bachillerato.bru
+├── 03 - matricula-ib.bru
+├── 04 - curso-videojuegos.bru
+├── 05 - curso-python.bru
+├── 06 - curso-ciberseguridad.bru
+├── 07 - curso-ia-big-data.bru
+└── 08 - convalidaciones.bru
 ```
 
-This produces:
-- **PDFs** under `fixtures/pdfs/` — 11 PDFs covering ten topics plus one
-  replacement version for annual replacement testing
-- **Sources** under `fixtures/sources/` — JSON documents with Spanish text
-  content, fictional contact data under `example.invalid`
-- **Manifest** at `fixtures/corpus.manifest.json` — maps documents to versions,
-  academic years, and source files
-
-The fixture generator is deterministic: running it twice produces identical
-outputs (byte-stable PDFs).
-
-Seed all documents into the running API:
+Equivalent direct registration:
 
 ```bash
-npm run corpus:seed
+curl -X POST http://localhost/api/v1/admin/sources \
+  -H "Authorization: Bearer $(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://sites.google.com/ieselrincon.es/ciberseguridad/inicio","title":"Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información","academicYear":"2026-2027","audience":"externo","requiresReview":false}'
 ```
 
-This indexes all 11 PDFs via the canonical HTTP API and activates them.
+Google Docs edit URLs (including `?tab=…#heading=…`) are normalized to `export?format=html`. Duplicate normalized forms return `409 SOURCE_ALREADY_REGISTERED`; unrelated URLs return `SOURCE_URL_UNSUPPORTED`, and a configured host outside the allow-list returns `SOURCE_HOST_NOT_ALLOWED`.
+
+Inspect registrations with `GET /api/v1/admin/sources`. Copy a returned `id` into `{{sourceId}}` in Bruno; IDs are runtime state, not fixture constants.
 
 ---
 
 ## 5. Indexing
 
-Index a single PDF document via the API:
+On startup the scheduler runs one Comprobación, then repeats it every `SOURCE_CHECK_INTERVAL_MS` (3,600,000 ms by default). Creating or changing a Source's normalized fetch URL triggers one too. Manual updates use `POST /api/v1/admin/sources/:sourceId/check`. Check results are synchronous and report `new_version`, `unchanged`, `in_progress`, or a classified failure.
 
-```bash
-curl -X POST http://localhost/api/v1/indexing/jobs \
-  -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)" \
-  -H "Idempotency-Key: $(uuidgen)" \
-  -F "file=@path/to/document.pdf" \
-  -F "documentId=$(uuidgen)" \
-  -F "versionId=$(uuidgen)" \
-  -F "title=Normativa de matrícula" \
-  -F "academicYear=2026-2027"
-```
+The exact ingestion sequence is:
 
-The response includes a `jobId`:
+1. **Comprobación, descarga segura y extracción:** validate HTTPS, host, redirects, resolved IP, response class, timeout, and size. Extract meaningful headings, paragraphs, list items, links, and image alt text from Google Sites/Docs.
+2. **hash normalizado y trabajo de indexación:** normalize Unicode, whitespace, controls, and source text; include related link URLs. If the hash changed, create a Version in `INDEXING` and enqueue one trabajo de indexación with the extracted document as JSON. Unchanged content only updates `lastSuccessAt`/check metadata.
+3. **Troceo por secciones:** `SectionChunker` creates deterministic section chunks. Small sections merge with siblings, long ones split at block boundaries with safe overlap, and bare URLs move from chunk text into related links. Image-only and missing-section warnings never disappear silently.
+4. **Embeddings con prefijo:** generate batched Ollama embeddings from `Título › Sección padre › Sección` plus two newlines and the chunk text. Each chunk has a stable UUIDv5 point ID based on `versionId:chunkIndex`.
+5. **Almacenamiento del payload de Qdrant:** store the vector and canonical payload with `documentId`, `versionId`, `documentTitle`, `academicYear`, `sectionPath`, required `section`, `chunkIndex`, `contentHash`, `text`, and `links`. No page field, point ID, or embeddingText belongs in the payload.
+6. **READY y política de activación:** persist chunker and policy warnings, then mark the candidate `READY`. Auto-activate only when it has sections, does not shrink text by more than 50%, has no detected academic-year mismatch, and does not require review. The previous ACTIVE Version is immediately archived and its cleanup queued; an `IMAGE_ONLY_SECTION` warning alone does not prevent activation.
 
-```json
-{"jobId": "uuid", "status": "queued", "requestId": "uuid"}
-```
-
-Poll the job status:
-
-```bash
-curl -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)" \
-  http://localhost/api/v1/indexing/jobs/<jobId>
-```
-
-When the job reaches `status: "completed"`, the document version is ready for
-activation.
+Use `GET /api/v1/admin/sources/:sourceId/versions` to inspect state and warnings. Recorded transient failures retain ACTIVE content; persistent failures are archived only after the configured threshold.
 
 ---
 
 ## 6. Activation
 
-Activate a version so it becomes available for question answering:
+Inspect section views or candidate changes:
 
 ```bash
-curl -X POST "http://localhost/api/v1/documents/<documentId>/versions/<versionId>/activate" \
-  -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)"
+curl -H "Authorization: Bearer $(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)" \
+  http://localhost/api/v1/admin/versions/<versionId>/chunks
+
+curl -H "Authorization: Bearer $(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)" \
+  http://localhost/api/v1/admin/versions/<versionId>/diff
 ```
 
-Response:
+The diff compares the target with the same document's ACTIVE Version, pairing repeated section paths by occurrence. It reports added, removed, changed-before/after, and unchanged chunks; the first Version has no comparison target and everything is added.
 
-```json
-{"documentId": "uuid", "versionId": "uuid", "state": "ACTIVE"}
+Approve a READY Version:
+
+```bash
+ADMIN_TOKEN=$(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)
+curl -X POST http://localhost/api/v1/admin/versions/<versionId>/activate \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
-Activating a new version for a document that already has an active version
-automatically archives the previous one.
+Response: `{ documentId, versionId, state: "ACTIVE" }`. The operation replaces any previous sibling ACTIVE Version; a non-READY target returns `VERSION_NOT_READY`, and an unknown Version returns `VERSION_NOT_FOUND`.
 
 ---
 
 ## 7. Questions
 
-Ask a question against all active documents:
+Audience is hierarchical: **externo ⊂ alumno ⊂ profesor**. Each request declares `audience` (`externo` by default): an external user sees only public Sources, an alumno sees external + alumno, and profesor sees all three. `LifecycleService` maps visible audiences to ACTIVE Version IDs using SQLite's current Source audience. Qdrant always filters retrieval by those IDs, without reindexing an audience edit.
 
 ```bash
 curl http://localhost/api/v1/questions \
-  -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)" \
+  -H "Authorization: Bearer $(grep '^AUTH_TOKEN=' .env | cut -d= -f2)" \
   -H "Content-Type: application/json" \
-  -d '{"question": "¿Cuál es el plazo de matrícula?"}'
+  -d '{"question":"¿Cuál es el horario del curso de especialización en Ciberseguridad?","audience":"externo"}'
 ```
 
-Response:
+The system prompt receives the current `DD/MM/YYYY` in `Atlantic/Canary`, must explicitly flag expired deadlines without inventing new ones, and cannot emit URLs. Answers with a bare URL are rejected through one repair attempt.
+
+Citations combine verified Qdrant chunk data with Source data in SQLite: `documentId`, `versionId`, `documentTitle`, required `section`, `sectionPath`, `academicYear`, `excerpt`, original `sourceUrl`, related `links`, and `checkedAt`. There is no page field and the model cannot invent those values.
 
 ```json
 {
   "status": "found",
-  "answer": "El plazo de matrícula termina el 15 de julio de 2026.",
-  "citations": [
-    {
-      "documentTitle": "Normativa de matrícula",
-      "page": 3,
-      "academicYear": "2026-2027",
-      "excerpt": "El plazo de matrícula termina el 15 de julio de 2026."
-    }
-  ],
+  "answer": "Entre las 8:00 y las 14:00.",
+  "citations": [{
+    "documentId": "uuid",
+    "versionId": "uuid",
+    "documentTitle": "Curso de Especialización en Ciberseguridad...",
+    "section": "Estructura del Curso",
+    "sectionPath": ["Estructura del Curso"],
+    "academicYear": "2026-2027",
+    "excerpt": "En el curso 26-27 se impartirá entre las 8:00 y las 14:00.",
+    "sourceUrl": "https://sites.google.com/ieselrincon.es/ciberseguridad/inicio",
+    "links": [],
+    "checkedAt": "2026-11-29T10:00:00.000Z"
+  }],
   "requestId": "uuid"
 }
 ```
+
+A question without supporting evidence returns `{ status: "not_found", answer: null, citations: [] }`.
 
 ---
 
 ## 8. Preview
 
-Before activating, preview a READY version alongside the currently active
-documents:
+Preview a READY or ACTIVE candidate without changing lifecycle state:
 
 ```bash
-curl -X POST "http://localhost/api/v1/documents/<documentId>/versions/<versionId>/preview" \
-  -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)" \
+ADMIN_TOKEN=$(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)
+curl -X POST http://localhost/api/v1/admin/versions/<versionId>/preview \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"question": "¿Cuál es el horario?"}'
+  -d '{"question":"¿Cuál es el horario?","audience":"externo"}'
 ```
 
-The response shape is the same as `POST /api/v1/questions`. The candidate
-version is included in the search scope alongside all other active documents.
+The candidate is always included, even if its Source is broader than the request audience. Other ACTIVE Versions are filtered through the same audience hierarchy as normal questions. Citations retain the same Source URL, links, and checked timestamp. An invalid target returns `VERSION_NOT_PREVIEWABLE`; queue behavior and `Retry-After` remain consistent with `/api/v1/questions`.
 
 ---
 
 ## 9. Archive
 
-Archive a version to remove it from the active set:
+Archive immediately removes a Version from search membership while preserving its database history:
 
 ```bash
-curl -X POST "http://localhost/api/v1/documents/<documentId>/versions/<versionId>/archive" \
-  -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)"
+ADMIN_TOKEN=$(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)
+curl -X POST http://localhost/api/v1/admin/versions/<versionId>/archive \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
-Response:
-
-```json
-{"documentId": "uuid", "versionId": "uuid", "state": "ARCHIVED"}
-```
-
-Archived versions are cleaned up from the vector store by a background worker.
+The response contains `state: "ARCHIVED"`. Archiving is idempotent and schedules Qdrant cleanup once, so old vectors do not reappear even if cleanup retries later. Reactivation requires an approved candidate Version, not direct resurrection of an archived one.
 
 ---
 
 ## 10. Tests
 
-The project includes five test suites:
-
 ```bash
-# Unit tests (fast, no external dependencies)
+# Local unit, contract and integration suites
 npx vitest run tests/unit/
-
-# Contract tests (API contract, compose config, documentation)
 npx vitest run tests/contract/
-
-# Integration tests (Qdrant testcontainers, fake Ollama)
 npx vitest run tests/integration/
-
-# E2E tests (full stack with testcontainers)
 npx vitest run tests/e2e/
 
-# Evaluation tests (Spanish RAG quality against a labelled set)
-npx vitest run tests/evaluations/
-
-# All tests except evaluations and Docker-dependent integration
+# All default tests (evaluations and Docker-only Qdrant excluded)
 npm test
+
+# Recorded real Sources: local HTML + deterministic fake Ollama + disposable Qdrant
+npm run test:evaluations
 ```
+
+Recorded evaluations bundle one shared corpus of all eight Sources and require Docker/Testcontainers, but never call public websites. Optional real content and real-model evaluation uses:
+
+```bash
+# Requires Docker and the configured real Ollama models
+npm run eval:live
+```
+
+`eval:live` is optional and intentionally outside default CI: it uses real manifest URLs and reports content drift. It is not an offline test and is never a required default test.
 
 ---
 
 ## 11. Load test
 
-Run the load test suite against a running server:
+Against a running, registered corpus:
 
 ```bash
-# Ensure the API is running (docker compose up -d) and has seeded data
 npm run test:load
 ```
 
-The test uses [autocannon](https://github.com/mcollina/autocannon) with
-100 connections for 30 seconds, hitting a mix of question and health endpoints.
-It asserts:
-
-- Zero connection errors
-- Only 200/429 HTTP status codes
-- API stays healthy after the burst
-- RSS within 20% tolerance
+Autocannon sends 100 simultaneous connections for 30 seconds. The run checks connection errors, bounded queue backpressure (only 200/429), health, and memory behavior.
 
 ---
 
 ## 12. Diagnostics
 
-Diagnostics are opt-in. Enable them in `.env`:
+Opt in through `.env`:
 
 ```ini
 DIAGNOSTICS_ENABLED=true
 ```
 
-Use the CLI to inspect recent question-answer pairs:
-
 ```bash
-# List the last 20 diagnostics entries
-tsx src/diagnostics/diagnostics.cli.ts list
-
-# List with a custom limit
 tsx src/diagnostics/diagnostics.cli.ts list --limit 50
-
-# Purge expired entries
 tsx src/diagnostics/diagnostics.cli.ts purge
 ```
 
-Diagnostics automatically expire after `DIAGNOSTICS_TTL_HOURS` (default: 24).
+Diagnostics expire after 24 hours by default. They are only available through authenticated CLI inspection, not as an external diagnostic backend.
 
 ---
 
 ## 13. Annual replacement
 
-Each academic year, documents need to be updated with new versions. The
-fixture system models this through the `replacement` topic, which provides
-two versions of the same document for different academic years.
+Each academic year:
 
-### Generate new annual PDFs
+1. Edit Source metadata (`academicYear`, audience, or requiresReview) with `PATCH /api/v1/admin/sources/:sourceId`. Audience-only changes affect visibility immediately without reindexing; metadata-only edits never reset omitted `requiresReview`.
+2. Use **Check Source Now** or wait for the hourly Comprobación. The normalized content hash decides whether to create a new INDEXING Version rather than making a Version merely because the calendar year changed.
+3. Compare the candidate with ACTIVE in **Diff Candidate**. Auto-activation applies the same section, shrinkage, academic-year, and review guards. If a warning blocks activation, approve manually only after review.
 
-```bash
-npm run fixtures:generate
-```
-
-The manifest at `fixtures/corpus.manifest.json` maps each document to its
-versions. Documents with multiple versions represent the annual replacement
-workflow — for example, a `jornada` document with versions for both
-`2025-2026` and `2026-2027`.
-
-### Seed the new corpus
+To refresh recorded institutional HTML for development fixtures, verify the manifest, then run:
 
 ```bash
-npm run corpus:seed
+npm run fixtures:record
+npm run test:evaluations
 ```
 
-The seeder issues `POST /api/v1/indexing/jobs` for each PDF, then polls
-until all jobs complete. After seeding, the new versions are in the `READY`
-state.
-
-### Activate the new versions
-
-Each document's seeder activates the version marked `"activate": true` in the
-manifest. To activate a specific new version manually:
-
-```bash
-curl -X POST "http://localhost/api/v1/documents/<documentId>/versions/<newVersionId>/activate" \
-  -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)"
-```
-
-The system automatically archives the previous active version for the same
-document, ensuring only one version per document is active at any time.
-
-### Verify the replacement
-
-```bash
-# Ask a question only the new version should answer
-curl http://localhost/api/v1/questions \
-  -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)" \
-  -H "Content-Type: application/json" \
-  -d '{"question": "¿Cuál es el horario del nuevo curso?"}'
-```
+Backups retain environment configuration and source history, not just vectors; after restoring them, Comprobaciones retrieve current institutional Source content normally.
 
 ---
 
 ## 14. Ubuntu backup/restore
 
-See [docs/operations/backup-restore.md](docs/operations/backup-restore.md) for
-detailed backup and restore procedures covering:
-
-- SQLite database backup (online via better-sqlite3)
-- Qdrant vector index snapshots
-- Environment configuration backup
-- Automated backup script with cron
-- Point-in-time restore
-- Disaster recovery plan
-
-For production deployment on Ubuntu Server, see
-[docs/operations/ubuntu-server.md](docs/operations/ubuntu-server.md).
+See [docs/operations/backup-restore.md](docs/operations/backup-restore.md) for online SQLite backup, Qdrant snapshots, environment backup, automated cron backups, point-in-time restore, and disaster recovery. Register restored Sources or run existing Comprobaciones afterwards to validate content and, if required, accumulate new Versions. See [docs/operations/ubuntu-server.md](docs/operations/ubuntu-server.md) for deployment and update procedures.
 
 ---
 
 ## Architecture
 
-```
-                    ┌──────────┐
-                    │  Caddy   │  ports 80/443
-                    │  Proxy   │
-                    └────┬─────┘
-                         │
-                    ┌────▼─────┐
-                    │   API    │  Express, port 3000
-                    │ (Node.js)│
-                    └┬────┬───┬┘
-                     │    │   │
-              ┌──────▼┐ ┌─▼──▼┐ ┌──────────┐
-              │Qdrant │ │SQLite│ │  Ollama  │
-              │Vector │ │Meta- │ │  LLM +   │
-              │  DB   │ │data  │ │Embeddings│
-              └───────┘ └──────┘ └──────────┘
+```text
+Caddy → API (Express + Sources + SectionChunker + workers)
+         ├── SQLite (sources, Versions, jobs, warnings, citations)
+         ├── Qdrant (section embeddings + canonical payloads)
+         └── Ollama (chat + embeddings)
+
+Scheduler hourly/trigger → SourceCheckService → IndexingWorker → activation
 ```
 
-- **API**: Express.js server exposing `/api/v1/` routes
-- **Qdrant**: Vector database for semantic search over document chunks
-- **SQLite**: Application state — documents, versions, jobs, diagnostics
-- **Ollama**: Local LLM inference (`gemma3:12b`) and embeddings
-  (`qwen3-embedding:0.6b`)
-- **Caddy**: Reverse proxy with automatic TLS via Let's Encrypt
+- **API:** Express, Zod, admin bearer separated from public bearer auth.
+- **Sources:** current institutional URLs, normalized fetch/extraction, content hashes, check metadata, and audiences.
+- **SQLite:** authoritative Version state, Source data, job metadata, cleanup and optional diagnostics.
+- **Qdrant:** verified section-payload vectors; URLs are enriched later from SQLite at answer time.
 
 ---
 
 ## API overview
 
-| Method | Path | Auth | Description |
+| Method | Path | Auth | Purpose |
 |---|---|---|---|
-| `GET` | `/health/live` | No | Liveness check |
-| `GET` | `/health/ready` | No | Readiness check (dependencies) |
-| `POST` | `/api/v1/indexing/jobs` | Yes | Enqueue a PDF for indexing |
-| `GET` | `/api/v1/indexing/jobs/:jobId` | Yes | Poll indexing job status |
-| `POST` | `/api/v1/documents/:id/versions/:vid/activate` | Yes | Activate a version |
-| `POST` | `/api/v1/documents/:id/versions/:vid/archive` | Yes | Archive a version |
-| `POST` | `/api/v1/documents/:id/versions/:vid/preview` | Yes | Preview a candidate |
-| `POST` | `/api/v1/questions` | Yes | Ask a question |
-| `GET` | `/openapi.json` | Yes | OpenAPI specification |
-| `GET` | `/docs` | Yes | Swagger UI |
+| `GET` | `/health/live`, `/health/ready` | No | Liveness/readiness |
+| `POST, GET` | `/api/v1/admin/sources` | Admin Bearer | Register and list Sources |
+| `GET, PATCH, DELETE` | `/api/v1/admin/sources/:sourceId` | Admin Bearer | Read, edit, or archive/delete a Source |
+| `POST` | `/api/v1/admin/sources/:sourceId/check` | Admin Bearer | Synchronous Comprobación |
+| `GET` | `/api/v1/admin/sources/:sourceId/versions` | Admin Bearer | Version summaries and warnings |
+| `GET` | `/api/v1/admin/versions/:versionId/chunks` | Admin Bearer | Ordered section chunks |
+| `GET` | `/api/v1/admin/versions/:versionId/diff` | Admin Bearer | Candidate ↔ ACTIVE comparison |
+| `POST` | `/api/v1/admin/versions/:versionId/activate` | Admin Bearer | Approve a READY Version |
+| `POST` | `/api/v1/admin/versions/:versionId/archive` | Admin Bearer | Archive and clean up |
+| `POST` | `/api/v1/admin/versions/:versionId/preview` | Admin Bearer | Question through a candidate |
+| `POST` | `/api/v1/questions` | Public Bearer | Audience-filtered grounded response |
+| `GET` | `/openapi.json`, `/docs` | Public Bearer | Generated API documentation |
+
+Legacy PDF uploads and document-based lifecycle routes have been removed.
 
 ---
 
 ## Project structure
 
-```
-├── compose.yaml              # Production Docker Compose
-├── compose.dev.yaml          # Development overrides
-├── Dockerfile                # Multi-stage build
-├── Caddyfile                 # Reverse proxy config
-├── .env.example              # Environment template
+```text
+├── compose.yaml / compose.dev.yaml # Production and local stacks
+├── Dockerfile / Caddyfile          # Runtime image and ingress
+├── .env.example                    # Environment template
 ├── src/
-│   ├── server.ts             # Application entry point
-│   ├── api/                  # Express routes, middleware, OpenAPI
-│   ├── config/               # Environment configuration
-│   ├── diagnostics/          # Opt-in question diagnostics
-│   ├── documents/            # PDF extraction, chunking, lifecycle
-│   ├── health/               # Liveness/readiness checks
-│   ├── models/               # Ollama provider
-│   ├── persistence/          # SQLite schema, migrations, repositories
-│   ├── rag/                  # Question answering, vector store, citations
-│   ├── shared/               # Clock, activity tracker
-│   └── workers/              # Background indexing and cleanup workers
+│   ├── server.ts                   # Application and worker lifecycle
+│   ├── api/routes/admin.ts         # Sources + Versions administration
+│   ├── api/routes/questions.ts     # Audience-validated questions
+│   ├── sources/                    # Fetch, extraction, checks, scheduler, policy
+│   ├── documents/section-chunker.ts
+│   ├── persistence/                # SQLite repositories + migrations
+│   ├── rag/                        # Qdrant, prompts, citations, answers
+│   ├── models/                     # Ollama provider
+│   └── workers/                    # Indexing and cleanup
 ├── scripts/
-│   ├── generate-fixtures.ts  # Generate test fixture PDFs
-│   ├── seed-corpus.ts        # Seed the entire corpus
-│   └── wait-for-models.ts    # Wait for Ollama models
-├── tests/
-│   ├── unit/                 # Unit tests
-│   ├── integration/          # Integration tests (testcontainers)
-│   ├── contract/             # Contract tests
-│   ├── e2e/                  # End-to-end tests
-│   ├── evaluations/          # Spanish RAG evaluation
-│   ├── load/                 # Load testing (autocannon)
-│   └── support/              # Test helpers
-├── docs/
-│   ├── operations/
-│   │   ├── ubuntu-server.md  # Production deployment guide
-│   │   └── backup-restore.md # Backup and restore procedures
-│   └── superpowers/          # Design specifications
-├── fixtures/                 # Test data (PDFs, sources, corpus manifest)
-└── .github/workflows/ci.yml  # CI pipeline
+│   ├── record-fixtures.ts          # Refresh real institutional HTML
+│   └── wait-for-models.ts
+├── fixtures/
+│   ├── sources/                    # manifest.json + eight real HTML pages
+│   └── evaluations/                # Real-source evaluation questions
+├── tests/                          # Unit, integration, contract, E2E, evaluation
+├── bruno/Admin/{Sources,Versions,Seed}
+└── docs/
+    ├── operations/                # Deployment and backup/restore
+    ├── adr/0001-fuentes-por-url-en-lugar-de-subida-de-pdf.md
+    └── superpowers/               # Historical and current design specifications
 ```
 
 ---
+
+The `src/sources/` module owns source detection, extraction, hashing, SafeFetcher, Comprobaciones, scheduler, and activation policy.
 
 ## License
 

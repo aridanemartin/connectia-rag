@@ -7,9 +7,9 @@
 #   SITE_ADDRESS=:80                    # local / plain HTTP
 #   SITE_ADDRESS=rag.example.com        # production with auto-TLS
 #
-# The 25 MB request body limit matches the default MAX_PDF_BYTES value in
-# src/config/env.ts.  X-Request-Id is forwarded from the client so the API
-# can correlate it across the stack.
+# The generic 25 MB request body limit is applied at ingress.
+# X-Request-Id is forwarded from the client so the API can correlate it across
+# the stack.
 # ──────────────────────────────────────────────────────────────────────────
 
 {$SITE_ADDRESS:localhost} {

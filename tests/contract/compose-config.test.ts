@@ -405,9 +405,10 @@ describe("Caddyfile", () => {
     expect(content).toContain("api:3000");
   });
 
-  it("applies a 25 MB body limit", () => {
+  it("applies a generic 25 MB body limit without coupling it to PDF settings", () => {
     const content = readFileSync(CADDY_FILE, "utf8");
     expect(content).toContain("25MB");
+    expect(content).not.toContain("MAX_PDF_BYTES");
   });
 
   it("references SITE_ADDRESS environment variable", () => {
@@ -440,10 +441,10 @@ describe("Dockerfile", () => {
     expect(content).toMatch(/^USER\s+(?!root)/m);
   });
 
-  it("creates /data/sqlite and /data/tmp directories", () => {
+  it("creates /data/sqlite and no legacy temporary-PDF directory", () => {
     const content = readFileSync(DOCKERFILE_PATH, "utf8");
     expect(content).toContain("/data/sqlite");
-    expect(content).toContain("/data/tmp");
+    expect(content).not.toContain("/data/tmp");
   });
 
   it("includes an HTTP liveness HEALTHCHECK", () => {
@@ -484,6 +485,37 @@ describe("Environment file", () => {
   it("contains SITE_ADDRESS", () => {
     const content = readFileSync(envExample, "utf8");
     expect(content).toContain("SITE_ADDRESS");
+  });
+
+  it("configures every SOURCE_* setting without obsolete PDF settings", () => {
+    const content = readFileSync(envExample, "utf8");
+    const values: Record<string, string> = {
+      SOURCE_ALLOWED_HOSTS:
+        "sites.google.com,docs.google.com,*.googleusercontent.com",
+      SOURCE_FETCH_TIMEOUT_MS: "15000",
+      SOURCE_MAX_BYTES: "5242880",
+      SOURCE_ALLOW_LOCAL_HTTP: "false",
+      SOURCE_FAILURE_ARCHIVE_THRESHOLD: "24",
+      SOURCE_CHECK_INTERVAL_MS: "3600000",
+    };
+    for (const [key, value] of Object.entries(values)) {
+      expect(content).toContain(`${key}=${value}`);
+    }
+    expect(content).not.toContain("TEMP_DIR=");
+    expect(content).not.toContain("MAX_PDF_BYTES=");
+  });
+
+  it("documents an optional distinct admin token without enabling one", () => {
+    const content = readFileSync(envExample, "utf8");
+    expect(content).toMatch(/^#\s*ADMIN_AUTH_TOKEN=.{32,}$/m);
+    expect(content).not.toMatch(/^ADMIN_AUTH_TOKEN\s*=/m);
+  });
+
+  it("keeps .env forwarding and no explicit empty admin mapping", () => {
+    const content = readFileSync(COMPOSE_FILE, "utf8");
+    expect(content).toMatch(/env_file:\s*\n\s*-\s*path:\s*\.env/);
+    expect(content).not.toContain("TEMP_DIR");
+    expect(content).not.toMatch(/ADMIN_AUTH_TOKEN\s*:/);
   });
 });
 

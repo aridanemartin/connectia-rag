@@ -60,8 +60,8 @@ describe("README.md — 14 numbered procedures", () => {
     expect(readme).toMatch(/## 3\.\s*Model warmup/i);
   });
 
-  it("contains procedure 4 — Fixture generation", () => {
-    expect(readme).toMatch(/## 4\.\s*Fixture generation/i);
+  it("contains procedure 4 — Source registration", () => {
+    expect(readme).toMatch(/## 4\.\s*Source registration/i);
   });
 
   it("contains procedure 5 — Indexing", () => {
@@ -102,6 +102,178 @@ describe("README.md — 14 numbered procedures", () => {
 
   it("contains procedure 14 — Ubuntu backup/restore", () => {
     expect(readme).toMatch(/## 14\.\s*Ubuntu backup\/restore/i);
+  });
+});
+
+// ── Source workflow, Bruno and ADR 0001 ─────────────────────────────────────
+
+describe("Source workflow, Bruno and ADR 0001", () => {
+  const readme = readFile(README_PATH);
+  const spec = readFile(
+    resolve(
+      PROJECT_ROOT,
+      "docs/superpowers/specs/2026-08-15-connectia-rag-demo-design.md",
+    ),
+  );
+  const backup = readFile(BACKUP_RESTORE_PATH);
+
+  it("keeps the complete indexing flow in order", () => {
+    const start = readme.indexOf("## 5. Indexing");
+    const end = readme.indexOf("## 6. Activation");
+    const section = readme.slice(start, end);
+    const markers = [
+      "Comprobación",
+      "hash normalizado",
+      "trabajo de indexación",
+      "Troceo por secciones",
+      "Embeddings con prefijo",
+      "payload de Qdrant",
+      "READY y política de activación",
+    ];
+    let previous = -1;
+    for (const marker of markers) {
+      const position = section.indexOf(marker);
+      expect(position, `Missing pipeline marker: ${marker}`).toBeGreaterThan(
+        previous,
+      );
+      previous = position;
+    }
+  });
+
+  it("documents Sources registration, review and admin-only routes", () => {
+    expect(readme).toContain("bruno/Admin/Seed");
+    expect(readme).toContain("/api/v1/admin/sources");
+    expect(readme).toContain("/api/v1/admin/versions/<versionId>/preview");
+    expect(readme).toContain("/api/v1/admin/versions/<versionId>/activate");
+    expect(readme).toContain("/api/v1/admin/versions/<versionId>/archive");
+    expect(readme).not.toMatch(
+      /\/api\/v1\/indexing\/jobs|\/api\/v1\/documents\//,
+    );
+  });
+
+  it("documents audiences, Canary dates and URL/section citations", () => {
+    expect(readme).toContain("externo ⊂ alumno ⊂ profesor");
+    expect(readme).toContain("externo");
+    expect(readme).toContain("SQLite");
+    expect(readme).toContain("Qdrant");
+    expect(readme).toContain("Atlantic/Canary");
+    expect(readme).toContain("sourceUrl");
+    expect(readme).toContain("checkedAt");
+    expect(readme).toContain("sectionPath");
+    expect(readme).toContain("links");
+    expect(readme).not.toContain('"page"');
+  });
+
+  it("covers recorded evaluation, live opt-in and annual Comprobaciones", () => {
+    expect(readme).toContain("npm run test:evaluations");
+    expect(readme).toContain("npm run eval:live");
+    expect(readme).toContain("fixtures:record");
+    expect(backup).toMatch(/Sources|Fuentes/);
+    expect(backup).toContain("Comprobaciones");
+    expect(backup).not.toContain("Re-upload the PDF corpus");
+  });
+
+  it("notes that ADR 0001 supersedes the old API/page contracts", () => {
+    expect(spec).toContain("ADR 0001");
+    for (const section of ["5.1", "5.2", "8"]) {
+      expect(spec).toContain(section);
+    }
+    expect(spec).toContain("`page`");
+  });
+
+  it("has six Source requests and six Version requests", () => {
+    const files = (relative: string) => resolve(PROJECT_ROOT, relative);
+    const sourceRequests = [
+      "01 - List Sources.bru",
+      "02 - Create Source.bru",
+      "03 - Get Source.bru",
+      "04 - Update Source.bru",
+      "05 - Delete Source.bru",
+      "06 - Check Source Now.bru",
+    ];
+    for (const name of sourceRequests) {
+      const file = files(`bruno/Admin/Sources/${name}`);
+      expect(existsSync(file), file).toBe(true);
+      expect(readFile(file)).toContain("{{adminToken}}");
+    }
+    const versionRequests = [
+      "01 - List Source Versions.bru",
+      "02 - List Version Chunks.bru",
+      "03 - Diff Candidate.bru",
+      "04 - Activate Version.bru",
+      "05 - Archive Version.bru",
+      "06 - Preview Version.bru",
+    ];
+    for (const name of versionRequests) {
+      const file = files(`bruno/Admin/Versions/${name}`);
+      expect(existsSync(file), file).toBe(true);
+      expect(readFile(file)).toContain("{{adminToken}}");
+    }
+    expect(readFile(files("bruno/Admin/folder.bru"))).toContain("name: Admin");
+    expect(
+      readFile(files("bruno/Admin/Versions/06 - Preview Version.bru")),
+    ).toContain('"audience": "externo"');
+  });
+
+  it("seeds every real manifest Source exactly once with its own audience", () => {
+    const manifest = JSON.parse(
+      readFileSync(
+        resolve(PROJECT_ROOT, "fixtures/sources/manifest.json"),
+        "utf8",
+      ),
+    ) as Array<{
+      key: string;
+      url: string;
+      title: string;
+      audience: string;
+    }>;
+    for (const [index, source] of manifest.entries()) {
+      const file = resolve(
+        PROJECT_ROOT,
+        `bruno/Admin/Seed/${String(index + 1).padStart(2, "0")} - ${source.key}.bru`,
+      );
+      expect(existsSync(file), file).toBe(true);
+      const content = readFile(file);
+      for (const field of [
+        source.url,
+        source.title,
+        "2026-2027",
+        source.audience,
+      ]) {
+        expect(content, file).toContain(JSON.stringify(field));
+      }
+      expect(content, file).toContain('"requiresReview": false');
+      expect(content, file).toContain("post {");
+      expect(content, file).toContain("{{baseUrl}}/api/v1/admin/sources");
+      expect(content, file).toContain("{{adminToken}}");
+    }
+  });
+
+  it("keeps independent admin variables and real audience questions", () => {
+    const local = readFile(
+      resolve(PROJECT_ROOT, "bruno/environments/local.bru"),
+    );
+    const collection = readFile(resolve(PROJECT_ROOT, "bruno/collection.bru"));
+    for (const content of [local, collection]) {
+      expect(content).toContain("adminToken");
+      expect(content).toContain("sourceId");
+      expect(content).toContain("versionId");
+      expect(content).not.toContain("documentId");
+    }
+    const guide = readFile(resolve(PROJECT_ROOT, "bruno/README.md"));
+    expect(guide).toContain("AUTH_DISABLED");
+    expect(guide).toContain("adminToken");
+    expect(guide).toContain("sourceId");
+    const question = readFile(
+      resolve(PROJECT_ROOT, "bruno/Questions/01 - Ask a question.bru"),
+    );
+    expect(question).toContain('"audience": "externo"');
+    expect(question).toContain("plazo de matrícula");
+  });
+
+  it("removes stale fixture scripts from the README", () => {
+    expect(readme).not.toMatch(/fixtures:generate|corpus:seed/);
+    expect(readme).toContain("src/sources/");
   });
 });
 

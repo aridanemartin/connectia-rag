@@ -25,7 +25,6 @@ services:
         required: false
     environment:
       DATABASE_PATH: /data/sqlite/connectia.sqlite
-      TEMP_DIR: /data/tmp
       OLLAMA_BASE_URL: http://ollama:11434
       QDRANT_URL: http://qdrant:6333
     volumes:

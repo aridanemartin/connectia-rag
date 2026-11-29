@@ -5,11 +5,14 @@ vars:pre-request {
   @description('''AUTH_TOKEN from the project .env file (min 32 characters).''')
   authToken: replace-with-a-secret-token-of-at-least-32-characters
 
-  @description('''Fixture documentId from the seeded corpus (Matrícula).''')
-  documentId: 00000000-0000-4000-8000-000000000001
+  @description('''Distinct ADMIN_AUTH_TOKEN for /api/v1/admin (min 32 characters).''')
+  adminToken: replace-with-a-distinct-admin-secret-token
 
-  @description('''Fixture versionId from the seeded corpus (Matrícula 2026-2027).''')
-  versionId: 00000000-0000-4000-8000-100000000001
+  @description('''Paste the Source id returned by POST or GET Sources.''')
+  sourceId: replace-after-running-list-sources
+
+  @description('''Paste a Version id returned by GET sources/:sourceId/versions.''')
+  versionId: replace-after-running-list-source-versions
 }
 
 auth {

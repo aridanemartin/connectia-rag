@@ -1,0 +1,27 @@
+meta {
+  name: Preview Version
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/versions/{{versionId}}/preview
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "question": "¿Cuál es el horario del curso de especialización en Ciberseguridad?",
+    "audience": "externo"
+  }
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}

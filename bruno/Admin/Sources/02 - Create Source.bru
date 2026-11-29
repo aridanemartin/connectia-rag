@@ -1,0 +1,30 @@
+meta {
+  name: Create Source
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/sources
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "url": "https://sites.google.com/ieselrincon.es/ciberseguridad/inicio",
+    "title": "Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información",
+    "academicYear": "2026-2027",
+    "audience": "externo",
+    "requiresReview": false
+  }
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}

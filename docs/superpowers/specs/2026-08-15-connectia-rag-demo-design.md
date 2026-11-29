@@ -1,5 +1,8 @@
 # Connectia RAG Demo Design
 
+> [!NOTE]
+> **Update (2026-11-29, ADR 0001):** [ADR 0001](../adr/0001-fuentes-por-url-en-lugar-de-subida-de-pdf.md) supersedes the ingestion and lifecycle described in sections **5.1**, **5.2**, and **8**. Sources by URL replace PDF upload and the old indexing-job API. Section chunks, source URLs, links, check timestamps, and section paths replace pagination metadata and the `page` field in payloads and citations. The rest of this document remains as historical context.
+
 **Date:** 2026-08-15  
 **Status:** Approved in chat; awaiting review of this written specification
 
