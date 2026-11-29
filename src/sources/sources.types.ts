@@ -60,3 +60,19 @@ export interface VersionWarning {
   message: string;
   section: string | null;
 }
+
+/** Facts about a freshly indexed candidate Version used to decide activation. */
+export interface ActivationInput {
+  requiresReview: boolean;
+  sectionCount: number;
+  textLength: number;
+  activeTextLength: number | null;
+  configuredAcademicYear: string;
+  detectedAcademicYear: string | null;
+}
+
+/** Outcome of the activation policy: activate or hold for review, with warnings. */
+export interface ActivationDecision {
+  activate: boolean;
+  warnings: VersionWarning[];
+}
