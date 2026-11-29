@@ -36,6 +36,22 @@ export const envSchema = z.object({
   INDEXING_EMBED_BATCH_SIZE: z.coerce.number().int().positive().default(16),
   INDEXING_LEASE_MS: z.coerce.number().int().positive().default(60_000),
   INDEXING_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(1_000),
+  SOURCE_ALLOWED_HOSTS: z
+    .string()
+    .default("sites.google.com,docs.google.com,*.googleusercontent.com")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((host) => host.trim().toLowerCase())
+        .filter((host) => host.length > 0),
+    ),
+  SOURCE_FETCH_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
+  SOURCE_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(5 * 1024 * 1024),
+  SOURCE_ALLOW_LOCAL_HTTP: booleanFromEnvironment,
 });
 
 export type { AppConfig };

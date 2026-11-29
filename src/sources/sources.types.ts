@@ -76,3 +76,36 @@ export interface ActivationDecision {
   activate: boolean;
   warnings: VersionWarning[];
 }
+
+/** Settings of the SafeFetcher, a subset of AppConfig. */
+export interface SafeFetcherConfig {
+  /** Exact hosts or `*.suffix` wildcards (subdomains only). */
+  allowedHosts: string[];
+  /** Budget for the whole fetch, including redirects and body read. */
+  timeoutMs: number;
+  maxBytes: number;
+  /** Test-only: permits plain `http://127.0.0.1:<port>`. */
+  allowLocalHttp: boolean;
+}
+
+/** Resolves a hostname to all its addresses (defaults to dns.promises.lookup). */
+export type LookupFn = (
+  hostname: string,
+) => Promise<{ address: string; family: number }[]>;
+
+export type TransientFetchReason = "server_error" | "timeout" | "network";
+
+export type PersistentFetchReason =
+  | "not_found"
+  | "gone"
+  | "login"
+  | "host_not_allowed"
+  | "too_many_redirects"
+  | "too_large"
+  | "not_html";
+
+/** Result of fetching a Source URL: the HTML, or a classified failure. */
+export type FetchOutcome =
+  | { kind: "ok"; finalUrl: URL; html: string }
+  | { kind: "transient"; reason: TransientFetchReason }
+  | { kind: "persistent"; reason: PersistentFetchReason };

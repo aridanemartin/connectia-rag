@@ -60,6 +60,14 @@ function testConfig(
     INDEXING_EMBED_BATCH_SIZE: 16,
     INDEXING_LEASE_MS: 60_000,
     INDEXING_POLL_INTERVAL_MS: 1_000,
+    SOURCE_ALLOWED_HOSTS: [
+      "sites.google.com",
+      "docs.google.com",
+      "*.googleusercontent.com",
+    ],
+    SOURCE_FETCH_TIMEOUT_MS: 15_000,
+    SOURCE_MAX_BYTES: 5 * 1024 * 1024,
+    SOURCE_ALLOW_LOCAL_HTTP: false,
   };
 }
 
