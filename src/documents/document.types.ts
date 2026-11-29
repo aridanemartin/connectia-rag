@@ -1,9 +1,5 @@
 import type { DiagnosticsService } from "../diagnostics/diagnostics.service.js";
-import type {
-  DatabaseConnection,
-  IndexingJob,
-} from "../persistence/persistence.types.js";
-import type { DocumentRepository } from "../persistence/repositories/document.repository.js";
+import type { DatabaseConnection } from "../persistence/persistence.types.js";
 import type { IndexingJobRepository } from "../persistence/repositories/indexing-job.repository.js";
 import type { QuestionService } from "../rag/question.service.js";
 import type { ChunkPayload } from "../rag/rag.types.js";
@@ -15,7 +11,6 @@ import type {
 } from "../sources/sources.types.js";
 import type { CleanupWorker } from "../workers/cleanup.worker.js";
 import type { IndexingWorker } from "../workers/indexing.worker.js";
-import type { IndexingService } from "./indexing.service.js";
 import type { LifecycleService } from "./lifecycle.service.js";
 
 export const documentVersionStates = [
@@ -51,33 +46,14 @@ export interface DocumentVersion {
   activatedAt: string | null;
   archivedAt: string | null;
   failedAt: string | null;
+  /** Normalized characters of the indexed text (0 for legacy PDF versions). */
+  textLength: number;
+  warnings: VersionWarning[];
 }
 
 // ── indexing.service.ts ─────────────────────────────────────────────
 
-export interface IndexingRequest {
-  idempotencyKey: string;
-  documentId: string;
-  versionId: string;
-  title: string;
-  academicYear: string;
-  description: string | null;
-  tempFilePath: string;
-}
-
-export interface IndexingEnqueuer {
-  enqueue(input: IndexingRequest, signal?: AbortSignal): Promise<IndexingJob>;
-}
-
-export type DocumentWriter = Pick<DocumentRepository, "upsertIndexing">;
-
-export type JobWriter = Pick<
-  IndexingJobRepository,
-  "enqueue" | "findByIdempotencyKey"
->;
-
 export interface IndexingComposition {
-  indexingService: IndexingService;
   jobs: Pick<IndexingJobRepository, "find">;
   worker: IndexingWorker;
   lifecycle: LifecycleService;
@@ -85,7 +61,6 @@ export interface IndexingComposition {
   questionService: QuestionService;
   diagnostics: DiagnosticsService;
   database: DatabaseConnection;
-  sweepOrphans(): Promise<number>;
   recoverExpiredJobs(): number;
   recoverExpiredCleanupJobs(): number;
   close(): void;
@@ -213,22 +188,9 @@ export interface PageSection {
   text: string;
 }
 
-// ── upload-storage.ts ───────────────────────────────────────────────
-
-export type UploadUnlink = (path: string) => Promise<void>;
-
-export interface UploadFailureReport {
-  code: "UPLOAD_CLEANUP_FAILED";
-  phase: "terminal_cleanup";
-}
-
-export type UploadFailureReporter = (
-  report: Readonly<UploadFailureReport>,
-) => void | Promise<void>;
-
 /**
- * Thrown when a persistence write conflicts with existing data (e.g. an
- * idempotency key reused with different content).
+ * Thrown when a persistence write conflicts with existing data (e.g. a
+ * duplicate Source URL or a version id reused with different content).
  */
 export class PersistenceConflictError extends Error {
   constructor(message: string) {

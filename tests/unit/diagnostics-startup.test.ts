@@ -7,7 +7,6 @@ const diagnostics = {
 };
 
 const compositionInstance = {
-  indexingService: {},
   jobs: { find: vi.fn() },
   lifecycle: {},
   questionService: {},
@@ -15,7 +14,6 @@ const compositionInstance = {
   cleanupWorker: { start: vi.fn(async () => {}) },
   database: {},
   diagnostics,
-  sweepOrphans: vi.fn(async () => 0),
   recoverExpiredJobs: vi.fn(() => 0),
   recoverExpiredCleanupJobs: vi.fn(() => 0),
   close: vi.fn(),

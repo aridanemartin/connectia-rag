@@ -101,12 +101,6 @@ function fakeVectorStore() {
   };
 }
 
-function fakeUploadFailureReporter() {}
-
-function fakeUploadUnlink(): Promise<void> {
-  return Promise.resolve();
-}
-
 describe("E2E: Document question flow", () => {
   let fakeOllama: FakeOllamaServer;
   let _server: Server;
@@ -205,8 +199,6 @@ describe("E2E: Document question flow", () => {
       questionService,
       lifecycle,
       activity: new ActivityTracker(),
-      uploadFailureReporter: fakeUploadFailureReporter,
-      uploadUnlink: fakeUploadUnlink,
     });
 
     await new Promise<void>((resolve, reject) => {

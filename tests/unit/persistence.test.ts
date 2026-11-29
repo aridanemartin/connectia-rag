@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { afterEach, describe, expect, it } from "vitest";
-import { InvalidStateTransitionError } from "../../src/documents/document.types.js";
-import { closeDatabase, openDatabase } from "../../src/persistence/database.js";
+import {
+  InvalidStateTransitionError,
+  PersistenceConflictError,
+} from "../../src/documents/document.types.js";
+import {
+  closeDatabase,
+  type DatabaseConnection,
+  openDatabase,
+} from "../../src/persistence/database.js";
 import { type Migration, migrate } from "../../src/persistence/migrate.js";
 import { CleanupRepository } from "../../src/persistence/repositories/cleanup.repository.js";
 import { DiagnosticsRepository } from "../../src/persistence/repositories/diagnostics.repository.js";
@@ -50,16 +57,49 @@ function indexingVersion(documentId = randomUUID(), versionId = randomUUID()) {
   };
 }
 
-function indexingJob(documentId = randomUUID(), versionId = randomUUID()) {
+function indexingJob(
+  database: DatabaseConnection,
+  documentId = randomUUID(),
+  versionId = randomUUID(),
+) {
+  const sourceId = ensureSource(database, documentId);
   return {
     id: randomUUID(),
     documentId,
     versionId,
-    idempotencyKey: `request-${versionId}`,
-    requestHash: `request-hash-${versionId}`,
-    contentHash: `content-hash-${versionId}`,
-    tempFilePath: `/tmp/${versionId}.pdf`,
+    sourceId,
+    extractedJson: JSON.stringify({ title: "Matrícula", blocks: [] }),
   };
+}
+
+function ensureSource(database: DatabaseConnection, documentId: string) {
+  const existing = database
+    .prepare<[string], { id: string }>(
+      "SELECT id FROM sources WHERE document_id = ?",
+    )
+    .get(documentId);
+  if (existing) {
+    return existing.id;
+  }
+  const id = randomUUID();
+  database
+    .prepare(
+      `
+        INSERT INTO sources (
+          id, document_id, url, fetch_url, kind, academic_year, audience,
+          requires_review, status, consecutive_failures, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, 'google_sites', '2026-2027', 'externo', 0, 'ok', 0, ?, ?)
+      `,
+    )
+    .run(
+      id,
+      documentId,
+      `https://sites.google.com/view/connectia/${id}`,
+      `https://sites.google.com/view/connectia/${id}`,
+      "2026-08-16T10:00:00.000Z",
+      "2026-08-16T10:00:00.000Z",
+    );
+  return id;
 }
 
 function runConcurrentMigration(
@@ -215,6 +255,139 @@ describe("SQLite migrations", () => {
   });
 });
 
+describe("002_sources migration", () => {
+  it("migration archives legacy versions and schedules cleanup", () => {
+    const database = openDatabase(":memory:");
+    const initialSql = readFileSync(
+      new URL(
+        "../../src/persistence/migrations/001_initial.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    migrate(database, [{ id: "001_initial", sql: initialSql }]);
+    const now = "2026-08-16T10:00:00.000Z";
+    database
+      .prepare(
+        "INSERT INTO documents (id, title, description, created_at, updated_at) VALUES ('doc', 'Matrícula', NULL, ?, ?)",
+      )
+      .run(now, now);
+    const insertVersion = database.prepare(
+      `
+        INSERT INTO document_versions (
+          id, document_id, academic_year, content_hash, state, created_at,
+          updated_at, archived_at
+        ) VALUES (?, 'doc', '2026-2027', ?, ?, ?, ?, ?)
+      `,
+    );
+    for (const state of ["ACTIVE", "READY", "INDEXING", "FAILED"]) {
+      insertVersion.run(`v-${state}`, `hash-${state}`, state, now, now, null);
+    }
+    insertVersion.run("v-ARCHIVED", "hash-ARCHIVED", "ARCHIVED", now, now, now);
+    database
+      .prepare(
+        `
+          INSERT INTO indexing_jobs (
+            id, document_id, version_id, idempotency_key, request_hash,
+            content_hash, temp_file_path, status, stage, progress, attempts,
+            created_at, updated_at
+          ) VALUES ('job', 'doc', 'v-INDEXING', 'key', 'request', 'hash',
+            '/tmp/upload.pdf', 'queued', 'queued', 0, 0, ?, ?)
+        `,
+      )
+      .run(now, now);
+
+    migrate(database);
+
+    expect(
+      database
+        .prepare("SELECT id, state FROM document_versions ORDER BY id")
+        .all(),
+    ).toEqual(
+      ["ACTIVE", "ARCHIVED", "FAILED", "INDEXING", "READY"].map((state) => ({
+        id: `v-${state}`,
+        state: "ARCHIVED",
+      })),
+    );
+    expect(
+      database
+        .prepare(
+          "SELECT COUNT(*) AS count FROM document_versions WHERE archived_at IS NULL",
+        )
+        .get(),
+    ).toEqual({ count: 0 });
+    expect(
+      database
+        .prepare(
+          "SELECT version_id AS versionId, status FROM vector_cleanup_jobs ORDER BY version_id",
+        )
+        .all(),
+    ).toEqual(
+      ["ACTIVE", "FAILED", "INDEXING", "READY"].map((state) => ({
+        versionId: `v-${state}`,
+        status: "queued",
+      })),
+    );
+    expect(
+      database.prepare("SELECT COUNT(*) AS count FROM indexing_jobs").get(),
+    ).toEqual({ count: 0 });
+    const jobColumns = database
+      .prepare<[], { name: string }>("PRAGMA table_info(indexing_jobs)")
+      .all()
+      .map((column) => column.name);
+    expect(jobColumns).toEqual(
+      expect.arrayContaining(["source_id", "extracted_json"]),
+    );
+    expect(jobColumns).not.toEqual(expect.arrayContaining(["idempotency_key"]));
+    expect(jobColumns).not.toContain("request_hash");
+    expect(jobColumns).not.toContain("temp_file_path");
+    expect(
+      database
+        .prepare(
+          "SELECT text_length AS textLength, warnings FROM document_versions WHERE id = 'v-ACTIVE'",
+        )
+        .get(),
+    ).toEqual({ textLength: 0, warnings: "[]" });
+    expect(
+      database
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sources'",
+        )
+        .get(),
+    ).toEqual({ name: "sources" });
+    expect(database.pragma("foreign_key_check")).toEqual([]);
+
+    closeDatabase(database);
+  });
+
+  it("rejects sources outside the allowed kinds, audiences and statuses", () => {
+    const database = createTestDatabase();
+    const now = "2026-11-29T10:00:00.000Z";
+    database
+      .prepare(
+        "INSERT INTO documents (id, title, created_at, updated_at) VALUES ('doc', 'Matrícula', ?, ?)",
+      )
+      .run(now, now);
+    const insert = (kind: string, audience: string, status: string) =>
+      database
+        .prepare(
+          `
+            INSERT INTO sources (
+              id, document_id, url, fetch_url, kind, academic_year, audience,
+              requires_review, status, consecutive_failures, created_at, updated_at
+            ) VALUES (?, 'doc', 'https://a', ?, ?, '2026-2027', ?, 0, ?, 0, ?, ?)
+          `,
+        )
+        .run(randomUUID(), randomUUID(), kind, audience, status, now, now);
+
+    expect(() => insert("pdf", "externo", "ok")).toThrow(/CHECK/);
+    expect(() => insert("google_doc", "todos", "ok")).toThrow(/CHECK/);
+    expect(() => insert("google_doc", "externo", "broken")).toThrow(/CHECK/);
+
+    closeDatabase(database);
+  });
+});
+
 describe("DocumentRepository", () => {
   it("activates exactly one version and queues cleanup in the same transition", () => {
     const database = createTestDatabase();
@@ -353,8 +526,149 @@ describe("DocumentRepository", () => {
   });
 });
 
+describe("DocumentRepository source-based versions", () => {
+  function seedDocument(database: DatabaseConnection, documentId: string) {
+    const now = "2026-11-29T10:00:00.000Z";
+    database
+      .prepare(
+        "INSERT INTO documents (id, title, created_at, updated_at) VALUES (?, 'Horario', ?, ?)",
+      )
+      .run(documentId, now, now);
+  }
+
+  function candidate(documentId: string, textLength = 1500) {
+    const versionId = randomUUID();
+    return {
+      documentId,
+      versionId,
+      academicYear: "2026-2027",
+      contentHash: `hash-${versionId}`,
+      textLength,
+    };
+  }
+
+  it("creates INDEXING versions with text length and empty warnings", () => {
+    const database = createTestDatabase();
+    const clock = new MutableClock(new Date("2026-11-29T10:00:00.000Z"));
+    const documents = new DocumentRepository(database, clock);
+    const documentId = randomUUID();
+    seedDocument(database, documentId);
+    const input = candidate(documentId, 1234);
+
+    const version = documents.createIndexingVersion(input);
+
+    expect(version).toMatchObject({
+      id: input.versionId,
+      documentId,
+      title: "Horario",
+      academicYear: "2026-2027",
+      contentHash: input.contentHash,
+      state: "INDEXING",
+      textLength: 1234,
+      warnings: [],
+    });
+    expect(() => documents.createIndexingVersion(input)).toThrow(
+      PersistenceConflictError,
+    );
+
+    closeDatabase(database);
+  });
+
+  it("stores warnings on a version", () => {
+    const database = createTestDatabase();
+    const clock = new MutableClock(new Date("2026-11-29T10:00:00.000Z"));
+    const documents = new DocumentRepository(database, clock);
+    const documentId = randomUUID();
+    seedDocument(database, documentId);
+    const { id } = documents.createIndexingVersion(candidate(documentId));
+    const warnings = [
+      {
+        code: "IMAGE_ONLY_SECTION" as const,
+        message: "La sección solo contiene imágenes.",
+        section: "Horario",
+      },
+    ];
+
+    expect(documents.setWarnings(id, warnings).warnings).toEqual(warnings);
+    expect(documents.findVersion(id)?.warnings).toEqual(warnings);
+
+    closeDatabase(database);
+  });
+
+  it("returns the latest comparable version and lists versions newest first", () => {
+    const database = createTestDatabase();
+    const clock = new MutableClock(new Date("2026-11-29T10:00:00.000Z"));
+    const documents = new DocumentRepository(database, clock);
+    const documentId = randomUUID();
+    seedDocument(database, documentId);
+
+    expect(documents.latestComparableVersion(documentId)).toBeNull();
+
+    const active = documents.createIndexingVersion(candidate(documentId));
+    documents.markReady(active.id);
+    documents.activate(documentId, active.id);
+    clock.advance(1_000);
+    const failed = documents.createIndexingVersion(candidate(documentId));
+    documents.markFailed(failed.id);
+
+    expect(documents.latestComparableVersion(documentId)?.id).toBe(active.id);
+
+    clock.advance(1_000);
+    const indexing = documents.createIndexingVersion(candidate(documentId));
+
+    expect(documents.latestComparableVersion(documentId)?.id).toBe(indexing.id);
+    expect(documents.listVersions(documentId).map((v) => v.id)).toEqual([
+      indexing.id,
+      failed.id,
+      active.id,
+    ]);
+
+    closeDatabase(database);
+  });
+
+  it("archives the active and candidate versions of a document with cleanup", () => {
+    const database = createTestDatabase();
+    const clock = new MutableClock(new Date("2026-11-29T10:00:00.000Z"));
+    const documents = new DocumentRepository(database, clock);
+    const cleanups = new CleanupRepository(database, clock);
+    const documentId = randomUUID();
+    const otherDocumentId = randomUUID();
+    seedDocument(database, documentId);
+    seedDocument(database, otherDocumentId);
+    const active = documents.createIndexingVersion(candidate(documentId));
+    documents.markReady(active.id);
+    documents.activate(documentId, active.id);
+    const ready = documents.createIndexingVersion(candidate(documentId));
+    documents.markReady(ready.id);
+    const indexing = documents.createIndexingVersion(candidate(documentId));
+    const failed = documents.createIndexingVersion(candidate(documentId));
+    documents.markFailed(failed.id);
+    const other = documents.createIndexingVersion(candidate(otherDocumentId));
+
+    const archived = documents.archiveDocumentVersions(documentId);
+
+    expect(archived.map((version) => version.id).sort()).toEqual(
+      [active.id, ready.id, indexing.id].sort(),
+    );
+    expect(documents.findVersion(active.id)?.state).toBe("ARCHIVED");
+    expect(documents.findVersion(ready.id)?.state).toBe("ARCHIVED");
+    expect(documents.findVersion(indexing.id)?.state).toBe("ARCHIVED");
+    expect(documents.findVersion(failed.id)?.state).toBe("FAILED");
+    expect(documents.findVersion(other.id)?.state).toBe("INDEXING");
+    expect(
+      cleanups
+        .list()
+        .map((job) => job.versionId)
+        .sort(),
+    ).toEqual([active.id, ready.id, indexing.id].sort());
+    expect(documents.archiveDocumentVersions(documentId)).toEqual([]);
+
+    closeDatabase(database);
+  });
+});
+
 describe("IndexingJobRepository", () => {
-  it("persists restart-critical upload fields and returns domain names", () => {
+  it("persists the extracted document and source of a job and returns domain names", () => {
     const directory = mkdtempSync(join(tmpdir(), "connectia-jobs-"));
     databaseDirectories.push(directory);
     const databasePath = join(directory, "jobs.sqlite");
@@ -364,7 +678,7 @@ describe("IndexingJobRepository", () => {
     const jobs = new IndexingJobRepository(database, clock);
     const version = indexingVersion();
     new DocumentRepository(database, clock).upsertIndexing(version);
-    const input = indexingJob(version.documentId, version.versionId);
+    const input = indexingJob(database, version.documentId, version.versionId);
 
     jobs.enqueue(input);
     closeDatabase(database);
@@ -386,31 +700,9 @@ describe("IndexingJobRepository", () => {
       errorCode: null,
       errorMessage: null,
     });
-    expect(Object.keys(enqueued ?? {})).not.toContain("temp_file_path");
+    expect(Object.keys(enqueued ?? {})).not.toContain("extracted_json");
 
     closeDatabase(reopenedDatabase);
-  });
-
-  it("returns the original job for a matching idempotency replay and rejects conflicts", () => {
-    const database = createTestDatabase();
-    const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
-    const documents = new DocumentRepository(database, clock);
-    const jobs = new IndexingJobRepository(database, clock);
-    const version = indexingVersion();
-    documents.upsertIndexing(version);
-    const first = indexingJob(version.documentId, version.versionId);
-
-    expect(jobs.enqueue(first).id).toBe(first.id);
-    expect(jobs.enqueue({ ...first, id: randomUUID() }).id).toBe(first.id);
-    expect(() =>
-      jobs.enqueue({
-        ...first,
-        id: randomUUID(),
-        requestHash: "different-request-hash",
-      }),
-    ).toThrow(/idempotency/i);
-
-    closeDatabase(database);
   });
 
   it("rejects a job whose version belongs to another document", () => {
@@ -424,7 +716,7 @@ describe("IndexingJobRepository", () => {
     documents.upsertIndexing(second);
 
     expect(() =>
-      jobs.enqueue(indexingJob(first.documentId, second.versionId)),
+      jobs.enqueue(indexingJob(database, first.documentId, second.versionId)),
     ).toThrow(/another document/i);
     expect(
       database.prepare("SELECT id FROM indexing_jobs").get(),
@@ -443,11 +735,11 @@ describe("IndexingJobRepository", () => {
     documents.upsertIndexing(firstVersion);
     documents.upsertIndexing(secondVersion);
     const first = jobs.enqueue(
-      indexingJob(firstVersion.documentId, firstVersion.versionId),
+      indexingJob(database, firstVersion.documentId, firstVersion.versionId),
     );
     clock.advance(1);
     jobs.enqueue(
-      indexingJob(secondVersion.documentId, secondVersion.versionId),
+      indexingJob(database, secondVersion.documentId, secondVersion.versionId),
     );
 
     expect(jobs.leaseNext("worker-a", 30_000)?.id).toBe(first.id);
@@ -475,7 +767,7 @@ describe("IndexingJobRepository", () => {
     const version = indexingVersion();
     documents.upsertIndexing(version);
     const job = jobs.enqueue(
-      indexingJob(version.documentId, version.versionId),
+      indexingJob(database, version.documentId, version.versionId),
     );
 
     jobs.leaseNext("worker-a", 30_000);
@@ -505,7 +797,7 @@ describe("IndexingJobRepository", () => {
     const version = indexingVersion();
     documents.upsertIndexing(version);
     const job = jobs.enqueue(
-      indexingJob(version.documentId, version.versionId),
+      indexingJob(database, version.documentId, version.versionId),
     );
 
     jobs.leaseNext("worker-a", 1_000);
@@ -531,7 +823,7 @@ describe("IndexingJobRepository", () => {
     const version = indexingVersion();
     documents.upsertIndexing(version);
     const job = jobs.enqueue(
-      indexingJob(version.documentId, version.versionId),
+      indexingJob(database, version.documentId, version.versionId),
     );
     jobs.leaseNext("worker-a", 1_000);
 
@@ -556,7 +848,7 @@ describe("IndexingJobRepository", () => {
     const version = indexingVersion();
     documents.upsertIndexing(version);
     const job = jobs.enqueue(
-      indexingJob(version.documentId, version.versionId),
+      indexingJob(database, version.documentId, version.versionId),
     );
     jobs.leaseNext("worker-a", 1_000);
     clock.advance(1_000);
@@ -575,7 +867,7 @@ describe("IndexingJobRepository", () => {
     const version = indexingVersion();
     documents.upsertIndexing(version);
     const job = jobs.enqueue(
-      indexingJob(version.documentId, version.versionId),
+      indexingJob(database, version.documentId, version.versionId),
     );
     jobs.leaseNext("worker-a", 1_000);
     clock.advance(1_001);

@@ -1,5 +1,10 @@
 import type Database from "better-sqlite3";
 import type { DocumentVersionState } from "../documents/document.types.js";
+import type {
+  Audience,
+  SourceKind,
+  SourceStatus,
+} from "../sources/sources.types.js";
 
 // ── database.ts ─────────────────────────────────────────────────────
 
@@ -64,6 +69,16 @@ export interface DocumentVersionRow {
   activated_at: string | null;
   archived_at: string | null;
   failed_at: string | null;
+  text_length: number;
+  warnings: string;
+}
+
+export interface NewIndexingVersion {
+  documentId: string;
+  versionId: string;
+  academicYear: string;
+  contentHash: string;
+  textLength: number;
 }
 
 // ── repositories/diagnostics.repository.ts ──────────────────────────
@@ -112,10 +127,9 @@ export interface EnqueueIndexingJobInput {
   id: string;
   documentId: string;
   versionId: string;
-  idempotencyKey: string;
-  requestHash: string;
-  contentHash: string;
-  tempFilePath: string;
+  sourceId: string;
+  /** `JSON.stringify` of the ExtractedDocument to index. */
+  extractedJson: string;
 }
 
 export interface IndexingJob extends EnqueueIndexingJobInput {
@@ -136,10 +150,8 @@ export interface IndexingJobRow {
   id: string;
   document_id: string;
   version_id: string;
-  idempotency_key: string;
-  request_hash: string;
-  content_hash: string;
-  temp_file_path: string;
+  source_id: string;
+  extracted_json: string;
   status: IndexingJobStatus;
   stage: string;
   progress: number;
@@ -151,4 +163,31 @@ export interface IndexingJobRow {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+}
+
+// ── repositories/source.repository.ts ───────────────────────────────
+
+export interface SourceRow {
+  id: string;
+  document_id: string;
+  url: string;
+  fetch_url: string;
+  kind: SourceKind;
+  title: string;
+  academic_year: string;
+  audience: Audience;
+  requires_review: number;
+  status: SourceStatus;
+  consecutive_failures: number;
+  last_failure_reason: string | null;
+  last_checked_at: string | null;
+  last_success_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CitationContextRow {
+  version_id: string;
+  url: string;
+  last_success_at: string;
 }

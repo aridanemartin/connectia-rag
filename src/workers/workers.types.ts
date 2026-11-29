@@ -1,7 +1,4 @@
-import type { DocumentVersion } from "../documents/document.types.js";
-import type { PdfExtractor } from "../documents/pdf-extractor.js";
-import type { TextChunker } from "../documents/text-chunker.js";
-import type { RetryingUploadCleaner } from "../documents/upload-storage.js";
+import type { Chunk, DocumentVersion } from "../documents/document.types.js";
 import type { ModelProvider } from "../models/models.types.js";
 import type {
   CleanupJob,
@@ -9,6 +6,7 @@ import type {
 } from "../persistence/persistence.types.js";
 import type { VectorStore } from "../rag/rag.types.js";
 import type { Clock } from "../shared/shared.types.js";
+import type { ExtractedDocument } from "../sources/sources.types.js";
 
 // ── cleanup.worker.ts ───────────────────────────────────────────────
 
@@ -75,17 +73,28 @@ export interface IndexingDocumentStateWriter {
   markFailed(versionId: string): DocumentVersion;
 }
 
+export interface ExtractedDocumentChunkInput {
+  documentId: string;
+  versionId: string;
+  documentTitle: string;
+  academicYear: string;
+  document: ExtractedDocument;
+}
+
+/** Splits the extracted document of a job into embeddable chunks. */
+export interface ExtractedDocumentChunker {
+  split(input: ExtractedDocumentChunkInput): Promise<Chunk[]>;
+}
+
 export interface IndexingWorkerDependencies {
   jobs: IndexingJobLeaseRepository;
   documents: IndexingDocumentStateWriter;
-  extractor: Pick<PdfExtractor, "extract">;
-  chunker: Pick<TextChunker, "split">;
+  chunker: ExtractedDocumentChunker;
   models: Pick<ModelProvider, "embedDocuments">;
   vectorStore: Pick<
     VectorStore,
     "ensureCollection" | "upsert" | "deleteVersion"
   >;
-  cleaner: Pick<RetryingUploadCleaner, "remove">;
   clock: Clock;
   owner: string;
   leaseMs: number;

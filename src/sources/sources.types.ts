@@ -109,3 +109,49 @@ export type FetchOutcome =
   | { kind: "ok"; finalUrl: URL; html: string }
   | { kind: "transient"; reason: TransientFetchReason }
   | { kind: "persistent"; reason: PersistentFetchReason };
+
+export const sourceStatuses = ["ok", "failing", "error"] as const;
+/** `failing` while Comprobaciones fail, `error` once its versions were archived. */
+export type SourceStatus = (typeof sourceStatuses)[number];
+
+/** A registered Fuente with its Documento title and Comprobación state. */
+export interface Source {
+  id: string;
+  documentId: string;
+  /** URL as entered by the admin; shown as URL de origen in citations. */
+  url: string;
+  /** Normalized URL actually downloaded (e.g. a Google Doc export URL). */
+  fetchUrl: string;
+  kind: SourceKind;
+  title: string;
+  academicYear: string;
+  audience: Audience;
+  requiresReview: boolean;
+  status: SourceStatus;
+  consecutiveFailures: number;
+  lastFailureReason: string | null;
+  lastCheckedAt: string | null;
+  lastSuccessAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Fields needed to register a Source (its Documento is created with it). */
+export interface NewSource {
+  url: string;
+  fetchUrl: string;
+  kind: SourceKind;
+  title: string;
+  academicYear: string;
+  audience: Audience;
+  requiresReview: boolean;
+}
+
+/** Admin-editable fields of a Source; omitted fields stay unchanged. */
+export type SourcePatch = Partial<NewSource>;
+
+/** Citation data of a version: its URL de origen and last successful check. */
+export interface SourceCitationContext {
+  sourceUrl: string;
+  checkedAt: string;
+}

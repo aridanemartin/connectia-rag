@@ -3,11 +3,7 @@ import pino from "pino";
 import { pinoHttp } from "pino-http";
 import { loadConfig } from "../config/env.js";
 import { collectRuntimeMetrics } from "../diagnostics/runtime-metrics.js";
-import type {
-  IndexingEnqueuer,
-  LifecycleReader,
-  UploadFailureReporter,
-} from "../documents/document.types.js";
+import type { LifecycleReader } from "../documents/document.types.js";
 import { createDefaultReadiness } from "../health/readiness.service.js";
 import type { QuestionService } from "../rag/question.service.js";
 import { ActivityTracker } from "../shared/activity-tracker.js";
@@ -19,30 +15,10 @@ import { requestId } from "./middleware/request-id.js";
 import { createOpenApiDocument, createSwaggerUiHtml } from "./openapi.js";
 import { createDocumentsRouter } from "./routes/documents.js";
 import { createHealthRouter } from "./routes/health.js";
-import {
-  createIndexingRouter,
-  type IndexingJobStatusReader,
-} from "./routes/indexing.js";
 import { createInternalMetricsRouter } from "./routes/internal-metrics.js";
 import { createQuestionsRouter } from "./routes/questions.js";
 
 export type { AppDependencies } from "./api.types.js";
-
-function unavailableIndexingService(): IndexingEnqueuer {
-  return {
-    enqueue: async () => {
-      throw new AppError(
-        503,
-        "INDEXING_UNAVAILABLE",
-        "El servicio de indexación no está disponible.",
-      );
-    },
-  };
-}
-
-function unavailableIndexingJobs(): IndexingJobStatusReader {
-  return { find: () => undefined };
-}
 
 function unavailableLifecycle(): LifecycleReader {
   return {
@@ -82,19 +58,9 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
   const config = deps.config ?? loadConfig(process.env);
   const logger = deps.logger ?? pino({ level: config.LOG_LEVEL });
   const readiness = deps.readiness ?? createDefaultReadiness(config);
-  const indexingService = deps.indexingService ?? unavailableIndexingService();
-  const indexingJobs = deps.indexingJobs ?? unavailableIndexingJobs();
   const lifecycle = deps.lifecycle ?? unavailableLifecycle();
   const questionService = deps.questionService ?? unavailableQuestionService();
   const activity = deps.activity ?? new ActivityTracker();
-  const uploadFailureReporter: UploadFailureReporter =
-    deps.uploadFailureReporter ??
-    ((report) => {
-      logger.error(
-        { uploadFailure: report },
-        "No se ha podido limpiar una carga temporal.",
-      );
-    });
   const app = express();
   const openApiDocument = createOpenApiDocument();
   const swaggerUiHtml = createSwaggerUiHtml(openApiDocument);
@@ -122,17 +88,6 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
       createInternalMetricsRouter({ collectMetrics: collectRuntimeMetrics }),
     );
   }
-  app.use(
-    "/api/v1/indexing/jobs",
-    createIndexingRouter(
-      config,
-      indexingService,
-      indexingJobs,
-      deps.uploadUnlink,
-      activity,
-      uploadFailureReporter,
-    ),
-  );
   app.use(
     "/api/v1/documents",
     createDocumentsRouter(lifecycle, activity, questionService),

@@ -112,15 +112,12 @@ export async function startServer(
 
   let server: Server | undefined;
   try {
-    await composition.sweepOrphans();
     composition.recoverExpiredJobs();
     composition.recoverExpiredCleanupJobs();
     await composition.diagnostics.purgeExpired();
     const dependencies: Partial<AppDependencies> = {
       activity,
       config,
-      indexingService: composition.indexingService,
-      indexingJobs: composition.jobs,
       lifecycle: composition.lifecycle,
       questionService: composition.questionService,
     };

@@ -1,7 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { access, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { type AddressInfo, createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,19 +24,13 @@ describe("production server lifecycle", () => {
     );
   });
 
-  it("migrates, sweeps, injects one composition and closes it exactly once", async () => {
+  it("migrates, injects one composition and closes it exactly once", async () => {
     const root = await mkdtemp(join(tmpdir(), "connectia-server-lifecycle-"));
     roots.push(root);
-    const uploadDirectory = join(root, "uploads");
-    const orphan = join(
-      uploadDirectory,
-      `connectia-upload-${randomUUID()}.pdf`,
-    );
     const config = {
       ...loadConfig({
         AUTH_TOKEN,
         DATABASE_PATH: join(root, "connectia.sqlite"),
-        TEMP_DIR: uploadDirectory,
       }),
       PORT: 0,
     };
@@ -49,8 +41,6 @@ describe("production server lifecycle", () => {
     const createComposition = (productionConfig: typeof config) => {
       factoryCalls += 1;
       const owned = createIndexingComposition(productionConfig);
-      mkdirSync(uploadDirectory, { recursive: true });
-      writeFileSync(orphan, "%PDF-orphan");
       const close = owned.close.bind(owned);
       composition = {
         ...owned,
@@ -67,10 +57,10 @@ describe("production server lifecycle", () => {
       expect(
         composition?.database
           .prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'indexing_jobs'",
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('indexing_jobs', 'sources') ORDER BY name",
           )
-          .get(),
-      ).toEqual({ name: "indexing_jobs" });
+          .all(),
+      ).toEqual([{ name: "indexing_jobs" }, { name: "sources" }]);
       return createApp({
         ...dependencies,
         logger: pino({ level: "silent" }),
@@ -88,14 +78,11 @@ describe("production server lifecycle", () => {
     });
     try {
       expect(factoryCalls).toBe(1);
-      expect(appDependencies?.indexingService).toBe(
-        composition?.indexingService,
-      );
+      expect(appDependencies?.lifecycle).toBe(composition?.lifecycle);
       expect(runtime.composition).toBe(composition);
       expect(runtime.activity).toBeDefined();
       expect(appDependencies?.activity).toBe(runtime.activity);
       expect(runtime.server.listening).toBe(true);
-      await expect(access(orphan)).rejects.toMatchObject({ code: "ENOENT" });
 
       const address = runtime.server.address() as AddressInfo;
       const activeSocket = createConnection({
@@ -104,7 +91,7 @@ describe("production server lifecycle", () => {
       });
       await once(activeSocket, "connect");
       activeSocket.write(
-        "POST /api/v1/indexing/jobs HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nx",
+        "POST /api/v1/questions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 10\r\n\r\n{",
       );
       const signalHandler = process
         .listeners("SIGTERM")
@@ -124,14 +111,13 @@ describe("production server lifecycle", () => {
     }
   });
 
-  it("closes the owned composition once when startup sweeping fails", async () => {
+  it("closes the owned composition once when startup recovery fails", async () => {
     const root = await mkdtemp(join(tmpdir(), "connectia-server-lifecycle-"));
     roots.push(root);
     const config = {
       ...loadConfig({
         AUTH_TOKEN,
         DATABASE_PATH: join(root, "connectia.sqlite"),
-        TEMP_DIR: join(root, "uploads"),
       }),
       PORT: 0,
     };
@@ -139,8 +125,8 @@ describe("production server lifecycle", () => {
     let closeCalls = 0;
     const composition: IndexingComposition = {
       ...owned,
-      sweepOrphans: async () => {
-        throw new Error("private startup sweep failure");
+      recoverExpiredJobs: () => {
+        throw new Error("private startup recovery failure");
       },
       close: () => {
         closeCalls += 1;
@@ -154,7 +140,7 @@ describe("production server lifecycle", () => {
         createComposition: () => composition,
         registerSignalHandlers: false,
       }),
-    ).rejects.toThrow("private startup sweep failure");
+    ).rejects.toThrow("private startup recovery failure");
 
     expect(closeCalls).toBe(1);
     expect(() => composition.database.prepare("SELECT 1").get()).toThrow();

@@ -1,12 +1,13 @@
 import { setTimeout as setTimeoutPromise } from "node:timers/promises";
-import { PdfProcessingError } from "../documents/pdf-extractor.js";
-import { type Chunk, TextChunkingError } from "../documents/text-chunker.js";
+import type { Chunk } from "../documents/document.types.js";
+import { TextChunkingError } from "../documents/text-chunker.js";
 import {
   type IndexingJob,
   LeaseLostError,
 } from "../persistence/repositories/indexing-job.repository.js";
 import { VectorStoreError } from "../rag/qdrant-vector-store.js";
 import type { ChunkPayload } from "../rag/rag.types.js";
+import type { ExtractedDocument } from "../sources/sources.types.js";
 import type {
   IndexingWorkerDependencies,
   ProcessingStage,
@@ -26,7 +27,7 @@ const RETRY_DELAYS_MS = [250, 500, 1000] as const;
 /**
  * Classifies a caught error as a typed transient dependency failure eligible
  * for bounded retry. Everything else — including a bare `Error`, any
- * `PdfProcessingError`, `TextChunkingError`, or `VectorStoreError` — is
+ * `TextChunkingError`, or `VectorStoreError` — is
  * treated as non-transient and must fail immediately on first attempt.
  */
 export function isTransientDependencyError(error: unknown): boolean {
@@ -79,6 +80,25 @@ function classifyTransient(error: unknown, depth: number): boolean {
   return false;
 }
 
+/**
+ * Parses the job's `extractedJson`. Only the outer shape is checked: the
+ * document was produced by a Source extractor before being enqueued.
+ */
+function parseExtractedDocument(json: string): ExtractedDocument {
+  const value: unknown = JSON.parse(json);
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("title" in value) ||
+    typeof value.title !== "string" ||
+    !("blocks" in value) ||
+    !Array.isArray(value.blocks)
+  ) {
+    throw new Error("The extracted document of the job is malformed");
+  }
+  return value as ExtractedDocument;
+}
+
 function chunkPayload(chunk: Chunk): ChunkPayload {
   return {
     documentId: chunk.documentId,
@@ -94,8 +114,8 @@ function chunkPayload(chunk: Chunk): ChunkPayload {
 }
 
 /**
- * Background loop that processes leased indexing jobs through extract,
- * chunk, embed, and store stages, updating progress and safely releasing or
+ * Background loop that processes leased indexing jobs — each carrying a
+ * Source's extracted document — through read, chunk, embed, and store stages, updating progress and safely releasing or
  * failing jobs on shutdown or errors. Key methods: runOnce(), start(signal).
  */
 export class IndexingWorker {
@@ -108,19 +128,7 @@ export class IndexingWorker {
     if (!job) {
       return "idle";
     }
-    // Only remove the temp file once *this* worker has recorded the job's
-    // own terminal outcome (completed/failed). If the job was released back
-    // to `queued` (graceful shutdown) or another owner now holds its lease
-    // (LeaseLostError), the file is still needed for a future attempt — by
-    // this process or another — and must not be deleted out from under it.
-    let reachedOwnTerminalState = false;
-    try {
-      reachedOwnTerminalState = await this.process(job);
-    } finally {
-      if (reachedOwnTerminalState) {
-        await this.deps.cleaner.remove(job.tempFilePath).catch(() => undefined);
-      }
-    }
+    await this.process(job);
     return "processed";
   }
 
@@ -145,19 +153,17 @@ export class IndexingWorker {
   }
 
   /**
-   * Processes the leased job to a terminal outcome and returns whether
-   * *this* worker actually recorded that terminal outcome (safe to delete
-   * the temp file). At each stage boundary — a natural safe point between
+   * Processes the leased job to a terminal outcome. At each stage boundary — a natural safe point between
    * discrete units of work — it checks whether shutdown has been requested
    * and, if so, proactively releases the lease back to `queued` instead of
    * abandoning it for `recoverExpired()` to reclaim after the full lease
    * duration elapses.
    */
-  private async process(job: IndexingJob): Promise<boolean> {
+  private async process(job: IndexingJob): Promise<void> {
     let stage: ProcessingStage = "extracting";
     try {
       if (this.releaseIfStopping(job)) {
-        return false;
+        return;
       }
       const version = this.deps.documents.findVersion(job.versionId);
       if (!version) {
@@ -170,10 +176,10 @@ export class IndexingWorker {
         "extracting",
         INDEXING_STAGES.extracting,
       );
-      const pages = await this.deps.extractor.extract(job.tempFilePath);
+      const document = parseExtractedDocument(job.extractedJson);
 
       if (this.releaseIfStopping(job)) {
-        return false;
+        return;
       }
       stage = "chunking";
       this.deps.jobs.progress(
@@ -187,11 +193,11 @@ export class IndexingWorker {
         versionId: job.versionId,
         documentTitle: version.title,
         academicYear: version.academicYear,
-        pages,
+        document,
       });
 
       if (this.releaseIfStopping(job)) {
-        return false;
+        return;
       }
       stage = "embedding";
       this.deps.jobs.progress(
@@ -203,7 +209,7 @@ export class IndexingWorker {
       const vectors = await this.embedInBatches(chunks);
 
       if (this.releaseIfStopping(job)) {
-        return false;
+        return;
       }
       stage = "storing";
       this.deps.jobs.progress(
@@ -228,7 +234,7 @@ export class IndexingWorker {
       );
 
       if (this.releaseIfStopping(job)) {
-        return false;
+        return;
       }
       stage = "finalizing";
       this.deps.jobs.progress(
@@ -240,20 +246,18 @@ export class IndexingWorker {
       this.deps.documents.markReady(job.versionId);
 
       this.deps.jobs.complete(job.id, this.deps.owner);
-      return true;
     } catch (error) {
       if (error instanceof LeaseLostError) {
         // Another owner already reclaimed this job's fate; attempt no
         // further mutation and let that owner (or a future recoverExpired())
-        // sort it out. The temp file is theirs to manage now.
-        return false;
+        // sort it out.
+        return;
       }
       try {
-        return await this.handleTerminalFailure(job, error, stage);
+        await this.handleTerminalFailure(job, error, stage);
       } catch {
         // A job we already tried and failed to fail must never crash the
-        // loop, and its terminal state is unknown — do not delete the file.
-        return false;
+        // loop.
       }
     }
   }
@@ -279,15 +283,14 @@ export class IndexingWorker {
   }
 
   /**
-   * Returns whether *this* worker recorded the job's terminal `failed`
-   * state (safe to delete the temp file), or `false` when the lease was
-   * lost while trying to record it (another owner may still need the file).
+   * Removes the version's vectors, marks it FAILED (best effort) and records
+   * the job's safe failure; a lease lost meanwhile is left to its new owner.
    */
   private async handleTerminalFailure(
     job: IndexingJob,
     error: unknown,
     stage: ProcessingStage,
-  ): Promise<boolean> {
+  ): Promise<void> {
     await this.deps.vectorStore
       .deleteVersion(job.versionId)
       .catch(() => undefined);
@@ -300,12 +303,10 @@ export class IndexingWorker {
     const { code, message } = this.classifyError(error, stage);
     try {
       this.deps.jobs.fail(job.id, this.deps.owner, code, message);
-      return true;
     } catch (failError) {
       if (!(failError instanceof LeaseLostError)) {
         throw failError;
       }
-      return false;
     }
   }
 
@@ -313,9 +314,6 @@ export class IndexingWorker {
     error: unknown,
     stage: ProcessingStage,
   ): { code: string; message: string } {
-    if (error instanceof PdfProcessingError) {
-      return { code: error.code, message: error.message };
-    }
     if (error instanceof TextChunkingError) {
       return { code: error.code, message: error.message };
     }

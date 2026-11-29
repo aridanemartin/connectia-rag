@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Clock } from "../shared/clock.js";
 import { systemClock } from "../shared/clock.js";
@@ -12,14 +12,23 @@ import type {
 
 export type { AppliedMigrationRow, Migration } from "./persistence.types.js";
 
-function defaultMigrations(): Migration[] {
-  const besideModule = fileURLToPath(
-    new URL("./migrations/001_initial.sql", import.meta.url),
-  );
-  const path = existsSync(besideModule)
+function migrationsDirectory(): string {
+  const besideModule = fileURLToPath(new URL("./migrations/", import.meta.url));
+  return existsSync(besideModule)
     ? besideModule
-    : resolve("src/persistence/migrations/001_initial.sql");
-  return [{ id: "001_initial", sql: readFileSync(path, "utf8") }];
+    : resolve("src/persistence/migrations");
+}
+
+/** Every `NNN_name.sql` file of the migrations directory, ordered by name. */
+function defaultMigrations(): Migration[] {
+  const directory = migrationsDirectory();
+  return readdirSync(directory)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .map((name) => ({
+      id: name.slice(0, -".sql".length),
+      sql: readFileSync(join(directory, name), "utf8"),
+    }));
 }
 
 function checksum(sql: string): string {

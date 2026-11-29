@@ -105,6 +105,16 @@ describe("HTTP boundary", () => {
     expect(subresourceUrls).toEqual([]);
   });
 
+  it("POST /api/v1/indexing/jobs returns 404", async () => {
+    const response = await request(buildApp())
+      .post("/api/v1/indexing/jobs")
+      .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+      .field("documentId", randomUUID());
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("echoes a valid request ID", async () => {
     const requestId = randomUUID();
 

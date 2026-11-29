@@ -23,10 +23,8 @@ function toIndexingJob(row: IndexingJobRow): IndexingJob {
     id: row.id,
     documentId: row.document_id,
     versionId: row.version_id,
-    idempotencyKey: row.idempotency_key,
-    requestHash: row.request_hash,
-    contentHash: row.content_hash,
-    tempFilePath: row.temp_file_path,
+    sourceId: row.source_id,
+    extractedJson: row.extracted_json,
     status: row.status,
     stage: row.stage,
     progress: row.progress,
@@ -56,9 +54,9 @@ function safeErrorMessage(message: string): string {
 }
 
 /**
- * Sqlite repository for indexing jobs: enqueues idempotent jobs, leases the
- * next queued job, tracks progress, completes/fails/releases jobs, and
- * recovers expired leases. Key methods: enqueue, leaseNext, progress,
+ * Sqlite repository for indexing jobs that carry a Source's extracted
+ * document: enqueues jobs for a version, leases the next queued job, tracks
+ * progress, completes/fails/releases jobs, and recovers expired leases. Key methods: enqueue, leaseNext, progress,
  * complete, fail, release, recoverExpired.
  */
 export class IndexingJobRepository {
@@ -74,15 +72,6 @@ export class IndexingJobRepository {
 
   enqueue(input: EnqueueIndexingJobInput): IndexingJob {
     const enqueueJob = this.database.transaction(() => {
-      const existing = this.findByIdempotencyKey(input.idempotencyKey);
-      if (existing) {
-        if (existing.requestHash !== input.requestHash) {
-          throw new PersistenceConflictError(
-            `The idempotency key ${input.idempotencyKey} has a different request hash`,
-          );
-        }
-        return existing;
-      }
       const version = this.database
         .prepare<[string], { document_id: string }>(
           "SELECT document_id FROM document_versions WHERE id = ?",
@@ -103,20 +92,17 @@ export class IndexingJobRepository {
         .prepare(
           `
             INSERT INTO indexing_jobs (
-              id, document_id, version_id, idempotency_key, request_hash,
-              content_hash, temp_file_path, status, stage, progress, attempts,
-              created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 'queued', 0, 0, ?, ?)
+              id, document_id, version_id, source_id, extracted_json,
+              status, stage, progress, attempts, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, 'queued', 'queued', 0, 0, ?, ?)
           `,
         )
         .run(
           input.id,
           input.documentId,
           input.versionId,
-          input.idempotencyKey,
-          input.requestHash,
-          input.contentHash,
-          input.tempFilePath,
+          input.sourceId,
+          input.extractedJson,
           now,
           now,
         );
@@ -322,28 +308,6 @@ export class IndexingJobRepository {
       return expired.length;
     });
     return recover();
-  }
-
-  findByIdempotencyKey(idempotencyKey: string): IndexingJob | undefined {
-    const row = this.database
-      .prepare<[string], IndexingJobRow>(
-        "SELECT * FROM indexing_jobs WHERE idempotency_key = ?",
-      )
-      .get(idempotencyKey);
-    return row ? toIndexingJob(row) : undefined;
-  }
-
-  liveTempFilePaths(): string[] {
-    return this.database
-      .prepare<[], { temp_file_path: string }>(
-        `
-          SELECT temp_file_path FROM indexing_jobs
-          WHERE status IN ('queued', 'processing')
-          ORDER BY temp_file_path
-        `,
-      )
-      .all()
-      .map((row) => row.temp_file_path);
   }
 
   private require(jobId: string): IndexingJob {

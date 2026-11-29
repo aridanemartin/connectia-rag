@@ -1,16 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  type IndexingRequest,
-  IndexingService,
-} from "../../src/documents/indexing.service.js";
-import { PdfExtractor } from "../../src/documents/pdf-extractor.js";
-import { TextChunker } from "../../src/documents/text-chunker.js";
-import { RetryingUploadCleaner } from "../../src/documents/upload-storage.js";
+import type { Chunk } from "../../src/documents/document.types.js";
 import {
   closeDatabase,
   type DatabaseConnection,
@@ -19,9 +9,15 @@ import {
 import { migrate } from "../../src/persistence/migrate.js";
 import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
 import { IndexingJobRepository } from "../../src/persistence/repositories/indexing-job.repository.js";
+import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
 import type { Clock } from "../../src/shared/clock.js";
+import type { ExtractedDocument } from "../../src/sources/sources.types.js";
 import { IndexingWorker } from "../../src/workers/indexing.worker.js";
-import { createTestPdf } from "../support/create-test-pdf.js";
+import type { ExtractedDocumentChunkInput } from "../../src/workers/workers.types.js";
+
+// Section chunking of extracted documents is wired in Task 9; until then
+// these tests drive the worker's job/lease/embed/store logic through a fake
+// chunker over the job's extracted document.
 
 class MutableClock implements Clock {
   constructor(private current: Date) {}
@@ -35,19 +31,26 @@ class MutableClock implements Clock {
   }
 }
 
-const temporaryDirectories: string[] = [];
 const openDatabases: DatabaseConnection[] = [];
 
-afterEach(async () => {
+afterEach(() => {
   for (const database of openDatabases.splice(0)) {
     closeDatabase(database);
   }
-  await Promise.all(
-    temporaryDirectories
-      .splice(0)
-      .map((directory) => rm(directory, { recursive: true, force: true })),
-  );
 });
+
+const extractedDocument: ExtractedDocument = {
+  title: "Normativa de matrícula",
+  blocks: [
+    { kind: "heading", level: 2, text: "Plazos", links: [] },
+    {
+      kind: "paragraph",
+      level: null,
+      text: "El plazo de matrícula termina el 15 de julio de 2026.",
+      links: [],
+    },
+  ],
+};
 
 function fakeModels() {
   return {
@@ -65,32 +68,55 @@ function fakeVectorStore() {
   };
 }
 
+/** One chunk per non-heading block, repeated `copies` times. */
+function fakeChunker(copies = 1) {
+  return {
+    split: vi.fn(async (input: ExtractedDocumentChunkInput) => {
+      const texts = input.document.blocks
+        .filter((block) => block.kind !== "heading")
+        .flatMap((block) => Array.from({ length: copies }, () => block.text));
+      return texts.map(
+        (text, chunkIndex): Chunk => ({
+          pointId: randomUUID(),
+          documentId: input.documentId,
+          versionId: input.versionId,
+          documentTitle: input.documentTitle,
+          academicYear: input.academicYear,
+          page: 1,
+          section: "Plazos",
+          chunkIndex,
+          contentHash: `hash-${chunkIndex}`,
+          text,
+        }),
+      );
+    }),
+  };
+}
+
 interface SetupOverrides {
   leaseMs?: number;
   embedBatchSize?: number;
+  chunkCopies?: number;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
-async function setup(overrides: SetupOverrides = {}) {
-  const root = await mkdtemp(join(tmpdir(), "connectia-worker-test-"));
-  temporaryDirectories.push(root);
+function setup(overrides: SetupOverrides = {}) {
   const database = openDatabase(":memory:");
   openDatabases.push(database);
   migrate(database);
   const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
   const documents = new DocumentRepository(database, clock);
   const jobs = new IndexingJobRepository(database, clock);
-  const indexingService = new IndexingService(database, documents, jobs);
+  const sources = new SourceRepository(database, clock);
   const models = fakeModels();
   const vectorStore = fakeVectorStore();
+  const chunker = fakeChunker(overrides.chunkCopies);
   const worker = new IndexingWorker({
     jobs,
     documents,
-    extractor: new PdfExtractor(),
-    chunker: new TextChunker(),
+    chunker,
     models,
     vectorStore,
-    cleaner: new RetryingUploadCleaner(),
     clock,
     owner: "worker-1",
     leaseMs: overrides.leaseMs ?? 60_000,
@@ -100,71 +126,65 @@ async function setup(overrides: SetupOverrides = {}) {
     sleep: overrides.sleep,
   });
   return {
-    root,
     database,
     clock,
     documents,
     jobs,
-    indexingService,
+    sources,
+    chunker,
     models,
     vectorStore,
     worker,
   };
 }
 
-interface EnqueueOverrides {
-  documentId?: string;
-  versionId?: string;
-  idempotencyKey?: string;
-  title?: string;
-  academicYear?: string;
-}
-
-async function enqueueJob(
-  ctx: Awaited<ReturnType<typeof setup>>,
-  pdfPath: string,
-  overrides: EnqueueOverrides = {},
+function enqueueJob(
+  ctx: ReturnType<typeof setup>,
+  extractedJson = JSON.stringify(extractedDocument),
 ) {
-  const documentId = overrides.documentId ?? randomUUID();
-  const versionId = overrides.versionId ?? randomUUID();
-  const title = overrides.title ?? "Normativa de matrícula";
-  const academicYear = overrides.academicYear ?? "2026-2027";
-  const input: IndexingRequest = {
-    idempotencyKey: overrides.idempotencyKey ?? `key-${versionId}`,
-    documentId,
+  const slug = randomUUID();
+  const source = ctx.sources.create({
+    url: `https://sites.google.com/view/connectia/${slug}`,
+    fetchUrl: `https://sites.google.com/view/connectia/${slug}`,
+    kind: "google_sites",
+    title: "Normativa de matrícula",
+    academicYear: "2026-2027",
+    audience: "externo",
+    requiresReview: false,
+  });
+  const versionId = randomUUID();
+  ctx.documents.createIndexingVersion({
+    documentId: source.documentId,
     versionId,
-    title,
-    academicYear,
-    description: null,
-    tempFilePath: pdfPath,
-  };
-  const job = await ctx.indexingService.enqueue(input);
-  return { job, documentId, versionId, title, academicYear };
+    academicYear: source.academicYear,
+    contentHash: `content-${versionId}`,
+    textLength: 52,
+  });
+  const job = ctx.jobs.enqueue({
+    id: randomUUID(),
+    documentId: source.documentId,
+    versionId,
+    sourceId: source.id,
+    extractedJson,
+  });
+  return { job, documentId: source.documentId, versionId };
 }
 
 describe("IndexingWorker", () => {
   it("processes a queued job end-to-end and stores the expected vector points", async () => {
-    const ctx = await setup();
-    const pdfPath = await createTestPdf(ctx.root, [
-      [
-        "MATRÍCULA",
-        "El plazo de matrícula termina el 15 de julio de 2026 para todo el alumnado.",
-      ],
-    ]);
-    const expectedPages = await new PdfExtractor().extract(pdfPath);
-    const { job, documentId, versionId, title, academicYear } =
-      await enqueueJob(ctx, pdfPath);
-    const expectedChunks = await new TextChunker().split({
-      documentId,
-      versionId,
-      documentTitle: title,
-      academicYear,
-      pages: expectedPages,
-    });
+    const ctx = setup();
+    const { job, documentId, versionId } = enqueueJob(ctx);
 
     const outcome = await ctx.worker.runOnce();
 
     expect(outcome).toBe("processed");
+    expect(ctx.chunker.split).toHaveBeenCalledWith({
+      documentId,
+      versionId,
+      documentTitle: "Normativa de matrícula",
+      academicYear: "2026-2027",
+      document: extractedDocument,
+    });
     const finalJob = ctx.jobs.find(job.id);
     expect(finalJob).toMatchObject({
       status: "completed",
@@ -175,6 +195,8 @@ describe("IndexingWorker", () => {
     });
     expect(finalJob?.completedAt).not.toBeNull();
     expect(ctx.documents.findVersion(versionId)?.state).toBe("READY");
+    const expectedChunks = (await ctx.chunker.split.mock.results[0]
+      ?.value) as Chunk[];
     expect(ctx.vectorStore.upsert).toHaveBeenCalledTimes(1);
     const [points] = ctx.vectorStore.upsert.mock.calls[0] as [
       { id: string; vector: number[]; payload: Record<string, unknown> }[],
@@ -183,41 +205,38 @@ describe("IndexingWorker", () => {
     expectedChunks.forEach((chunk, index) => {
       expect(points[index]?.id).toBe(chunk.pointId);
       expect(points[index]?.payload.text).toBe(chunk.text);
-      expect(points[index]?.payload.page).toBe(chunk.page);
       expect(points[index]?.payload.section).toBe(chunk.section);
     });
-    expect(existsSync(job.tempFilePath)).toBe(false);
   });
 
   it("returns idle when there are no queued jobs", async () => {
-    const ctx = await setup();
+    const ctx = setup();
 
     expect(await ctx.worker.runOnce()).toBe("idle");
   });
 
-  it("fails an unextractable PDF with a safe code and marks the version FAILED", async () => {
-    const ctx = await setup();
-    const pdfPath = await createTestPdf(ctx.root, [["a"]]);
-    const { job, versionId } = await enqueueJob(ctx, pdfPath);
+  it("fails a job with a malformed extracted document with a safe code and marks the version FAILED", async () => {
+    const ctx = setup();
+    const { job, versionId } = enqueueJob(ctx, '{"blocks": "not a list"}');
 
     const outcome = await ctx.worker.runOnce();
 
     expect(outcome).toBe("processed");
     const finalJob = ctx.jobs.find(job.id);
     expect(finalJob?.status).toBe("failed");
-    expect(finalJob?.errorCode).toBe("PDF_TEXT_NOT_FOUND");
+    expect(finalJob?.errorCode).toBe("INDEXING_FAILED");
+    expect(finalJob?.errorMessage).toBe(
+      "No se ha podido completar la indexación.",
+    );
     expect(ctx.documents.findVersion(versionId)?.state).toBe("FAILED");
-    expect(existsSync(job.tempFilePath)).toBe(false);
+    expect(ctx.chunker.split).not.toHaveBeenCalled();
     expect(ctx.models.embedDocuments).not.toHaveBeenCalled();
     expect(ctx.vectorStore.upsert).not.toHaveBeenCalled();
   });
 
   it("fails the job with a safe code when the vector store rejects a non-transient error", async () => {
-    const ctx = await setup();
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job, versionId } = await enqueueJob(ctx, pdfPath);
+    const ctx = setup();
+    const { job, versionId } = enqueueJob(ctx);
     ctx.vectorStore.upsert.mockRejectedValueOnce(
       new Error("connection details must not leak"),
     );
@@ -239,11 +258,8 @@ describe("IndexingWorker", () => {
     const sleep = vi.fn(async (ms: number) => {
       sleepCalls.push(ms);
     });
-    const ctx = await setup({ sleep });
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job } = await enqueueJob(ctx, pdfPath);
+    const ctx = setup({ sleep });
+    const { job } = enqueueJob(ctx);
     let calls = 0;
     ctx.vectorStore.upsert.mockImplementation(async () => {
       calls += 1;
@@ -265,11 +281,8 @@ describe("IndexingWorker", () => {
     const sleep = vi.fn(async (ms: number) => {
       sleepCalls.push(ms);
     });
-    const ctx = await setup({ sleep });
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job } = await enqueueJob(ctx, pdfPath);
+    const ctx = setup({ sleep });
+    const { job } = enqueueJob(ctx);
     ctx.vectorStore.upsert.mockImplementation(async () => {
       throw Object.assign(new Error("x"), { code: "ECONNREFUSED" });
     });
@@ -285,11 +298,8 @@ describe("IndexingWorker", () => {
   });
 
   it("composes with recoverExpired so a reclaimed job completes under a new owner", async () => {
-    const ctx = await setup();
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job } = await enqueueJob(ctx, pdfPath);
+    const ctx = setup();
+    const { job } = enqueueJob(ctx);
     ctx.jobs.leaseNext("stale-owner", 10);
     ctx.clock.advance(11);
     expect(ctx.jobs.recoverExpired()).toBe(1);
@@ -301,12 +311,9 @@ describe("IndexingWorker", () => {
     expect(ctx.jobs.find(job.id)?.status).toBe("completed");
   });
 
-  it("does not crash when its lease expires mid-processing", async () => {
-    const ctx = await setup({ leaseMs: 1 });
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job } = await enqueueJob(ctx, pdfPath);
+  it("does not crash or touch the job when its lease is lost mid-processing", async () => {
+    const ctx = setup({ leaseMs: 1 });
+    const { job } = enqueueJob(ctx);
     ctx.models.embedDocuments.mockImplementation(async (texts: string[]) => {
       ctx.clock.advance(1_000);
       const otherJobs = new IndexingJobRepository(ctx.database, ctx.clock);
@@ -323,10 +330,9 @@ describe("IndexingWorker", () => {
     expect(finalJob?.leaseOwner).toBe("other-owner");
   });
 
-  it("still removes the temp file when the best-effort markFailed itself throws", async () => {
-    const ctx = await setup();
-    const pdfPath = await createTestPdf(ctx.root, [["a"]]);
-    const { job, versionId } = await enqueueJob(ctx, pdfPath);
+  it("still fails the job when the best-effort markFailed itself throws", async () => {
+    const ctx = setup();
+    const { job, versionId } = enqueueJob(ctx, "not json");
     ctx.documents.markReady(versionId);
 
     const outcome = await ctx.worker.runOnce();
@@ -334,41 +340,26 @@ describe("IndexingWorker", () => {
     expect(outcome).toBe("processed");
     const finalJob = ctx.jobs.find(job.id);
     expect(finalJob?.status).toBe("failed");
-    expect(finalJob?.errorCode).toBe("PDF_TEXT_NOT_FOUND");
-    expect(existsSync(job.tempFilePath)).toBe(false);
+    expect(finalJob?.errorCode).toBe("INDEXING_FAILED");
   });
 
   it("embeds in bounded batches not exceeding the configured size", async () => {
-    const ctx = await setup({ embedBatchSize: 2 });
-    const sentence =
-      "Apartado dedicado a la matrícula del curso académico, formalizada dentro del plazo establecido por la universidad para el alumnado.";
-    const lines = Array.from(
-      { length: 20 },
-      (_, index) => `${sentence} Punto ${index + 1}.`,
-    );
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["NORMATIVA DE MATRÍCULA", ...lines],
-      ["NORMATIVA DE MATRÍCULA", ...lines],
-      ["NORMATIVA DE MATRÍCULA", ...lines],
-    ]);
-    const { job } = await enqueueJob(ctx, pdfPath);
+    const ctx = setup({ embedBatchSize: 2, chunkCopies: 7 });
+    const { job } = enqueueJob(ctx);
 
     const outcome = await ctx.worker.runOnce();
 
     expect(outcome).toBe("processed");
     expect(ctx.jobs.find(job.id)?.status).toBe("completed");
-    expect(ctx.models.embedDocuments.mock.calls.length).toBeGreaterThan(1);
+    expect(ctx.models.embedDocuments).toHaveBeenCalledTimes(4);
     for (const [batch] of ctx.models.embedDocuments.mock.calls) {
       expect((batch as string[]).length).toBeLessThanOrEqual(2);
     }
   });
 
   it("fails with EMBEDDING_GENERATION_FAILED when a non-transient error occurs during embedding", async () => {
-    const ctx = await setup();
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job, versionId } = await enqueueJob(ctx, pdfPath);
+    const ctx = setup();
+    const { job, versionId } = enqueueJob(ctx);
     ctx.models.embedDocuments.mockRejectedValueOnce(
       new Error("private embedding backend detail"),
     );
@@ -386,11 +377,8 @@ describe("IndexingWorker", () => {
   });
 
   it("releases the job's lease instead of abandoning it when asked to stop mid-processing", async () => {
-    const ctx = await setup();
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job } = await enqueueJob(ctx, pdfPath);
+    const ctx = setup();
+    const { job } = enqueueJob(ctx);
     const controller = new AbortController();
     ctx.models.embedDocuments.mockImplementation(async (texts: string[]) => {
       // Simulate shutdown being requested while embedding is in flight; the
@@ -403,20 +391,17 @@ describe("IndexingWorker", () => {
 
     await ctx.worker.start(controller.signal);
 
-    const finalJob = ctx.jobs.find(job.id);
-    expect(finalJob).toMatchObject({
+    expect(ctx.jobs.find(job.id)).toMatchObject({
       status: "queued",
       stage: "queued",
       progress: 0,
       leaseOwner: null,
       leaseUntil: null,
     });
-    expect(existsSync(job.tempFilePath)).toBe(true);
     expect(ctx.vectorStore.upsert).not.toHaveBeenCalled();
 
-    // The released job can still be picked up and completed normally by a
-    // fresh worker (simulating the next process) since the temp file
-    // survived the graceful release.
+    // The released job keeps its extracted document, so a fresh worker
+    // (simulating the next process) can pick it up and complete it.
     ctx.models.embedDocuments.mockReset();
     ctx.models.embedDocuments.mockImplementation(async (texts: string[]) =>
       texts.map(() => [0.1, 0.2, 0.3]),
@@ -424,11 +409,9 @@ describe("IndexingWorker", () => {
     const secondWorker = new IndexingWorker({
       jobs: ctx.jobs,
       documents: ctx.documents,
-      extractor: new PdfExtractor(),
-      chunker: new TextChunker(),
+      chunker: ctx.chunker,
       models: ctx.models,
       vectorStore: ctx.vectorStore,
-      cleaner: new RetryingUploadCleaner(),
       clock: ctx.clock,
       owner: "worker-2",
       leaseMs: 60_000,
@@ -437,33 +420,11 @@ describe("IndexingWorker", () => {
       embeddingDimensions: 3,
     });
 
-    const secondOutcome = await secondWorker.runOnce();
-    expect(secondOutcome).toBe("processed");
+    expect(await secondWorker.runOnce()).toBe("processed");
     expect(ctx.jobs.find(job.id)?.status).toBe("completed");
-    expect(existsSync(job.tempFilePath)).toBe(false);
   });
 
-  it("does not delete the temp file when the lease is lost to another owner mid-processing", async () => {
-    // Regression guard for the release/abandon distinction: a job whose
-    // fate this worker no longer controls (LeaseLostError) must not have
-    // its temp file deleted, since the new owner still needs it.
-    const ctx = await setup({ leaseMs: 1 });
-    const pdfPath = await createTestPdf(ctx.root, [
-      ["MATRÍCULA", "Contenido de prueba con líneas suficientes para indexar."],
-    ]);
-    const { job } = await enqueueJob(ctx, pdfPath);
-    ctx.models.embedDocuments.mockImplementation(async (texts: string[]) => {
-      ctx.clock.advance(1_000);
-      const otherJobs = new IndexingJobRepository(ctx.database, ctx.clock);
-      otherJobs.recoverExpired();
-      otherJobs.leaseNext("other-owner", 60_000);
-      return texts.map(() => [0.1, 0.2, 0.3]);
-    });
-
-    const outcome = await ctx.worker.runOnce();
-
-    expect(outcome).toBe("processed");
-    expect(ctx.jobs.find(job.id)?.leaseOwner).toBe("other-owner");
-    expect(existsSync(job.tempFilePath)).toBe(true);
-  });
+  it.todo(
+    "indexes an extracted fixture by section and activates it (Task 9: SectionChunker in the worker)",
+  );
 });

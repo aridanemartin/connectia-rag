@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pino from "pino";
@@ -11,11 +10,8 @@ import { loadConfig } from "../../src/config/env.js";
 import {
   createIndexingComposition,
   type IndexingComposition,
-  type IndexingRequest,
 } from "../../src/documents/indexing.service.js";
-import type { IndexingJob } from "../../src/persistence/repositories/indexing-job.repository.js";
 import { startServer } from "../../src/server.js";
-import { createTestPdf } from "../support/create-test-pdf.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
 const roots: string[] = [];
@@ -36,36 +32,17 @@ function deferred<T>(): Deferred<T> {
   };
 }
 
-type AbortAwareEnqueue = (
-  input: IndexingRequest,
-  signal?: AbortSignal,
-) => Promise<IndexingJob>;
+/** Route work under test: receives the server's shared activity signal. */
+type ActivityAwareAsk = (signal: AbortSignal) => Promise<unknown>;
 
-function queuedJob(input: IndexingRequest): IndexingJob {
-  return {
-    id: randomUUID(),
-    documentId: input.documentId,
-    versionId: input.versionId,
-    idempotencyKey: input.idempotencyKey,
-    requestHash: "request-hash",
-    contentHash: "content-hash",
-    tempFilePath: input.tempFilePath,
-    status: "queued",
-    stage: "queued",
-    progress: 0,
-    attempts: 0,
-    leaseOwner: null,
-    leaseUntil: null,
-    errorCode: null,
-    errorMessage: null,
-    createdAt: "2026-08-16T00:00:00.000Z",
-    updatedAt: "2026-08-16T00:00:00.000Z",
-    completedAt: null,
-  };
-}
+const notFoundAnswer = {
+  status: "not_found",
+  answer: "No se ha encontrado información.",
+  citations: [],
+};
 
 async function startActivityServer(
-  enqueue: AbortAwareEnqueue,
+  ask: ActivityAwareAsk,
   options: {
     shutdownTimeoutMs: number;
     shutdownAbortGraceMs: number;
@@ -73,21 +50,22 @@ async function startActivityServer(
 ) {
   const root = await mkdtemp(join(tmpdir(), "connectia-server-activity-"));
   roots.push(root);
-  const uploadDirectory = join(root, "uploads");
   const config = {
     ...loadConfig({
       AUTH_TOKEN,
       DATABASE_PATH: join(root, "connectia.sqlite"),
-      TEMP_DIR: uploadDirectory,
     }),
     PORT: 0,
   };
   const owned = createIndexingComposition(config);
   let closeCalls = 0;
   const closed = deferred<void>();
+  let activitySignal: AbortSignal | undefined;
   const composition: IndexingComposition = {
     ...owned,
-    indexingService: { enqueue } as IndexingComposition["indexingService"],
+    questionService: {
+      ask: () => ask(activitySignal ?? new AbortController().signal),
+    } as unknown as IndexingComposition["questionService"],
     close: () => {
       closeCalls += 1;
       owned.close();
@@ -106,29 +84,18 @@ async function startActivityServer(
     registerSignalHandlers: false,
     ...options,
   });
-  const pdfPath = await createTestPdf(root, [
-    ["MATRÍCULA", "Contenido de actividad durante apagado."],
-  ]);
+  activitySignal = runtime.activity.signal;
   const send = () =>
     request(runtime.server)
-      .post("/api/v1/indexing/jobs")
+      .post("/api/v1/questions")
       .set("Authorization", `Bearer ${AUTH_TOKEN}`)
-      .set("Idempotency-Key", `activity-${randomUUID()}`)
-      .field("documentId", randomUUID())
-      .field("versionId", randomUUID())
-      .field("title", "Matrícula 2026-2027")
-      .field("academicYear", "2026-2027")
-      .attach("file", pdfPath, {
-        filename: "matricula.pdf",
-        contentType: "application/pdf",
-      });
+      .send({ question: "¿Cuándo termina la matrícula?" });
   return {
     closeCalls: () => closeCalls,
     closed: closed.promise,
     composition,
     runtime,
     send,
-    uploadDirectory,
   };
 }
 
@@ -139,17 +106,17 @@ afterEach(async () => {
   );
 });
 
-describe("production indexing activity shutdown", () => {
+describe("production route activity shutdown", () => {
   it("drains ordinary route work before closing without aborting it", async () => {
     const entered = deferred<void>();
     const release = deferred<void>();
     let receivedSignal: AbortSignal | undefined;
     const context = await startActivityServer(
-      async (input, signal) => {
+      async (signal) => {
         receivedSignal = signal;
         entered.resolve();
         await release.promise;
-        return queuedJob(input);
+        return notFoundAnswer;
       },
       { shutdownTimeoutMs: 500, shutdownAbortGraceMs: 500 },
     );
@@ -169,37 +136,32 @@ describe("production indexing activity shutdown", () => {
 
     expect(receivedSignal).toBeDefined();
     expect(receivedSignal?.aborted).toBe(false);
-    expect(accepted).toMatchObject({ status: 202 });
+    expect(accepted).toMatchObject({ status: 200 });
     expect(context.closeCalls()).toBe(1);
   });
 
-  it("aborts at the deadline but closes only after the route settles and cleans", async () => {
+  it("aborts at the deadline but closes only after the route settles", async () => {
     const entered = deferred<void>();
     const abortObserved = deferred<void>();
-    const fallbackRelease = deferred<void>();
     const settle = deferred<void>();
     let receivedSignal: AbortSignal | undefined;
     const context = await startActivityServer(
-      async (_input, signal) => {
+      async (signal) => {
         receivedSignal = signal;
         entered.resolve();
-        if (signal) {
-          if (!signal.aborted) {
-            await new Promise<void>((resolveAbort) => {
-              signal.addEventListener("abort", () => resolveAbort(), {
-                once: true,
-              });
+        if (!signal.aborted) {
+          await new Promise<void>((resolveAbort) => {
+            signal.addEventListener("abort", () => resolveAbort(), {
+              once: true,
             });
-          }
-          abortObserved.resolve();
-        } else {
-          await fallbackRelease.promise;
+          });
         }
+        abortObserved.resolve();
         await settle.promise;
         throw new AppError(
           503,
-          "INDEXING_ABORTED",
-          "La indexación se ha cancelado.",
+          "QUESTION_ABORTED",
+          "La pregunta se ha cancelado.",
         );
       },
       { shutdownTimeoutMs: 10, shutdownAbortGraceMs: 500 },
@@ -216,7 +178,6 @@ describe("production indexing activity shutdown", () => {
       shutdown.then(() => "shutdown" as const),
     ]);
     const closeCallsWhileActive = context.closeCalls();
-    fallbackRelease.resolve();
     settle.resolve();
     await shutdown;
     await responseOutcome;
@@ -225,7 +186,6 @@ describe("production indexing activity shutdown", () => {
     expect(receivedSignal?.aborted).toBe(true);
     expect(closeCallsWhileActive).toBe(0);
     expect(context.closeCalls()).toBe(1);
-    expect(await readdir(context.uploadDirectory)).toEqual([]);
   });
 
   it("rejects bounded shutdown without closing active non-cooperative work, then closes on idle", async () => {
@@ -237,8 +197,8 @@ describe("production indexing activity shutdown", () => {
         await release.promise;
         throw new AppError(
           503,
-          "INDEXING_ABORTED",
-          "La indexación se ha cancelado.",
+          "QUESTION_ABORTED",
+          "La pregunta se ha cancelado.",
         );
       },
       { shutdownTimeoutMs: 10, shutdownAbortGraceMs: 10 },
@@ -264,18 +224,15 @@ describe("production indexing activity shutdown", () => {
     });
     expect(closeCallsAtRejection).toBe(0);
     expect(context.closeCalls()).toBe(1);
-    expect(await readdir(context.uploadDirectory)).toEqual([]);
   });
 
   it("waits for the worker loop to exit before closing the database", async () => {
     const root = await mkdtemp(join(tmpdir(), "connectia-server-worker-"));
     roots.push(root);
-    const uploadDirectory = join(root, "uploads");
     const config = {
       ...loadConfig({
         AUTH_TOKEN,
         DATABASE_PATH: join(root, "connectia.sqlite"),
-        TEMP_DIR: uploadDirectory,
       }),
       PORT: 0,
     };
