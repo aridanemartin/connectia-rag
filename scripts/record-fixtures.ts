@@ -33,8 +33,7 @@ async function record(source: FixtureSource): Promise<void> {
       `${source.key}: HTTP ${response.status} en ${response.url}`,
     );
   }
-  let html = await response.text();
-  if (source.key === "matricula-ciclos") html = anonymizeBankAccount(html);
+  const html = anonymizeBankAccount(await response.text());
   await writeFile(join(SOURCES_DIR, `${source.key}.html`), html, "utf-8");
   console.log(`${source.key}: ${html.length} bytes`);
 }

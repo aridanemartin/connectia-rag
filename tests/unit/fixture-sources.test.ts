@@ -48,13 +48,19 @@ describe("recorded fixture sources", () => {
     }
   });
 
-  it("matricula-ciclos carries only the anonymized bank account", async () => {
-    const html = await readFile(
+  it("no recorded page contains an IBAN other than the anonymized one", async () => {
+    for (const key of EXPECTED_KEYS) {
+      const html = await readFile(join(SOURCES_DIR, `${key}.html`), "utf-8");
+      const ibans = html.match(/\bES\d{2}(?:[\s\u00a0-]?\d{4}){5}\b/g) ?? [];
+      for (const iban of ibans) {
+        expect(iban, key).toBe("ES00 0000 0000 0000 0000 0000");
+      }
+    }
+    const ciclos = await readFile(
       join(SOURCES_DIR, "matricula-ciclos.html"),
       "utf-8",
     );
-    expect(html).toContain("ES00 0000 0000 0000 0000 0000");
-    expect(html).not.toMatch(/ES(?!00)\d{2}[\s -]?\d{4}/);
+    expect(ciclos).toContain("ES00 0000 0000 0000 0000 0000");
   });
 
   describe("fixture server", () => {
