@@ -15,6 +15,8 @@ import { GenerationGate } from "../rag/generation-gate.js";
 import { QdrantVectorStore } from "../rag/qdrant-vector-store.js";
 import { QuestionService } from "../rag/question.service.js";
 import { type Clock, systemClock } from "../shared/clock.js";
+import { SafeFetcher } from "../sources/safe-fetcher.js";
+import { SourceCheckService } from "../sources/source-check.service.js";
 import { CleanupWorker } from "../workers/cleanup.worker.js";
 import { IndexingWorker } from "../workers/indexing.worker.js";
 import type { IndexingComposition } from "./document.types.js";
@@ -88,12 +90,29 @@ export function createIndexingComposition(
       clock,
       diagnostics,
     });
+    const sourceChecks = new SourceCheckService({
+      database,
+      sources,
+      documents,
+      jobs,
+      fetcher: new SafeFetcher({
+        allowedHosts: config.SOURCE_ALLOWED_HOSTS,
+        timeoutMs: config.SOURCE_FETCH_TIMEOUT_MS,
+        maxBytes: config.SOURCE_MAX_BYTES,
+        allowLocalHttp: config.SOURCE_ALLOW_LOCAL_HTTP,
+      }),
+      clock,
+      failureArchiveThreshold: config.SOURCE_FAILURE_ARCHIVE_THRESHOLD,
+    });
     return {
       jobs,
       worker,
       lifecycle,
       cleanupWorker,
       questionService,
+      sources,
+      documents,
+      sourceChecks,
       diagnostics,
       database,
       recoverExpiredJobs: () => jobs.recoverExpired(),

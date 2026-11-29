@@ -5,7 +5,12 @@ import {
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
-import { audiences } from "../sources/sources.types.js";
+import {
+  audiences,
+  checkOutcomes,
+  sourceKinds,
+  sourceStatuses,
+} from "../sources/sources.types.js";
 
 extendZodWithOpenApi(z);
 
@@ -27,6 +32,10 @@ const swaggerUiStandalonePreset = readFileSync(
 export const openApiRegistry = new OpenAPIRegistry();
 
 openApiRegistry.registerComponent("securitySchemes", "bearerAuth", {
+  type: "http",
+  scheme: "bearer",
+});
+openApiRegistry.registerComponent("securitySchemes", "adminBearerAuth", {
   type: "http",
   scheme: "bearer",
 });
@@ -81,6 +90,69 @@ const questionResponseSchema = openApiRegistry.register(
     .strict(),
 );
 
+const sourceSchema = openApiRegistry.register(
+  "Source",
+  z
+    .object({
+      id: z.uuid(),
+      documentId: z.uuid(),
+      url: z.url(),
+      fetchUrl: z.url(),
+      kind: z.enum(sourceKinds),
+      title: z.string(),
+      academicYear: z.string(),
+      audience: z.enum(audiences),
+      requiresReview: z.boolean(),
+      status: z.enum(sourceStatuses),
+      consecutiveFailures: z.number().int().nonnegative(),
+      lastFailureReason: z.string().nullable(),
+      lastCheckedAt: z.iso.datetime().nullable(),
+      lastSuccessAt: z.iso.datetime().nullable(),
+      createdAt: z.iso.datetime(),
+      updatedAt: z.iso.datetime(),
+    })
+    .strict(),
+);
+const createSourceRequestSchema = openApiRegistry.register(
+  "CreateSourceRequest",
+  z
+    .object({
+      url: z.url(),
+      title: z.string().min(1),
+      academicYear: z.string().regex(/^\d{4}-\d{4}$/u),
+      audience: z.enum(audiences),
+      requiresReview: z.boolean().default(false),
+    })
+    .strict(),
+);
+const updateSourceRequestSchema = openApiRegistry.register(
+  "UpdateSourceRequest",
+  z
+    .object({
+      url: z.url().optional(),
+      title: z.string().min(1).optional(),
+      academicYear: z
+        .string()
+        .regex(/^\d{4}-\d{4}$/u)
+        .optional(),
+      audience: z.enum(audiences).optional(),
+      requiresReview: z.boolean().optional(),
+    })
+    .strict(),
+);
+const checkResultSchema = openApiRegistry.register(
+  "CheckResult",
+  z
+    .object({
+      sourceId: z.uuid(),
+      outcome: z.enum(checkOutcomes),
+      versionId: z.uuid().nullable(),
+      reason: z.string().nullable(),
+    })
+    .strict(),
+);
+const sourceIdParamsSchema = z.object({ sourceId: z.uuid() }).strict();
+
 openApiRegistry.registerPath({
   method: "get",
   path: "/health/live",
@@ -89,6 +161,98 @@ openApiRegistry.registerPath({
     200: {
       description: "El proceso de la API está activo.",
     },
+  },
+});
+
+openApiRegistry.registerPath({
+  method: "post",
+  path: "/api/v1/admin/sources",
+  security: [{ adminBearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        "application/json": { schema: createSourceRequestSchema },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: "Fuente registrada.",
+      content: { "application/json": { schema: sourceSchema } },
+    },
+    400: { description: "Datos o URL de Fuente no válidos." },
+    409: { description: "La Fuente ya está registrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "get",
+  path: "/api/v1/admin/sources",
+  security: [{ adminBearerAuth: [] }],
+  responses: {
+    200: {
+      description: "Fuentes registradas.",
+      content: { "application/json": { schema: z.array(sourceSchema) } },
+    },
+  },
+});
+openApiRegistry.registerPath({
+  method: "get",
+  path: "/api/v1/admin/sources/{sourceId}",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: sourceIdParamsSchema },
+  responses: {
+    200: {
+      description: "Detalle de una Fuente.",
+      content: { "application/json": { schema: sourceSchema } },
+    },
+    404: { description: "Fuente no encontrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "patch",
+  path: "/api/v1/admin/sources/{sourceId}",
+  security: [{ adminBearerAuth: [] }],
+  request: {
+    params: sourceIdParamsSchema,
+    body: {
+      required: true,
+      content: {
+        "application/json": { schema: updateSourceRequestSchema },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: "Fuente actualizada.",
+      content: { "application/json": { schema: sourceSchema } },
+    },
+    400: { description: "Datos o URL de Fuente no válidos." },
+    404: { description: "Fuente no encontrada." },
+    409: { description: "La URL normalizada ya está registrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "delete",
+  path: "/api/v1/admin/sources/{sourceId}",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: sourceIdParamsSchema },
+  responses: {
+    204: { description: "Fuente eliminada y Versiones archivadas." },
+    404: { description: "Fuente no encontrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "post",
+  path: "/api/v1/admin/sources/{sourceId}/check",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: sourceIdParamsSchema },
+  responses: {
+    200: {
+      description: "Resultado de la Comprobación síncrona.",
+      content: { "application/json": { schema: checkResultSchema } },
+    },
+    404: { description: "Fuente no encontrada." },
   },
 });
 

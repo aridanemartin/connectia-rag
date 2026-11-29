@@ -120,6 +120,16 @@ export async function startServer(
       config,
       lifecycle: composition.lifecycle,
       questionService: composition.questionService,
+      admin: {
+        sources: composition.sources,
+        documents: composition.documents,
+        sourceChecks: composition.sourceChecks,
+        database: composition.database,
+        allowedHosts: config.SOURCE_ALLOWED_HOSTS,
+        onSourceChanged: (sourceId) => {
+          void composition.sourceChecks.check(sourceId).catch(() => undefined);
+        },
+      },
     };
     server = await listen(applicationFactory(dependencies), config.PORT);
   } catch (error) {

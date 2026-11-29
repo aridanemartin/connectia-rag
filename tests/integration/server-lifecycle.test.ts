@@ -79,6 +79,22 @@ describe("production server lifecycle", () => {
     try {
       expect(factoryCalls).toBe(1);
       expect(appDependencies?.lifecycle).toBe(composition?.lifecycle);
+      const adminDependencies = appDependencies?.admin;
+      expect(adminDependencies).toBeDefined();
+      if (!adminDependencies) throw new Error("Missing admin dependencies");
+      expect(adminDependencies.sources).toBe(composition?.sources);
+      expect(adminDependencies.documents).toBe(composition?.documents);
+      expect(adminDependencies.sourceChecks).toBe(composition?.sourceChecks);
+      expect(adminDependencies.database).toBe(composition?.database);
+      const changedCheck = vi
+        .spyOn(adminDependencies.sourceChecks, "check")
+        .mockRejectedValue(new Error("contained check failure"));
+      expect(() =>
+        adminDependencies.onSourceChanged("source-id"),
+      ).not.toThrow();
+      await vi.waitFor(() =>
+        expect(changedCheck).toHaveBeenCalledWith("source-id"),
+      );
       expect(runtime.composition).toBe(composition);
       expect(runtime.activity).toBeDefined();
       expect(appDependencies?.activity).toBe(runtime.activity);

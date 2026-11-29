@@ -10,9 +10,11 @@ import { ActivityTracker } from "../shared/activity-tracker.js";
 import type { AppDependencies } from "./api.types.js";
 import { AppError } from "./errors.js";
 import { authenticate } from "./middleware/authenticate.js";
+import { authenticateAdmin } from "./middleware/authenticate-admin.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { createOpenApiDocument, createSwaggerUiHtml } from "./openapi.js";
+import { createAdminRouter } from "./routes/admin.js";
 import { createDocumentsRouter } from "./routes/documents.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createInternalMetricsRouter } from "./routes/internal-metrics.js";
@@ -80,6 +82,26 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
     }),
   );
   app.use("/health", createHealthRouter(readiness));
+  if (config.ADMIN_AUTH_TOKEN) {
+    app.use("/api/v1/admin", authenticateAdmin(config.ADMIN_AUTH_TOKEN));
+    if (deps.admin) {
+      app.use("/api/v1/admin", createAdminRouter(deps.admin, activity));
+    } else {
+      app.use("/api/v1/admin", (_request, _response, next) => {
+        next(
+          new AppError(
+            503,
+            "ADMIN_UNAVAILABLE",
+            "La API de administración no está disponible.",
+          ),
+        );
+      });
+    }
+  } else {
+    app.use("/api/v1/admin", (_request, _response, next) => {
+      next(new AppError(404, "NOT_FOUND", "Recurso no encontrado."));
+    });
+  }
   app.use(authenticate(config));
   if (config.ENABLE_INTERNAL_METRICS) {
     app.use(
