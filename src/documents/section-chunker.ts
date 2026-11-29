@@ -205,7 +205,12 @@ export class SectionChunker {
       if (group.length > 0 && hasNew && candidate > MAX_CHUNK_CHARS) {
         groups.push(group);
         const overlap = group.at(-1);
-        group = overlap && group.length > 1 ? [overlap] : [];
+        group =
+          overlap &&
+          group.length > 1 &&
+          sectionText([overlap, block]).length <= MAX_CHUNK_CHARS
+            ? [overlap]
+            : [];
         hasNew = false;
       }
       group.push(block);

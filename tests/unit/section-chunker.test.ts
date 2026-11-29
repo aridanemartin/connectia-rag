@@ -98,6 +98,31 @@ describe("SectionChunker", () => {
     expect(lines.at(-1)?.at(-1)).toBe("9".repeat(300));
   });
 
+  it("never exceeds the limit because of overlap with mixed block sizes", () => {
+    const sizes = [200, 200, 1400, 200];
+    const blocks = sizes.map((n, i) => para(String(i).repeat(n)));
+    const r = run([heading("Mixto"), ...blocks]);
+    for (const c of r.chunks) expect(c.text.length).toBeLessThanOrEqual(1500);
+    for (const [i, n] of sizes.entries()) {
+      expect(r.chunks.some((c) => c.text.includes(String(i).repeat(n)))).toBe(
+        true,
+      );
+    }
+  });
+
+  it("keeps a link of an overlap block in both chunks containing it", () => {
+    const link = { text: "solape", url: "https://overlap.example/" };
+    const blocks = [
+      ...[0, 1, 2].map((i) => item(String(i).repeat(300))),
+      para("3".repeat(300), [link]),
+      ...[4, 5, 6, 7].map((i) => item(String(i).repeat(300))),
+    ];
+    const r = run([heading("Solape"), ...blocks]);
+    const holders = r.chunks.filter((c) => c.text.includes("3".repeat(300)));
+    expect(holders.length).toBe(2);
+    for (const c of holders) expect(c.links).toEqual([link]);
+  });
+
   it("keeps a single oversized block whole", () => {
     const r = run([heading("Gigante"), para(x(2000))]);
     expect(r.chunks).toHaveLength(1);
