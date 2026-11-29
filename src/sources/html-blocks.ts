@@ -70,6 +70,7 @@ function segmentsOf($: CheerioAPI, element: Element, pageUrl: URL): Segment[] {
       return;
     }
     if (tag === "a") {
+      afterLink = false;
       const url = resolveHref($(node).attr("href"), pageUrl);
       if (url) {
         (segments[segments.length - 1] as Segment).links.push({

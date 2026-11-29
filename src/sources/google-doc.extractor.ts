@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import type { AnyNode } from "domhandler";
 import { collectBlocks, normalizeText } from "./html-blocks.js";
 import type {
   ExtractedBlock,
@@ -11,8 +12,9 @@ const footerPattern = /telfs?\b|\bfax\b|^www\.\S+$|^avda\./i;
 /**
  * Extracts a Google Docs HTML export. Section titles are real h1-h6 tags;
  * headings inside an ordered list get their list number ("1. ...") because
- * the export renders the number with CSS only. Page header and footer (first
- * and last top-level div) and the repeated address footer are dropped.
+ * the export renders the number with CSS only. Letterhead divs (table/images,
+ * no headings) and address-footer divs at the edges of the body are dropped,
+ * as are trailing address paragraphs.
  */
 export class GoogleDocExtractor implements SourceExtractor {
   readonly kind = "google_doc" as const;
@@ -20,11 +22,8 @@ export class GoogleDocExtractor implements SourceExtractor {
   extract(html: string, pageUrl: URL): ExtractedDocument {
     const $ = cheerio.load(html);
     const body = $("body");
-    const children = body.children();
-    if (children.length > 2) {
-      for (const edge of [children.first(), children.last()]) {
-        if (edge.is("div")) edge.remove();
-      }
+    for (const edge of [body.children().first(), body.children().last()]) {
+      if (isPageChrome($, edge)) edge.remove();
     }
     const blocks = collectBlocks($, body, pageUrl, (heading, text) => {
       const item = $(heading).closest("li");
@@ -40,6 +39,25 @@ export class GoogleDocExtractor implements SourceExtractor {
       "";
     return { title, blocks };
   }
+}
+
+/** Letterhead (table/images, no headings) or address footer divs. */
+function isPageChrome(
+  $: cheerio.CheerioAPI,
+  edge: cheerio.Cheerio<AnyNode>,
+): boolean {
+  if (!edge.is("div") || edge.find("h1,h2,h3,h4,h5,h6").length > 0)
+    return false;
+  if (edge.find("table,img").length > 0) return true;
+  const paragraphs = edge
+    .find("p")
+    .map((_, p) => normalizeText($(p).text()))
+    .get()
+    .filter(Boolean);
+  return (
+    paragraphs.length > 0 &&
+    paragraphs.every((text) => footerPattern.test(text))
+  );
 }
 
 function dropFooter(blocks: ExtractedBlock[]): void {

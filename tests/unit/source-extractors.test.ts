@@ -110,3 +110,34 @@ describe("google doc extractor", () => {
     }
   });
 });
+
+describe("extractor edge cases", () => {
+  const pageUrl = new URL("https://example.org/page");
+
+  it("keeps each adjacent link in the block that contains its text", () => {
+    const html =
+      '<html><body><section><p><a href="https://a.example/">Foo</a><a href="https://b.example/">Bar</a></p></section></body></html>';
+    const { blocks } = extractorFor("google_sites").extract(html, pageUrl);
+    for (const block of blocks) {
+      for (const link of block.links) {
+        expect(block.text).toContain(link.text);
+      }
+    }
+    expect(blocks.flatMap((b) => b.links)).toHaveLength(2);
+  });
+
+  it("keeps real content in the first and last divs of a headerless doc", () => {
+    const html =
+      "<html><body><div><h1>Intro</h1><p>Texto inicial</p></div><p>Medio</p><p>Más</p><div><h2>Final</h2><p>Texto final</p></div></body></html>";
+    const { blocks } = extractorFor("google_doc").extract(html, pageUrl);
+    const texts = blocks.map((b) => b.text);
+    expect(texts).toEqual([
+      "Intro",
+      "Texto inicial",
+      "Medio",
+      "Más",
+      "Final",
+      "Texto final",
+    ]);
+  });
+});
