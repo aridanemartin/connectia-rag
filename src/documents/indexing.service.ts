@@ -10,28 +10,18 @@ import { CleanupRepository } from "../persistence/repositories/cleanup.repositor
 import { DiagnosticsRepository } from "../persistence/repositories/diagnostics.repository.js";
 import { DocumentRepository } from "../persistence/repositories/document.repository.js";
 import { IndexingJobRepository } from "../persistence/repositories/indexing-job.repository.js";
+import { SourceRepository } from "../persistence/repositories/source.repository.js";
 import { GenerationGate } from "../rag/generation-gate.js";
 import { QdrantVectorStore } from "../rag/qdrant-vector-store.js";
 import { QuestionService } from "../rag/question.service.js";
 import { type Clock, systemClock } from "../shared/clock.js";
 import { CleanupWorker } from "../workers/cleanup.worker.js";
 import { IndexingWorker } from "../workers/indexing.worker.js";
-import type { ExtractedDocumentChunker } from "../workers/workers.types.js";
 import type { IndexingComposition } from "./document.types.js";
 import { LifecycleService } from "./lifecycle.service.js";
+import { SectionChunker } from "./section-chunker.js";
 
 export type { IndexingComposition } from "./document.types.js";
-
-/**
- * Stand-in chunker for the worker: indexing extracted Source documents by
- * section is not wired yet, so every job fails with a safe error instead of
- * indexing partial content.
- */
-const unavailableSectionChunker: ExtractedDocumentChunker = {
-  split: async () => {
-    throw new Error("Section chunking of extracted documents is not wired");
-  },
-};
 
 export function createIndexingComposition(
   config: AppConfig,
@@ -48,6 +38,7 @@ export function createIndexingComposition(
     migrate(database);
     const jobs = new IndexingJobRepository(database, clock);
     const documents = new DocumentRepository(database, clock);
+    const sources = new SourceRepository(database, clock);
     const cleanups = new CleanupRepository(database, clock);
     const lifecycle = new LifecycleService(documents);
     const owner = randomUUID();
@@ -57,7 +48,8 @@ export function createIndexingComposition(
     const worker = new IndexingWorker({
       jobs,
       documents,
-      chunker: unavailableSectionChunker,
+      sources,
+      chunker: new SectionChunker(),
       models,
       vectorStore,
       clock,

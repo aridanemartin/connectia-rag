@@ -2,6 +2,7 @@ import type { QdrantClient } from "@qdrant/js-client-rest";
 import type { z } from "zod";
 import type { ModelProvider } from "../models/models.types.js";
 import type { DiagnosticsRecorder } from "../shared/shared.types.js";
+import type { ExtractedLink } from "../sources/sources.types.js";
 import type { answerDecisionSchema } from "./answer.schema.js";
 
 // ── vector-store.ts ──────────────────────────────────────────────────
@@ -11,11 +12,12 @@ export interface ChunkPayload {
   versionId: string;
   documentTitle: string;
   academicYear: string;
-  page: number;
-  section: string | null;
+  sectionPath: string[];
+  section: string;
   chunkIndex: number;
   contentHash: string;
   text: string;
+  links: ExtractedLink[];
 }
 
 export interface VectorPoint {
@@ -55,8 +57,8 @@ export interface Citation {
   documentId: string;
   versionId: string;
   documentTitle: string;
-  page: number;
-  section: string | null;
+  sectionPath: string[];
+  section: string;
   academicYear: string;
   excerpt: string;
 }

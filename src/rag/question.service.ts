@@ -119,7 +119,6 @@ export class QuestionService {
         chunkId: hit.id,
         text: hit.payload.text,
         documentTitle: hit.payload.documentTitle,
-        page: hit.payload.page,
         section: hit.payload.section,
       }));
 

@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import type { GroundedPrompt } from "../../src/models/models.types.js";
 import { QuestionService } from "../../src/rag/question.service.js";
 import type { SearchHit } from "../../src/rag/vector-store.js";
 
 function fakeModel() {
   return {
     embedQuery: vi.fn(async () => [0.1, 0.2, 0.3]),
-    decide: vi.fn(async () => ({
+    decide: vi.fn(async (_input: GroundedPrompt) => ({
       status: "found",
       answer: "El plazo es el 15 de julio.",
       citedChunkIds: ["chunk-1"],
@@ -58,11 +59,12 @@ function makeHit(id: string, overrides: Partial<SearchHit> = {}): SearchHit {
       versionId: "v1",
       documentTitle: "Normativa de matrícula",
       academicYear: "2026-2027",
-      page: 2,
+      sectionPath: ["Matrícula", "Plazos"],
       section: "Plazos",
       chunkIndex: 0,
       contentHash: "hash-1",
       text: "El plazo de matrícula termina el 15 de julio de 2026.",
+      links: [],
       ...overrides,
     },
     ...overrides,
@@ -115,12 +117,22 @@ describe("QuestionService", () => {
       documentId: "doc-1",
       versionId: "v1",
       documentTitle: "Normativa de matrícula",
-      page: 2,
+      sectionPath: ["Matrícula", "Plazos"],
       section: "Plazos",
       academicYear: "2026-2027",
     });
+    expect(result.citations[0]).not.toHaveProperty("page");
     expect(result.citations[0].excerpt).toContain("plazo");
     expect(model.decide).toHaveBeenCalled();
+    const modelInput = model.decide.mock.calls[0]?.[0];
+    if (!modelInput) throw new Error("The model was not called");
+    expect(modelInput.context[0]).toEqual({
+      chunkId: "chunk-1",
+      text: hit.payload.text,
+      documentTitle: "Normativa de matrícula",
+      section: "Plazos",
+    });
+    expect(modelInput.context[0]).not.toHaveProperty("page");
   });
 
   it("returns not_found when the model says not_found", async () => {

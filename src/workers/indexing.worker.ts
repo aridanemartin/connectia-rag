@@ -1,12 +1,14 @@
 import { setTimeout as setTimeoutPromise } from "node:timers/promises";
 import type { Chunk } from "../documents/document.types.js";
-import { TextChunkingError } from "../documents/text-chunker.js";
 import {
   type IndexingJob,
   LeaseLostError,
 } from "../persistence/repositories/indexing-job.repository.js";
 import { VectorStoreError } from "../rag/qdrant-vector-store.js";
 import type { ChunkPayload } from "../rag/rag.types.js";
+import { detectAcademicYear } from "../sources/academic-year.js";
+import { evaluateActivation } from "../sources/activation-policy.js";
+import { normalizedDocumentText } from "../sources/content-hash.js";
 import type { ExtractedDocument } from "../sources/sources.types.js";
 import type {
   IndexingWorkerDependencies,
@@ -14,7 +16,6 @@ import type {
 } from "./workers.types.js";
 
 export const INDEXING_STAGES = {
-  extracting: 15,
   chunking: 35,
   embedding: 55,
   storing: 85,
@@ -25,10 +26,16 @@ export const INDEXING_STAGES = {
 const RETRY_DELAYS_MS = [250, 500, 1000] as const;
 
 /**
+ * Internal clean-abort signal used when the leased job disappeared or its
+ * Version stopped being INDEXING (for example, after a Source is deleted).
+ */
+class IndexingInvalidatedError extends Error {}
+
+/**
  * Classifies a caught error as a typed transient dependency failure eligible
- * for bounded retry. Everything else — including a bare `Error`, any
- * `TextChunkingError`, or `VectorStoreError` — is
- * treated as non-transient and must fail immediately on first attempt.
+ * for bounded retry. Everything else — including a bare `Error` or
+ * `VectorStoreError` — is treated as non-transient and must fail immediately
+ * on first attempt.
  */
 export function isTransientDependencyError(error: unknown): boolean {
   return classifyTransient(error, 0);
@@ -105,11 +112,12 @@ function chunkPayload(chunk: Chunk): ChunkPayload {
     versionId: chunk.versionId,
     documentTitle: chunk.documentTitle,
     academicYear: chunk.academicYear,
-    page: chunk.page,
+    sectionPath: [...chunk.sectionPath],
     section: chunk.section,
     chunkIndex: chunk.chunkIndex,
     contentHash: chunk.contentHash,
     text: chunk.text,
+    links: chunk.links.map((link) => ({ ...link })),
   };
 }
 
@@ -160,7 +168,7 @@ export class IndexingWorker {
    * duration elapses.
    */
   private async process(job: IndexingJob): Promise<void> {
-    let stage: ProcessingStage = "extracting";
+    let stage: ProcessingStage = "chunking";
     try {
       if (this.releaseIfStopping(job)) {
         return;
@@ -173,26 +181,16 @@ export class IndexingWorker {
       this.deps.jobs.progress(
         job.id,
         this.deps.owner,
-        "extracting",
-        INDEXING_STAGES.extracting,
-      );
-      const document = parseExtractedDocument(job.extractedJson);
-
-      if (this.releaseIfStopping(job)) {
-        return;
-      }
-      stage = "chunking";
-      this.deps.jobs.progress(
-        job.id,
-        this.deps.owner,
         "chunking",
         INDEXING_STAGES.chunking,
       );
-      const chunks = await this.deps.chunker.split({
+      const document = parseExtractedDocument(job.extractedJson);
+      const chunking = this.deps.chunker.split({
         documentId: job.documentId,
         versionId: job.versionId,
         documentTitle: version.title,
         academicYear: version.academicYear,
+        contentHash: version.contentHash,
         document,
       });
 
@@ -206,7 +204,7 @@ export class IndexingWorker {
         "embedding",
         INDEXING_STAGES.embedding,
       );
-      const vectors = await this.embedInBatches(chunks);
+      const vectors = await this.embedInBatches(job, chunking.chunks);
 
       if (this.releaseIfStopping(job)) {
         return;
@@ -218,20 +216,24 @@ export class IndexingWorker {
         "storing",
         INDEXING_STAGES.storing,
       );
-      await this.withRetry(
-        () =>
-          this.deps.vectorStore.ensureCollection(this.deps.embeddingDimensions),
-        isTransientDependencyError,
-      );
-      const points = chunks.map((chunk, index) => ({
-        id: chunk.pointId,
-        vector: vectors[index] ?? [],
-        payload: chunkPayload(chunk),
-      }));
-      await this.withRetry(
-        () => this.deps.vectorStore.upsert(points),
-        isTransientDependencyError,
-      );
+      if (chunking.chunks.length > 0) {
+        await this.withRetry(
+          () =>
+            this.deps.vectorStore.ensureCollection(
+              this.deps.embeddingDimensions,
+            ),
+          isTransientDependencyError,
+        );
+        const points = chunking.chunks.map((chunk, index) => ({
+          id: chunk.pointId,
+          vector: vectors[index] ?? [],
+          payload: chunkPayload(chunk),
+        }));
+        await this.withRetry(() => {
+          this.assertStillIndexing(job);
+          return this.deps.vectorStore.upsert(points);
+        }, isTransientDependencyError);
+      }
 
       if (this.releaseIfStopping(job)) {
         return;
@@ -243,14 +245,50 @@ export class IndexingWorker {
         "finalizing",
         INDEXING_STAGES.finalizing,
       );
+      const source = this.deps.sources.find(job.sourceId);
+      if (!source) {
+        throw new IndexingInvalidatedError();
+      }
+      const activeVersion = this.deps.documents
+        .listVersions(job.documentId)
+        .find(
+          (candidate) =>
+            candidate.id !== job.versionId && candidate.state === "ACTIVE",
+        );
+      const decision = evaluateActivation({
+        requiresReview: source.requiresReview,
+        sectionCount: chunking.sectionCount,
+        textLength: chunking.textLength,
+        activeTextLength: activeVersion?.textLength ?? null,
+        configuredAcademicYear: source.academicYear,
+        detectedAcademicYear: detectAcademicYear(
+          normalizedDocumentText(document),
+        ),
+      });
+      const hasChunkerNoSections = chunking.warnings.some(
+        (warning) => warning.code === "NO_SECTIONS",
+      );
+      const warnings = [
+        ...chunking.warnings,
+        ...decision.warnings.filter(
+          (warning) => warning.code !== "NO_SECTIONS" || !hasChunkerNoSections,
+        ),
+      ];
+
       this.deps.documents.markReady(job.versionId);
+      this.deps.documents.setWarnings(job.versionId, warnings);
+      if (decision.activate) {
+        this.deps.documents.activate(job.documentId, job.versionId);
+      }
 
       this.deps.jobs.complete(job.id, this.deps.owner);
     } catch (error) {
+      if (error instanceof IndexingInvalidatedError) {
+        await this.deleteVersionBestEffort(job.versionId);
+        return;
+      }
       if (error instanceof LeaseLostError) {
-        // Another owner already reclaimed this job's fate; attempt no
-        // further mutation and let that owner (or a future recoverExpired())
-        // sort it out.
+        await this.cleanupAfterLeaseLoss(job);
         return;
       }
       try {
@@ -262,6 +300,48 @@ export class IndexingWorker {
     }
   }
 
+  /** Aborts cleanly when the job or its INDEXING Version no longer exists. */
+  private assertStillIndexing(job: IndexingJob): void {
+    const currentJob = this.deps.jobs.find(job.id);
+    const currentVersion = currentJob
+      ? this.deps.documents.findVersion(job.versionId)
+      : undefined;
+    if (!currentJob || currentVersion?.state !== "INDEXING") {
+      throw new IndexingInvalidatedError();
+    }
+  }
+
+  /**
+   * On lease loss, removes vectors only when deletion/archival invalidated the
+   * job. A live INDEXING Version reclaimed by another owner is left untouched.
+   */
+  private async cleanupAfterLeaseLoss(job: IndexingJob): Promise<void> {
+    let currentJob: IndexingJob | undefined;
+    try {
+      currentJob = this.deps.jobs.find(job.id);
+    } catch {
+      return;
+    }
+    if (currentJob) {
+      let currentVersion: ReturnType<
+        IndexingWorkerDependencies["documents"]["findVersion"]
+      >;
+      try {
+        currentVersion = this.deps.documents.findVersion(job.versionId);
+      } catch {
+        return;
+      }
+      if (currentVersion?.state === "INDEXING") {
+        return;
+      }
+    }
+    await this.deleteVersionBestEffort(job.versionId);
+  }
+
+  private async deleteVersionBestEffort(versionId: string): Promise<void> {
+    await this.deps.vectorStore.deleteVersion(versionId).catch(() => undefined);
+  }
+
   /**
    * Safe-point check: if shutdown has been requested, proactively hand the
    * lease back via `release()` instead of continuing into the next stage.
@@ -271,14 +351,7 @@ export class IndexingWorker {
     if (!this.signal.aborted) {
       return false;
     }
-    try {
-      this.deps.jobs.release(job.id, this.deps.owner);
-    } catch (error) {
-      if (!(error instanceof LeaseLostError)) {
-        throw error;
-      }
-      // Another owner already took it; nothing more for us to do.
-    }
+    this.deps.jobs.release(job.id, this.deps.owner);
     return true;
   }
 
@@ -314,9 +387,6 @@ export class IndexingWorker {
     error: unknown,
     stage: ProcessingStage,
   ): { code: string; message: string } {
-    if (error instanceof TextChunkingError) {
-      return { code: error.code, message: error.message };
-    }
     if (error instanceof VectorStoreError) {
       return {
         code: error.code,
@@ -341,8 +411,12 @@ export class IndexingWorker {
     };
   }
 
-  private async embedInBatches(chunks: readonly Chunk[]): Promise<number[][]> {
-    const texts = chunks.map((chunk) => chunk.text);
+  private async embedInBatches(
+    job: IndexingJob,
+    chunks: readonly Chunk[],
+  ): Promise<number[][]> {
+    this.assertStillIndexing(job);
+    const texts = chunks.map((chunk) => chunk.embeddingText);
     const vectors: number[][] = [];
     for (
       let start = 0;

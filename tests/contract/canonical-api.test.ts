@@ -66,11 +66,12 @@ function fakeVectorStore() {
           versionId: randomUUID(),
           documentTitle: "Horario escolar",
           academicYear: "2026-2027",
-          page: 2,
+          sectionPath: ["Horario"],
           section: "Horario",
           chunkIndex: 0,
           contentHash: "hash",
           text: "El horario escolar es de 9:00 a 14:00 de lunes a viernes.",
+          links: [],
         },
       },
     ]),
@@ -155,9 +156,11 @@ describe("POST /api/v1/questions", () => {
       expect(response.body.citations).toHaveLength(1);
       expect(response.body.citations[0]).toMatchObject({
         documentTitle: "Horario escolar",
-        page: 2,
+        sectionPath: ["Horario"],
+        section: "Horario",
         academicYear: "2026-2027",
       });
+      expect(response.body.citations[0]).not.toHaveProperty("page");
       expect(response.body.requestId).toBe(response.headers["x-request-id"]);
     } finally {
       closeContext(context);

@@ -1,4 +1,8 @@
-import type { Chunk, DocumentVersion } from "../documents/document.types.js";
+import type {
+  DocumentVersion,
+  SectionChunkInput,
+  SectionChunkResult,
+} from "../documents/document.types.js";
 import type { ModelProvider } from "../models/models.types.js";
 import type {
   CleanupJob,
@@ -6,7 +10,7 @@ import type {
 } from "../persistence/persistence.types.js";
 import type { VectorStore } from "../rag/rag.types.js";
 import type { Clock } from "../shared/shared.types.js";
-import type { ExtractedDocument } from "../sources/sources.types.js";
+import type { Source, VersionWarning } from "../sources/sources.types.js";
 
 // ── cleanup.worker.ts ───────────────────────────────────────────────
 
@@ -42,7 +46,6 @@ export interface CleanupWorkerDependencies {
 // ── indexing.worker.ts ──────────────────────────────────────────────
 
 export type ProcessingStage =
-  | "extracting"
   | "chunking"
   | "embedding"
   | "storing"
@@ -50,6 +53,7 @@ export type ProcessingStage =
 
 export interface IndexingJobLeaseRepository {
   leaseNext(owner: string, leaseMs: number): IndexingJob | undefined;
+  find(jobId: string): IndexingJob | undefined;
   progress(
     jobId: string,
     owner: string,
@@ -67,28 +71,31 @@ export interface IndexingJobLeaseRepository {
   recoverExpired(): number;
 }
 
-export interface IndexingDocumentStateWriter {
+export interface IndexingDocumentRepository {
   findVersion(versionId: string): DocumentVersion | undefined;
+  listVersions(documentId: string): DocumentVersion[];
   markReady(versionId: string): DocumentVersion;
   markFailed(versionId: string): DocumentVersion;
+  setWarnings(
+    versionId: string,
+    warnings: readonly VersionWarning[],
+  ): DocumentVersion;
+  activate(documentId: string, versionId: string): DocumentVersion;
 }
 
-export interface ExtractedDocumentChunkInput {
-  documentId: string;
-  versionId: string;
-  documentTitle: string;
-  academicYear: string;
-  document: ExtractedDocument;
+export interface IndexingSourceRepository {
+  find(sourceId: string): Source | null;
 }
 
-/** Splits the extracted document of a job into embeddable chunks. */
+/** Splits an extracted document synchronously into canonical section chunks. */
 export interface ExtractedDocumentChunker {
-  split(input: ExtractedDocumentChunkInput): Promise<Chunk[]>;
+  split(input: SectionChunkInput): SectionChunkResult;
 }
 
 export interface IndexingWorkerDependencies {
   jobs: IndexingJobLeaseRepository;
-  documents: IndexingDocumentStateWriter;
+  documents: IndexingDocumentRepository;
+  sources: IndexingSourceRepository;
   chunker: ExtractedDocumentChunker;
   models: Pick<ModelProvider, "embedDocuments">;
   vectorStore: Pick<

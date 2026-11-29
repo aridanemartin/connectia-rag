@@ -7,8 +7,7 @@ export interface GroundedPrompt {
     chunkId: string;
     text: string;
     documentTitle: string;
-    page: number;
-    section: string | null;
+    section: string;
   }>;
 }
 

@@ -6,13 +6,14 @@ import type {
   VersionWarning,
 } from "../sources/sources.types.js";
 import type {
+  Chunk,
   DraftSection,
   RenderedBlock,
-  SectionChunk,
   SectionChunkInput,
   SectionChunkResult,
 } from "./document.types.js";
-import { CHUNK_POINT_NAMESPACE } from "./text-chunker.js";
+
+export const CHUNK_POINT_NAMESPACE = "1f588a94-853c-5fd6-a703-bd57aaf65a5a";
 
 const MAX_CHUNK_CHARS = 1500;
 const MIN_SECTION_CHARS = 150;
@@ -83,7 +84,7 @@ export class SectionChunker {
     }
 
     const merged = this.mergeShort(keep, rendered);
-    const chunks: SectionChunk[] = [];
+    const chunks: Chunk[] = [];
     let textLength = 0;
     for (const section of merged) {
       const blocks = rendered.get(section) ?? [];
@@ -225,7 +226,7 @@ export class SectionChunker {
     section: DraftSection,
     blocks: readonly RenderedBlock[],
     chunkIndex: number,
-  ): SectionChunk {
+  ): Chunk {
     const text = sectionText(blocks);
     const links: ExtractedLink[] = [];
     for (const link of blocks.flatMap((block) => block.links)) {

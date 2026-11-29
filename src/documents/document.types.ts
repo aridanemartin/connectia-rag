@@ -84,62 +84,9 @@ export interface LifecycleReader {
   allowedPreviewVersions(documentId: string, versionId: string): string[];
 }
 
-// ── pdf-extractor.ts ────────────────────────────────────────────────
-
-export interface ExtractedPage {
-  page: number;
-  text: string;
-}
-
-export interface LoadedPdfDocument {
-  pageContent: unknown;
-  metadata: unknown;
-}
-
-export interface PdfDocumentLoader {
-  load(): Promise<readonly LoadedPdfDocument[]>;
-}
-
-export type PdfLoaderFactory = (path: string) => PdfDocumentLoader;
-
-export type PdfProcessingErrorCode =
-  | "PDF_SIGNATURE_INVALID"
-  | "PDF_CORRUPT"
-  | "PDF_ENCRYPTED"
-  | "PDF_PARSE_FAILED"
-  | "PDF_METADATA_INVALID"
-  | "PDF_TEXT_NOT_FOUND";
-
-// ── text-chunker.ts ─────────────────────────────────────────────────
-
-export interface ChunkInput {
-  documentId: string;
-  versionId: string;
-  documentTitle: string;
-  academicYear: string;
-  pages: readonly ExtractedPage[];
-}
-
-export interface Chunk extends ChunkPayload {
-  pointId: string;
-}
-
 // ── section-chunker.ts ──────────────────────────────────────────────
 
-export interface SectionChunkPayload {
-  documentId: string;
-  versionId: string;
-  documentTitle: string;
-  academicYear: string;
-  sectionPath: string[];
-  section: string;
-  chunkIndex: number;
-  contentHash: string;
-  text: string;
-  links: ExtractedLink[];
-}
-
-export interface SectionChunk extends SectionChunkPayload {
+export interface Chunk extends ChunkPayload {
   pointId: string;
   embeddingText: string;
 }
@@ -154,7 +101,7 @@ export interface SectionChunkInput {
 }
 
 export interface SectionChunkResult {
-  chunks: SectionChunk[];
+  chunks: Chunk[];
   sectionCount: number;
   /** Total normalized characters of the chunked sections (overlap excluded). */
   textLength: number;
@@ -177,15 +124,6 @@ export interface DraftSection {
 export interface RenderedBlock {
   text: string;
   links: ExtractedLink[];
-}
-
-export type TextChunkingErrorCode =
-  | "PDF_PAGE_METADATA_INVALID"
-  | "PDF_CHUNK_EMPTY";
-
-export interface PageSection {
-  section: string | null;
-  text: string;
 }
 
 /**

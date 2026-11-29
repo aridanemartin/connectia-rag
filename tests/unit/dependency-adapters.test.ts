@@ -30,11 +30,12 @@ const payload: ChunkPayload = {
   versionId: "version-a",
   documentTitle: "Horario",
   academicYear: "2026-2027",
-  page: 2,
+  sectionPath: ["Tutoría"],
   section: "Tutoría",
   chunkIndex: 3,
   contentHash: "sha256-content",
   text: "Las tutorías son los martes.",
+  links: [],
 };
 
 function collectionInfo(size: number, distance = "Cosine") {
@@ -212,7 +213,7 @@ describe("QdrantVectorStore", () => {
             id: "point-a",
             version: 1,
             score: 0.91,
-            payload: { ...payload, page: "2" },
+            payload: { ...payload, sectionPath: "Tutoría" },
           },
         ],
       }),

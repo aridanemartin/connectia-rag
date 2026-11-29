@@ -43,6 +43,19 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
+function isExtractedLink(
+  value: unknown,
+): value is ChunkPayload["links"][number] {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "text" in value &&
+    typeof value.text === "string" &&
+    "url" in value &&
+    isNonEmptyString(value.url)
+  );
+}
+
 function parseChunkPayload(value: unknown): ChunkPayload {
   if (
     typeof value !== "object" ||
@@ -55,12 +68,11 @@ function parseChunkPayload(value: unknown): ChunkPayload {
     !isNonEmptyString(value.documentTitle) ||
     !("academicYear" in value) ||
     !isNonEmptyString(value.academicYear) ||
-    !("page" in value) ||
-    !Number.isInteger(value.page) ||
-    typeof value.page !== "number" ||
-    value.page < 1 ||
+    !("sectionPath" in value) ||
+    !Array.isArray(value.sectionPath) ||
+    !value.sectionPath.every(isNonEmptyString) ||
     !("section" in value) ||
-    !(value.section === null || typeof value.section === "string") ||
+    !isNonEmptyString(value.section) ||
     !("chunkIndex" in value) ||
     !Number.isInteger(value.chunkIndex) ||
     typeof value.chunkIndex !== "number" ||
@@ -68,7 +80,10 @@ function parseChunkPayload(value: unknown): ChunkPayload {
     !("contentHash" in value) ||
     !isNonEmptyString(value.contentHash) ||
     !("text" in value) ||
-    !isNonEmptyString(value.text)
+    !isNonEmptyString(value.text) ||
+    !("links" in value) ||
+    !Array.isArray(value.links) ||
+    !value.links.every(isExtractedLink)
   ) {
     throw new VectorStoreError("VECTOR_PAYLOAD_INVALID");
   }
@@ -78,11 +93,12 @@ function parseChunkPayload(value: unknown): ChunkPayload {
     versionId: value.versionId,
     documentTitle: value.documentTitle,
     academicYear: value.academicYear,
-    page: value.page,
+    sectionPath: [...value.sectionPath],
     section: value.section,
     chunkIndex: value.chunkIndex,
     contentHash: value.contentHash,
     text: value.text,
+    links: value.links.map((link) => ({ text: link.text, url: link.url })),
   };
 }
 

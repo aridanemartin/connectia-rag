@@ -49,7 +49,7 @@ export function buildCitations(
       documentId: hit.payload.documentId,
       versionId: hit.payload.versionId,
       documentTitle: hit.payload.documentTitle,
-      page: hit.payload.page,
+      sectionPath: hit.payload.sectionPath,
       section: hit.payload.section,
       academicYear: hit.payload.academicYear,
       excerpt: trimExcerpt(hit.payload.text, EXCERPT_MAX_LENGTH),

@@ -68,7 +68,7 @@ interface EvaluationManifest {
 const DIMENSIONS = 128;
 
 // Fixed namespace for deriving deterministic UUID point IDs — mirrors
-// production (src/documents/text-chunker.ts) which uses uuidv5 with a fixed
+// production (src/documents/section-chunker.ts) which uses uuidv5 with a fixed
 // namespace. Qdrant rejects non-UUID / non-unsigned-integer point IDs.
 const EVAL_CHUNK_NAMESPACE = "8f3b2c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b";
 
@@ -322,11 +322,12 @@ describe("Evaluaciones RAG (Español)", () => {
               versionId,
               documentTitle: doc.title,
               academicYear: "2026-2027",
-              page: page.page,
-              section: page.section,
+              sectionPath: [page.section ?? "General"],
+              section: page.section ?? "General",
               chunkIndex: page.page - 1,
               contentHash: `hash-${chunkId}`,
               text: page.text,
+              links: [],
             },
           });
         }
