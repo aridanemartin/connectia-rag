@@ -1,3 +1,10 @@
+import type { DatabaseConnection } from "../persistence/persistence.types.js";
+import type { DocumentRepository } from "../persistence/repositories/document.repository.js";
+import type { IndexingJobRepository } from "../persistence/repositories/indexing-job.repository.js";
+import type { SourceRepository } from "../persistence/repositories/source.repository.js";
+import type { Clock } from "../shared/shared.types.js";
+import type { SafeFetcher } from "./safe-fetcher.js";
+
 export const sourceKinds = ["google_sites", "google_doc"] as const;
 export type SourceKind = (typeof sourceKinds)[number];
 
@@ -154,4 +161,51 @@ export type SourcePatch = Partial<NewSource>;
 export interface SourceCitationContext {
   sourceUrl: string;
   checkedAt: string;
+}
+
+export const checkOutcomes = [
+  "unchanged",
+  "new_version",
+  "in_progress",
+  "transient_failure",
+  "persistent_failure",
+  "archived_after_failures",
+] as const;
+/** What one Comprobación of a Source concluded. */
+export type CheckOutcome = (typeof checkOutcomes)[number];
+
+/** Result of one Comprobación of a Source. */
+export interface CheckResult {
+  sourceId: string;
+  outcome: CheckOutcome;
+  /** New version (`new_version`), compared one (`unchanged`) or INDEXING one (`in_progress`). */
+  versionId: string | null;
+  /** Fetch failure reason, or "unexpected_error"; null on success. */
+  reason: string | null;
+}
+
+/** Collaborators of the SourceCheckService. */
+export interface SourceCheckDependencies {
+  /** Used to run version creation and job enqueue in one transaction. */
+  database: DatabaseConnection;
+  sources: Pick<
+    SourceRepository,
+    | "find"
+    | "list"
+    | "recordSuccess"
+    | "recordFailure"
+    | "recordTransientFailure"
+    | "markError"
+  >;
+  documents: Pick<
+    DocumentRepository,
+    | "createIndexingVersion"
+    | "latestComparableVersion"
+    | "archiveDocumentVersions"
+  >;
+  jobs: Pick<IndexingJobRepository, "enqueue">;
+  fetcher: Pick<SafeFetcher, "fetch">;
+  clock: Clock;
+  /** Consecutive persistent failures that archive the Source's versions. */
+  failureArchiveThreshold: number;
 }

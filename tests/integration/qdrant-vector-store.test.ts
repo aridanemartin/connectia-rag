@@ -67,6 +67,7 @@ function testConfig(
     ],
     SOURCE_FETCH_TIMEOUT_MS: 15_000,
     SOURCE_MAX_BYTES: 5 * 1024 * 1024,
+    SOURCE_FAILURE_ARCHIVE_THRESHOLD: 24,
     SOURCE_ALLOW_LOCAL_HTTP: false,
   };
 }

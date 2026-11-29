@@ -79,6 +79,7 @@ function isUniqueViolation(error: unknown): boolean {
  * Source-derived questions of the RAG (which active versions an Audiencia
  * may see, and the URL de origen and check date of cited versions).
  * Key methods: create, update, recordSuccess, recordFailure,
+ * recordTransientFailure,
  * activeVersionIdsForAudiences, citationContext.
  */
 export class SourceRepository {
@@ -241,6 +242,24 @@ export class SourceRepository {
         SET status = 'failing',
             consecutive_failures = consecutive_failures + 1,
             last_failure_reason = ?, last_checked_at = ?, updated_at = ?
+        WHERE id = ?
+      `,
+      [reason, at, this.clock.now().toISOString(), id],
+    );
+  }
+
+  /**
+   * Records a transient failed Comprobación (server error, timeout,
+   * network): status `failing` without touching the failure counter, so
+   * transient outages never lead to archiving.
+   */
+  recordTransientFailure(id: string, reason: string, at: string): Source {
+    return this.updateCheckState(
+      id,
+      `
+        UPDATE sources
+        SET status = 'failing', last_failure_reason = ?, last_checked_at = ?,
+            updated_at = ?
         WHERE id = ?
       `,
       [reason, at, this.clock.now().toISOString(), id],

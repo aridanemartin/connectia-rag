@@ -52,6 +52,11 @@ export const envSchema = z.object({
     .positive()
     .default(5 * 1024 * 1024),
   SOURCE_ALLOW_LOCAL_HTTP: booleanFromEnvironment,
+  SOURCE_FAILURE_ARCHIVE_THRESHOLD: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(24),
 });
 
 export type { AppConfig };
