@@ -13,7 +13,7 @@ import { AppError } from "../errors.js";
 
 export type { QuestionRouteDependencies } from "../api.types.js";
 
-const questionBodySchema = z
+export const questionBodySchema = z
   .object({
     question: z
       .string()

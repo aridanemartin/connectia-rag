@@ -5,6 +5,7 @@ import {
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
+import { documentVersionStates } from "../documents/document.types.js";
 import {
   audiences,
   checkOutcomes,
@@ -152,6 +153,72 @@ const checkResultSchema = openApiRegistry.register(
     .strict(),
 );
 const sourceIdParamsSchema = z.object({ sourceId: z.uuid() }).strict();
+const versionIdParamsSchema = z.object({ versionId: z.uuid() }).strict();
+const versionWarningSchema = z
+  .object({
+    code: z.enum([
+      "IMAGE_ONLY_SECTION",
+      "NO_SECTIONS",
+      "TEXT_SHRANK",
+      "ACADEMIC_YEAR_MISMATCH",
+      "REVIEW_REQUIRED",
+    ]),
+    message: z.string(),
+    section: z.string().nullable(),
+  })
+  .strict();
+const versionSummarySchema = openApiRegistry.register(
+  "VersionSummary",
+  z
+    .object({
+      versionId: z.uuid(),
+      state: z.enum(documentVersionStates),
+      academicYear: z.string(),
+      contentHash: z.string(),
+      textLength: z.number().int().nonnegative(),
+      warnings: z.array(versionWarningSchema),
+      createdAt: z.iso.datetime(),
+    })
+    .strict(),
+);
+const chunkViewSchema = openApiRegistry.register(
+  "ChunkView",
+  z
+    .object({
+      chunkIndex: z.number().int().nonnegative(),
+      section: z.string(),
+      sectionPath: z.array(z.string()),
+      characters: z.number().int().nonnegative(),
+      text: z.string(),
+      links: z.array(relatedLinkSchema),
+    })
+    .strict(),
+);
+const changedChunkSchema = z
+  .object({ before: chunkViewSchema, after: chunkViewSchema })
+  .strict();
+const versionDiffSchema = openApiRegistry.register(
+  "VersionDiff",
+  z
+    .object({
+      againstVersionId: z.uuid().nullable(),
+      added: z.array(chunkViewSchema),
+      removed: z.array(chunkViewSchema),
+      changed: z.array(changedChunkSchema),
+      unchangedCount: z.number().int().nonnegative(),
+    })
+    .strict(),
+);
+const versionStateChangeSchema = openApiRegistry.register(
+  "VersionStateChange",
+  z
+    .object({
+      documentId: z.uuid(),
+      versionId: z.uuid(),
+      state: z.enum(documentVersionStates),
+    })
+    .strict(),
+);
 
 openApiRegistry.registerPath({
   method: "get",
@@ -257,6 +324,96 @@ openApiRegistry.registerPath({
 });
 
 openApiRegistry.registerPath({
+  method: "get",
+  path: "/api/v1/admin/sources/{sourceId}/versions",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: sourceIdParamsSchema },
+  responses: {
+    200: {
+      description: "Versiones de una Fuente.",
+      content: {
+        "application/json": { schema: z.array(versionSummarySchema) },
+      },
+    },
+    404: { description: "Fuente no encontrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "get",
+  path: "/api/v1/admin/versions/{versionId}/chunks",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: versionIdParamsSchema },
+  responses: {
+    200: {
+      description: "Fragmentos indexados de una Versión.",
+      content: { "application/json": { schema: z.array(chunkViewSchema) } },
+    },
+    404: { description: "Versión no encontrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "get",
+  path: "/api/v1/admin/versions/{versionId}/diff",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: versionIdParamsSchema },
+  responses: {
+    200: {
+      description: "Comparación de una candidata con la Versión activa.",
+      content: { "application/json": { schema: versionDiffSchema } },
+    },
+    404: { description: "Versión no encontrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "post",
+  path: "/api/v1/admin/versions/{versionId}/activate",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: versionIdParamsSchema },
+  responses: {
+    200: {
+      description: "Versión activada.",
+      content: { "application/json": { schema: versionStateChangeSchema } },
+    },
+    404: { description: "Versión no encontrada." },
+    409: { description: "La Versión no está READY." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "post",
+  path: "/api/v1/admin/versions/{versionId}/archive",
+  security: [{ adminBearerAuth: [] }],
+  request: { params: versionIdParamsSchema },
+  responses: {
+    200: {
+      description: "Versión archivada.",
+      content: { "application/json": { schema: versionStateChangeSchema } },
+    },
+    404: { description: "Versión no encontrada." },
+  },
+});
+openApiRegistry.registerPath({
+  method: "post",
+  path: "/api/v1/admin/versions/{versionId}/preview",
+  security: [{ adminBearerAuth: [] }],
+  request: {
+    params: versionIdParamsSchema,
+    body: {
+      required: true,
+      content: { "application/json": { schema: questionRequestSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: "Respuesta usando la Versión candidata.",
+      content: { "application/json": { schema: questionResponseSchema } },
+    },
+    404: { description: "Versión no encontrada." },
+    409: { description: "La Versión no se puede previsualizar." },
+    429: { description: "Cola de generación saturada." },
+  },
+});
+
+openApiRegistry.registerPath({
   method: "post",
   path: "/api/v1/questions",
   request: {
@@ -283,19 +440,6 @@ openApiRegistry.registerPath({
     },
     429: {
       description: "Cola de generación saturada.",
-    },
-  },
-});
-
-openApiRegistry.registerPath({
-  method: "post",
-  path: "/api/v1/documents/{documentId}/versions/{versionId}/preview",
-  responses: {
-    200: {
-      description: "Previsualización de una versión candidata.",
-    },
-    409: {
-      description: "La versión no se puede previsualizar.",
     },
   },
 });

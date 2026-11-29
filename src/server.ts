@@ -124,6 +124,7 @@ export async function startServer(
         sources: composition.sources,
         documents: composition.documents,
         sourceChecks: composition.sourceChecks,
+        vectorStore: composition.vectorStore,
         database: composition.database,
         allowedHosts: config.SOURCE_ALLOWED_HOSTS,
         onSourceChanged: (sourceId) => {

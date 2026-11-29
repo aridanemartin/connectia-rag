@@ -215,6 +215,37 @@ describeMaybe("QdrantVectorStore (real Qdrant via Testcontainers)", () => {
     expect(results).toEqual([]);
   }, 60_000);
 
+  it("lists only a version's chunks in numeric chunkIndex order", async () => {
+    ctx = await startQdrantTestContext();
+    onTestFinished(async () => {
+      await ctx?.stop();
+    });
+
+    const store = new QdrantVectorStore(
+      testConfig(ctx.clientUrl, ctx.collection),
+    );
+    await store.ensureCollection(DIMENSIONS);
+
+    const versionId = "version-to-list";
+    await store.upsert([
+      makePoint(POINT_ID_V1, versionId, "Segundo fragmento.", {
+        chunkIndex: 2,
+      }),
+      makePoint(POINT_ID_V2, versionId, "Primer fragmento.", {
+        chunkIndex: 0,
+      }),
+      makePoint(POINT_ID_P1, "version-not-listed", "Otra Versión."),
+    ]);
+
+    const chunks = await store.listVersion(versionId);
+
+    expect(chunks.map((chunk) => chunk.chunkIndex)).toEqual([0, 2]);
+    expect(chunks.map((chunk) => chunk.text)).toEqual([
+      "Primer fragmento.",
+      "Segundo fragmento.",
+    ]);
+  }, 60_000);
+
   it("deletes all points for a version", async () => {
     ctx = await startQdrantTestContext();
     onTestFinished(async () => {

@@ -113,6 +113,7 @@ export function createIndexingComposition(
       sources,
       documents,
       sourceChecks,
+      vectorStore,
       diagnostics,
       database,
       recoverExpiredJobs: () => jobs.recoverExpired(),

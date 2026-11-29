@@ -48,6 +48,7 @@ export interface VectorStore {
     limit: number,
     scoreThreshold: number,
   ): Promise<SearchHit[]>;
+  listVersion(versionId: string): Promise<ChunkPayload[]>;
   deleteVersion(versionId: string): Promise<void>;
   health(): Promise<VectorStoreHealth>;
 }
@@ -90,6 +91,7 @@ export type QdrantClientLike = Pick<
   | "createCollection"
   | "upsert"
   | "query"
+  | "scroll"
   | "delete"
 >;
 

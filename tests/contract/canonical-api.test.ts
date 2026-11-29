@@ -23,6 +23,7 @@ import type {
 } from "../../src/sources/sources.types.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
+const ADMIN_AUTH_TOKEN = "test-admin-token-with-at-least-32-characters";
 
 class MutableClock implements Clock {
   constructor(private current: Date) {}
@@ -88,6 +89,7 @@ function fakeVectorStore() {
     ),
     ensureCollection: vi.fn(async () => {}),
     upsert: vi.fn(async () => {}),
+    listVersion: vi.fn(async () => []),
     deleteVersion: vi.fn(async () => {}),
     health: vi.fn(async () => ({
       qdrant: true,
@@ -100,6 +102,7 @@ function fakeVectorStore() {
 function testConfig() {
   return loadConfig({
     AUTH_TOKEN,
+    ADMIN_AUTH_TOKEN,
     DATABASE_PATH: ":memory:",
     TEMP_DIR: "/tmp/test",
   });
@@ -144,6 +147,15 @@ function createTestContext(): Context {
     logger: pino({ level: "silent" }),
     lifecycle,
     questionService,
+    admin: {
+      sources,
+      documents,
+      vectorStore,
+      sourceChecks: { check: vi.fn() },
+      database,
+      allowedHosts: [],
+      onSourceChanged: vi.fn(),
+    },
   });
   return {
     database,
@@ -529,7 +541,7 @@ describe("POST /api/v1/questions", () => {
   });
 });
 
-describe("POST /api/v1/documents/:documentId/versions/:versionId/preview", () => {
+describe("POST /api/v1/admin/versions/:versionId/preview", () => {
   it("previews a READY candidate with other active documents", async () => {
     const context = createTestContext();
     try {
@@ -538,10 +550,8 @@ describe("POST /api/v1/documents/:documentId/versions/:versionId/preview", () =>
       mockRetrievedChunk(context, candidate);
 
       const response = await request(context.app)
-        .post(
-          `/api/v1/documents/${candidate.source.documentId}/versions/${candidate.versionId}/preview`,
-        )
-        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .post(`/api/v1/admin/versions/${candidate.versionId}/preview`)
+        .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
         .send({ question: "¿Cuál es el horario?" });
 
       expect(response.status).toBe(200);
@@ -567,10 +577,8 @@ describe("POST /api/v1/documents/:documentId/versions/:versionId/preview", () =>
       context.documents.upsertIndexing(version);
 
       const response = await request(context.app)
-        .post(
-          `/api/v1/documents/${version.documentId}/versions/${version.versionId}/preview`,
-        )
-        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .post(`/api/v1/admin/versions/${version.versionId}/preview`)
+        .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
         .send({ question: "¿Cuál es el horario?" });
 
       expect(response.status).toBe(409);
@@ -584,10 +592,8 @@ describe("POST /api/v1/documents/:documentId/versions/:versionId/preview", () =>
     const context = createTestContext();
     try {
       const response = await request(context.app)
-        .post(
-          `/api/v1/documents/${randomUUID()}/versions/${randomUUID()}/preview`,
-        )
-        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .post(`/api/v1/admin/versions/${randomUUID()}/preview`)
+        .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
         .send({ question: "¿Cuál es el horario?" });
 
       expect(response.status).toBe(404);

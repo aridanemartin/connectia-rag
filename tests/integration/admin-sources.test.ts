@@ -116,6 +116,7 @@ function setup(
       sources,
       documents,
       sourceChecks,
+      vectorStore: { listVersion: vi.fn(async () => []) },
       database,
       allowedHosts: config.SOURCE_ALLOWED_HOSTS,
       onSourceChanged,
@@ -470,7 +471,7 @@ describe("admin sources", () => {
     expect(response.body.outcome).toBe("transient_failure");
   });
 
-  it("registers only Task 11 admin routes and schemas in OpenAPI", async () => {
+  it("registers admin source routes and schemas in OpenAPI", async () => {
     const ctx = setup({ adminToken: ADMIN_AUTH_TOKEN });
 
     const response = await request(ctx.app)
@@ -496,6 +497,6 @@ describe("admin sources", () => {
     ]);
     expect(
       response.body.paths["/api/v1/admin/sources/{sourceId}/versions"],
-    ).toBeUndefined();
+    ).toBeDefined();
   });
 });

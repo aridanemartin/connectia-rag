@@ -1,13 +1,21 @@
 import type { Logger } from "pino";
 import type { AppConfig } from "../config/config.types.js";
-import type { LifecycleReader } from "../documents/document.types.js";
+import type {
+  DocumentVersionState,
+  LifecycleReader,
+} from "../documents/document.types.js";
 import type { Readiness } from "../health/health.types.js";
 import type { DatabaseConnection } from "../persistence/persistence.types.js";
 import type { DocumentRepository } from "../persistence/repositories/document.repository.js";
 import type { SourceRepository } from "../persistence/repositories/source.repository.js";
 import type { QuestionService } from "../rag/question.service.js";
+import type { VectorStore } from "../rag/rag.types.js";
 import type { ActivityTracker } from "../shared/activity-tracker.js";
 import type { SourceCheckService } from "../sources/source-check.service.js";
+import type {
+  ExtractedLink,
+  VersionWarning,
+} from "../sources/sources.types.js";
 
 // ── app.ts ──────────────────────────────────────────────────────────
 
@@ -26,13 +34,54 @@ export interface AppDependencies {
 export interface AdminRouteDependencies {
   sources: Pick<
     SourceRepository,
-    "create" | "find" | "list" | "update" | "delete"
+    | "create"
+    | "find"
+    | "list"
+    | "update"
+    | "delete"
+    | "activeVersionIdsForAudiences"
   >;
-  documents: Pick<DocumentRepository, "archiveDocumentVersions">;
+  documents: Pick<
+    DocumentRepository,
+    "archiveDocumentVersions" | "findVersion" | "listVersions"
+  >;
+  vectorStore: Pick<VectorStore, "listVersion">;
   sourceChecks: Pick<SourceCheckService, "check">;
   database: DatabaseConnection;
   allowedHosts: readonly string[];
   onSourceChanged(sourceId: string): void;
+}
+
+export interface VersionSummary {
+  versionId: string;
+  state: DocumentVersionState;
+  academicYear: string;
+  contentHash: string;
+  textLength: number;
+  warnings: VersionWarning[];
+  createdAt: string;
+}
+
+export interface ChunkView {
+  chunkIndex: number;
+  section: string;
+  sectionPath: string[];
+  characters: number;
+  text: string;
+  links: ExtractedLink[];
+}
+
+export interface ChangedChunk {
+  before: ChunkView;
+  after: ChunkView;
+}
+
+export interface VersionDiff {
+  againstVersionId: string | null;
+  added: ChunkView[];
+  removed: ChunkView[];
+  changed: ChangedChunk[];
+  unchangedCount: number;
 }
 
 // ── middleware/error-handler.ts ─────────────────────────────────────

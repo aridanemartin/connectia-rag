@@ -104,9 +104,9 @@ function parseChunkPayload(value: unknown): ChunkPayload {
 
 /**
  * VectorStore backed by Qdrant: ensures the collection matches expected
- * dimensions, upserts points, searches by version filter, deletes versions,
- * and reports health. Key methods: ensureCollection, upsert, search,
- * deleteVersion, health.
+ * dimensions, upserts points, searches by version filter, lists version chunks,
+ * deletes versions, and reports health. Key methods: ensureCollection, upsert,
+ * search, listVersion, deleteVersion, health.
  */
 export class QdrantVectorStore implements VectorStore {
   private readonly client: QdrantClientLike;
@@ -197,6 +197,37 @@ export class QdrantVectorStore implements VectorStore {
         payload: parseChunkPayload(point.payload),
       };
     });
+  }
+
+  async listVersion(versionId: string): Promise<ChunkPayload[]> {
+    const chunks: ChunkPayload[] = [];
+    let offset: Awaited<
+      ReturnType<QdrantClientLike["scroll"]>
+    >["next_page_offset"];
+
+    for (;;) {
+      const page = await this.client.scroll(this.config.QDRANT_COLLECTION, {
+        filter: {
+          must: [{ key: "versionId", match: { value: versionId } }],
+        },
+        limit: 100,
+        ...(offset === undefined ? {} : { offset }),
+        with_payload: true,
+        with_vector: false,
+      });
+      chunks.push(
+        ...page.points.map((point) => parseChunkPayload(point.payload)),
+      );
+      if (
+        page.next_page_offset === null ||
+        page.next_page_offset === undefined
+      ) {
+        break;
+      }
+      offset = page.next_page_offset;
+    }
+
+    return chunks.sort((left, right) => left.chunkIndex - right.chunkIndex);
   }
 
   async deleteVersion(versionId: string): Promise<void> {

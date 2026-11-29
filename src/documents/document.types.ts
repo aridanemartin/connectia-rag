@@ -4,7 +4,7 @@ import type { DocumentRepository } from "../persistence/repositories/document.re
 import type { IndexingJobRepository } from "../persistence/repositories/indexing-job.repository.js";
 import type { SourceRepository } from "../persistence/repositories/source.repository.js";
 import type { QuestionService } from "../rag/question.service.js";
-import type { ChunkPayload } from "../rag/rag.types.js";
+import type { ChunkPayload, VectorStore } from "../rag/rag.types.js";
 import type { SourceCheckService } from "../sources/source-check.service.js";
 import type {
   Audience,
@@ -66,6 +66,7 @@ export interface IndexingComposition {
   sources: SourceRepository;
   documents: DocumentRepository;
   sourceChecks: SourceCheckService;
+  vectorStore: VectorStore;
   diagnostics: DiagnosticsService;
   database: DatabaseConnection;
   recoverExpiredJobs(): number;

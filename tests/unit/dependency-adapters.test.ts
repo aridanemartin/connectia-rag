@@ -63,6 +63,7 @@ function fakeQdrant(overrides: Record<string, unknown> = {}) {
     query: vi.fn().mockResolvedValue({
       points: [{ id: "point-a", version: 1, score: 0.91, payload }],
     }),
+    scroll: vi.fn().mockResolvedValue({ points: [], next_page_offset: null }),
     delete: vi.fn().mockResolvedValue({ status: "completed" }),
     ...overrides,
   } as unknown as QdrantClientLike;
@@ -223,6 +224,73 @@ describe("QdrantVectorStore", () => {
     await expect(
       store.search([0.1, 0.2], ["version-a"], 6, 0.55),
     ).rejects.toMatchObject({ code: "VECTOR_PAYLOAD_INVALID" });
+  });
+
+  it("lists every version payload with pagination and chunkIndex sorting", async () => {
+    const higher = { ...payload, text: "Tercero", chunkIndex: 8 };
+    const lower = { ...payload, text: "Primero", chunkIndex: 1 };
+    const middle = { ...payload, text: "Segundo", chunkIndex: 3 };
+    const client = fakeQdrant({
+      scroll: vi
+        .fn()
+        .mockResolvedValueOnce({
+          points: [{ id: "point-high", payload: higher }],
+          next_page_offset: "point-page-1",
+        })
+        .mockResolvedValueOnce({
+          points: [
+            { id: "point-middle", payload: middle },
+            { id: "point-low", payload: lower },
+          ],
+          next_page_offset: null,
+        }),
+    });
+    const store = new QdrantVectorStore(config, client);
+
+    const chunks = await store.listVersion("version-a");
+
+    expect(client.scroll).toHaveBeenNthCalledWith(1, "connectia_chunks", {
+      filter: {
+        must: [{ key: "versionId", match: { value: "version-a" } }],
+      },
+      limit: 100,
+      with_payload: true,
+      with_vector: false,
+    });
+    expect(client.scroll).toHaveBeenNthCalledWith(2, "connectia_chunks", {
+      filter: {
+        must: [{ key: "versionId", match: { value: "version-a" } }],
+      },
+      limit: 100,
+      offset: "point-page-1",
+      with_payload: true,
+      with_vector: false,
+    });
+    expect(chunks.map((chunk) => chunk.text)).toEqual([
+      "Primero",
+      "Segundo",
+      "Tercero",
+    ]);
+    expect(client.scroll).toHaveBeenCalledTimes(2);
+  });
+
+  it("validates payloads read while listing a version", async () => {
+    const client = fakeQdrant({
+      scroll: vi.fn().mockResolvedValue({
+        points: [
+          {
+            id: "point-invalid",
+            payload: { ...payload, sectionPath: "Tutoría" },
+          },
+        ],
+        next_page_offset: null,
+      }),
+    });
+    const store = new QdrantVectorStore(config, client);
+
+    await expect(store.listVersion("version-a")).rejects.toMatchObject({
+      code: "VECTOR_PAYLOAD_INVALID",
+    });
   });
 
   it("deletes points only through a version payload filter", async () => {

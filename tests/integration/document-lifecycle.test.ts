@@ -521,12 +521,14 @@ describe("Stale vector invariant", () => {
 });
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
+const ADMIN_AUTH_TOKEN = "test-admin-token-with-at-least-32-characters";
 
 function testConfig() {
   return {
     PORT: 3000,
     LOG_LEVEL: "silent" as const,
     AUTH_TOKEN,
+    ADMIN_AUTH_TOKEN,
     AUTH_DISABLED: false,
     DATABASE_PATH: ":memory:",
     TEMP_DIR: "/tmp/test",
@@ -577,13 +579,20 @@ describe("Document lifecycle HTTP routes", () => {
       config: testConfig(),
       logger: pino({ level: "silent" }),
       lifecycle,
+      admin: {
+        sources,
+        documents,
+        vectorStore: { listVersion: vi.fn(async () => []) },
+        sourceChecks: { check: vi.fn() },
+        database,
+        allowedHosts: [],
+        onSourceChanged: vi.fn(),
+      },
     });
 
     const response = await request(app)
-      .post(
-        `/api/v1/documents/${version.documentId}/versions/${version.versionId}/activate`,
-      )
-      .set("Authorization", `Bearer ${AUTH_TOKEN}`);
+      .post(`/api/v1/admin/versions/${version.versionId}/activate`)
+      .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`);
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
@@ -609,10 +618,19 @@ describe("Document lifecycle HTTP routes", () => {
       config: testConfig(),
       logger: pino({ level: "silent" }),
       lifecycle,
+      admin: {
+        sources,
+        documents,
+        vectorStore: { listVersion: vi.fn(async () => []) },
+        sourceChecks: { check: vi.fn() },
+        database,
+        allowedHosts: [],
+        onSourceChanged: vi.fn(),
+      },
     });
 
     const response = await request(app).post(
-      `/api/v1/documents/${version.documentId}/versions/${version.versionId}/activate`,
+      `/api/v1/admin/versions/${version.versionId}/activate`,
     );
 
     expect(response.status).toBe(401);
@@ -620,7 +638,7 @@ describe("Document lifecycle HTTP routes", () => {
     closeDatabase(database);
   });
 
-  it("returns 400 for malformed UUID params", async () => {
+  it("returns 404 for an unknown version", async () => {
     const database = openDatabase(":memory:");
     migrate(database);
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
@@ -632,14 +650,23 @@ describe("Document lifecycle HTTP routes", () => {
       config: testConfig(),
       logger: pino({ level: "silent" }),
       lifecycle,
+      admin: {
+        sources,
+        documents,
+        vectorStore: { listVersion: vi.fn(async () => []) },
+        sourceChecks: { check: vi.fn() },
+        database,
+        allowedHosts: [],
+        onSourceChanged: vi.fn(),
+      },
     });
 
     const response = await request(app)
-      .post("/api/v1/documents/not-a-uuid/versions/not-a-uuid/activate")
-      .set("Authorization", `Bearer ${AUTH_TOKEN}`);
+      .post(`/api/v1/admin/versions/${randomUUID()}/activate`)
+      .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`);
 
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe("DOCUMENT_PARAMS_INVALID");
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("VERSION_NOT_FOUND");
     closeDatabase(database);
   });
 });

@@ -23,6 +23,7 @@ function readyService(
       ensureCollection: vi.fn(),
       upsert: vi.fn(),
       search: vi.fn(),
+      listVersion: vi.fn(),
       deleteVersion: vi.fn(),
       health: vi.fn().mockResolvedValue({
         qdrant: true,
@@ -74,6 +75,7 @@ describe("ReadinessService", () => {
         ensureCollection: vi.fn(),
         upsert: vi.fn(),
         search: vi.fn(),
+        listVersion: vi.fn(),
         deleteVersion: vi.fn(),
         health: vectorHealth,
       },
@@ -125,6 +127,7 @@ describe("ReadinessService", () => {
           ensureCollection: vi.fn(),
           upsert: vi.fn(),
           search: vi.fn(),
+          listVersion: vi.fn(),
           deleteVersion: vi.fn(),
           health: () => lateVectorFailure.promise,
         },

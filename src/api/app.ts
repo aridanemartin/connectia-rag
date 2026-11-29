@@ -15,7 +15,6 @@ import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { createOpenApiDocument, createSwaggerUiHtml } from "./openapi.js";
 import { createAdminRouter } from "./routes/admin.js";
-import { createDocumentsRouter } from "./routes/documents.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createInternalMetricsRouter } from "./routes/internal-metrics.js";
 import { createQuestionsRouter } from "./routes/questions.js";
@@ -85,7 +84,10 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
   if (config.ADMIN_AUTH_TOKEN) {
     app.use("/api/v1/admin", authenticateAdmin(config.ADMIN_AUTH_TOKEN));
     if (deps.admin) {
-      app.use("/api/v1/admin", createAdminRouter(deps.admin, activity));
+      app.use(
+        "/api/v1/admin",
+        createAdminRouter(deps.admin, activity, lifecycle, questionService),
+      );
     } else {
       app.use("/api/v1/admin", (_request, _response, next) => {
         next(
@@ -109,10 +111,6 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
       createInternalMetricsRouter({ collectMetrics: collectRuntimeMetrics }),
     );
   }
-  app.use(
-    "/api/v1/documents",
-    createDocumentsRouter(lifecycle, activity, questionService),
-  );
   app.use(
     "/api/v1/questions",
     createQuestionsRouter(questionService, lifecycle, activity),
