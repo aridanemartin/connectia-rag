@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { GroundedPrompt } from "../../src/models/models.types.js";
 import { QuestionService } from "../../src/rag/question.service.js";
 import type { SearchHit } from "../../src/rag/vector-store.js";
+import type { Clock } from "../../src/shared/clock.js";
 
 function fakeModel() {
   return {
@@ -20,6 +21,27 @@ function fakeModel() {
     })),
   };
 }
+
+function fakeSources() {
+  return {
+    citationContext: vi.fn(
+      (versionIds: readonly string[]) =>
+        new Map(
+          versionIds.map((versionId) => [
+            versionId,
+            {
+              sourceUrl: `https://sources.example/${versionId}`,
+              checkedAt: "2026-11-29T09:30:00.000Z",
+            },
+          ]),
+        ),
+    ),
+  };
+}
+
+const fixedClock: Clock = {
+  now: () => new Date("2026-11-29T23:30:00.000Z"),
+};
 
 function fakeVectorStore(hits: SearchHit[] = []) {
   return {
@@ -64,7 +86,7 @@ function makeHit(id: string, overrides: Partial<SearchHit> = {}): SearchHit {
       chunkIndex: 0,
       contentHash: "hash-1",
       text: "El plazo de matrícula termina el 15 de julio de 2026.",
-      links: [],
+      links: [{ text: "formulario", url: "https://forms.gle/matricula" }],
       ...overrides,
     },
     ...overrides,
@@ -82,6 +104,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     const result = await service.ask("¿Cuál es el plazo?", ["v1"]);
@@ -106,23 +130,28 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     const result = await service.ask("¿Cuál es el plazo?", ["v1"]);
 
     expect(result.status).toBe("found");
     expect(result.answer).toBe("El plazo es el 15 de julio.");
-    expect(result.citations).toHaveLength(1);
-    expect(result.citations[0]).toMatchObject({
-      documentId: "doc-1",
-      versionId: "v1",
-      documentTitle: "Normativa de matrícula",
-      sectionPath: ["Matrícula", "Plazos"],
-      section: "Plazos",
-      academicYear: "2026-2027",
-    });
-    expect(result.citations[0]).not.toHaveProperty("page");
-    expect(result.citations[0].excerpt).toContain("plazo");
+    expect(result.citations).toEqual([
+      {
+        documentId: "doc-1",
+        versionId: "v1",
+        documentTitle: "Normativa de matrícula",
+        sectionPath: ["Matrícula", "Plazos"],
+        section: "Plazos",
+        academicYear: "2026-2027",
+        excerpt: hit.payload.text,
+        sourceUrl: "https://sources.example/v1",
+        links: [{ text: "formulario", url: "https://forms.gle/matricula" }],
+        checkedAt: "2026-11-29T09:30:00.000Z",
+      },
+    ]);
     expect(model.decide).toHaveBeenCalled();
     const modelInput = model.decide.mock.calls[0]?.[0];
     if (!modelInput) throw new Error("The model was not called");
@@ -151,6 +180,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     const result = await service.ask("¿Cuál es el horario?", ["v1"]);
@@ -178,6 +209,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     const result = await service.ask("¿Cuál es la normativa?", ["v1"]);
@@ -212,6 +245,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
@@ -243,6 +278,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
@@ -269,6 +306,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     const result = await service.ask("Pregunta", ["v1"]);
@@ -297,6 +336,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     const result = await service.ask("Pregunta", ["v1"]);
@@ -317,6 +358,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
@@ -340,6 +383,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
@@ -358,6 +403,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     await expect(service.ask("", ["v1"])).rejects.toMatchObject({
@@ -378,6 +425,8 @@ describe("QuestionService", () => {
       gate,
       topK: 6,
       scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
     });
 
     const result = await service.ask("Pregunta", []);
@@ -393,5 +442,102 @@ describe("QuestionService", () => {
       6,
       0.35,
     );
+  });
+
+  it("includes the Canary date and deadline and URL rules in the prompt", async () => {
+    const model = fakeModel();
+    const service = new QuestionService({
+      model,
+      vectorStore: fakeVectorStore([makeHit("chunk-1")]),
+      gate: fakeGate(),
+      topK: 6,
+      scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
+    });
+
+    await service.ask("¿Cuál es el plazo?", ["v1"]);
+
+    const prompt = model.decide.mock.calls[0]?.[0].system;
+    expect(prompt).toContain("29/11/2026");
+    expect(prompt).toMatch(/si un plazo ya ha pasado.*no inventes/iu);
+    expect(prompt).toMatch(/no escribas URLs/iu);
+  });
+
+  it("repairs a found answer containing a URL and reuses the same prompt", async () => {
+    const model = fakeModel();
+    model.decide
+      .mockResolvedValueOnce({
+        status: "found",
+        answer: "Consulta https://example.com/matricula",
+        citedChunkIds: ["chunk-1"],
+      })
+      .mockResolvedValueOnce({
+        status: "found",
+        answer: "El plazo terminó el 15 de julio.",
+        citedChunkIds: ["chunk-1"],
+      });
+    const service = new QuestionService({
+      model,
+      vectorStore: fakeVectorStore([makeHit("chunk-1")]),
+      gate: fakeGate(),
+      topK: 6,
+      scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
+    });
+
+    const result = await service.ask("¿Cuál es el plazo?", ["v1"]);
+
+    expect(model.decide).toHaveBeenCalledTimes(2);
+    expect(model.decide.mock.calls[0]?.[0].system).toBe(
+      model.decide.mock.calls[1]?.[0].system,
+    );
+    expect(result.answer).not.toMatch(/https?:\/\//iu);
+  });
+
+  it("rejects a found answer when the repair still contains a URL", async () => {
+    const model = fakeModel();
+    model.decide
+      .mockResolvedValueOnce({
+        status: "found",
+        answer: "Consulta https://example.com/primero",
+        citedChunkIds: ["chunk-1"],
+      })
+      .mockResolvedValueOnce({
+        status: "found",
+        answer: "Consulta http://example.com/segundo",
+        citedChunkIds: ["chunk-1"],
+      });
+    const service = new QuestionService({
+      model,
+      vectorStore: fakeVectorStore([makeHit("chunk-1")]),
+      gate: fakeGate(),
+      topK: 6,
+      scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
+    });
+
+    await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
+      code: "MODEL_OUTPUT_INVALID",
+    });
+    expect(model.decide).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails rather than dropping a citation whose Source context is missing", async () => {
+    const service = new QuestionService({
+      model: fakeModel(),
+      vectorStore: fakeVectorStore([makeHit("chunk-1")]),
+      gate: fakeGate(),
+      topK: 6,
+      scoreThreshold: 0.35,
+      sources: { citationContext: vi.fn(() => new Map()) },
+      clock: fixedClock,
+    });
+
+    await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
+      code: "CITATION_CONTEXT_MISSING",
+    });
   });
 });

@@ -1,3 +1,4 @@
+import type { SourceCitationContext } from "../sources/sources.types.js";
 import type { Citation, SearchHit } from "./rag.types.js";
 
 export type { Citation } from "./rag.types.js";
@@ -25,6 +26,7 @@ function deduplicateByScore(hits: readonly SearchHit[]): SearchHit[] {
 export function buildCitations(
   citedChunkIds: readonly string[],
   retrievedHits: readonly SearchHit[],
+  citationContext: ReadonlyMap<string, SourceCitationContext>,
 ): Citation[] {
   const hitsById = new Map<string, SearchHit>();
   for (const hit of retrievedHits) {
@@ -45,14 +47,27 @@ export function buildCitations(
       continue;
     }
 
+    const source = citationContext.get(hit.payload.versionId);
+    if (!source) {
+      throw Object.assign(
+        new Error(
+          `No se ha encontrado el contexto de la Fuente para la versión ${hit.payload.versionId}`,
+        ),
+        { code: "CITATION_CONTEXT_MISSING" },
+      );
+    }
+
     citations.push({
       documentId: hit.payload.documentId,
       versionId: hit.payload.versionId,
       documentTitle: hit.payload.documentTitle,
-      sectionPath: hit.payload.sectionPath,
       section: hit.payload.section,
+      sectionPath: [...hit.payload.sectionPath],
       academicYear: hit.payload.academicYear,
       excerpt: trimExcerpt(hit.payload.text, EXCERPT_MAX_LENGTH),
+      sourceUrl: source.sourceUrl,
+      links: hit.payload.links.map((link) => ({ ...link })),
+      checkedAt: source.checkedAt,
     });
   }
 

@@ -12,9 +12,15 @@ import {
 } from "../../src/persistence/database.js";
 import { migrate } from "../../src/persistence/migrate.js";
 import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
+import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
 import { GenerationGate } from "../../src/rag/generation-gate.js";
 import { QuestionService } from "../../src/rag/question.service.js";
+import type { SearchHit } from "../../src/rag/vector-store.js";
 import type { Clock } from "../../src/shared/clock.js";
+import type {
+  ExtractedLink,
+  NewSource,
+} from "../../src/sources/sources.types.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
 
@@ -57,24 +63,29 @@ function fakeModel() {
 
 function fakeVectorStore() {
   return {
-    search: vi.fn(async (_vector: number[], _allowedVersionIds: string[]) => [
-      {
-        id: "chunk-1",
-        score: 0.85,
-        payload: {
-          documentId: randomUUID(),
-          versionId: randomUUID(),
-          documentTitle: "Horario escolar",
-          academicYear: "2026-2027",
-          sectionPath: ["Horario"],
-          section: "Horario",
-          chunkIndex: 0,
-          contentHash: "hash",
-          text: "El horario escolar es de 9:00 a 14:00 de lunes a viernes.",
-          links: [],
+    search: vi.fn(
+      async (
+        _vector: number[],
+        _allowedVersionIds: string[],
+      ): Promise<SearchHit[]> => [
+        {
+          id: "chunk-1",
+          score: 0.85,
+          payload: {
+            documentId: randomUUID(),
+            versionId: randomUUID(),
+            documentTitle: "Horario escolar",
+            academicYear: "2026-2027",
+            sectionPath: ["Horario"],
+            section: "Horario",
+            chunkIndex: 0,
+            contentHash: "hash",
+            text: "El horario escolar es de 9:00 a 14:00 de lunes a viernes.",
+            links: [],
+          },
         },
-      },
-    ]),
+      ],
+    ),
     ensureCollection: vi.fn(async () => {}),
     upsert: vi.fn(async () => {}),
     deleteVersion: vi.fn(async () => {}),
@@ -101,6 +112,8 @@ interface Context {
   vectorStore: ReturnType<typeof fakeVectorStore>;
   app: ReturnType<typeof createApp>;
   documents: DocumentRepository;
+  sources: SourceRepository;
+  clock: MutableClock;
 }
 
 function createTestContext(): Context {
@@ -108,7 +121,8 @@ function createTestContext(): Context {
   migrate(database);
   const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
   const documents = new DocumentRepository(database, clock);
-  const lifecycle = new LifecycleService(documents);
+  const sources = new SourceRepository(database, clock);
+  const lifecycle = new LifecycleService(documents, sources);
   const model = fakeModel();
   const vectorStore = fakeVectorStore();
   const gate = new GenerationGate({
@@ -122,6 +136,8 @@ function createTestContext(): Context {
     gate,
     topK: 6,
     scoreThreshold: 0.35,
+    sources,
+    clock,
   });
   const app = createApp({
     config: testConfig(),
@@ -129,7 +145,79 @@ function createTestContext(): Context {
     lifecycle,
     questionService,
   });
-  return { database, lifecycle, model, vectorStore, app, documents };
+  return {
+    database,
+    lifecycle,
+    model,
+    vectorStore,
+    app,
+    documents,
+    sources,
+    clock,
+  };
+}
+
+function createSourceVersion(
+  context: Context,
+  options: {
+    active?: boolean;
+    source?: Partial<NewSource>;
+    checkedAt?: string;
+  } = {},
+) {
+  const slug = randomUUID();
+  const source = context.sources.create({
+    url: `https://sites.google.com/view/connectia/${slug}`,
+    fetchUrl: `https://sites.google.com/view/connectia/${slug}`,
+    kind: "google_sites",
+    title: "Horario escolar",
+    academicYear: "2026-2027",
+    audience: "externo",
+    requiresReview: false,
+    ...options.source,
+  });
+  const versionId = randomUUID();
+  context.documents.createIndexingVersion({
+    documentId: source.documentId,
+    versionId,
+    academicYear: source.academicYear,
+    contentHash: `content-${versionId}`,
+    textLength: 120,
+  });
+  context.documents.markReady(versionId);
+  if (options.active ?? true) {
+    context.lifecycle.activate(source.documentId, versionId);
+  }
+  context.sources.recordSuccess(
+    source.id,
+    options.checkedAt ?? "2026-11-29T09:30:00.000Z",
+  );
+  return { source, versionId };
+}
+
+function mockRetrievedChunk(
+  context: Context,
+  version: ReturnType<typeof createSourceVersion>,
+  links: ExtractedLink[] = [],
+) {
+  context.vectorStore.search.mockResolvedValue([
+    {
+      id: "chunk-1",
+      score: 0.85,
+      payload: {
+        documentId: version.source.documentId,
+        versionId: version.versionId,
+        documentTitle: version.source.title,
+        academicYear: version.source.academicYear,
+        sectionPath: ["Horario"],
+        section: "Horario",
+        chunkIndex: 0,
+        contentHash: "hash",
+        text: "El horario escolar es de 9:00 a 14:00 de lunes a viernes.",
+        links,
+      },
+    },
+  ]);
 }
 
 function closeContext(context: Context): void {
@@ -140,10 +228,20 @@ describe("POST /api/v1/questions", () => {
   it("returns the rich canonical citation contract", async () => {
     const context = createTestContext();
     try {
-      const version = indexingVersion();
-      context.documents.upsertIndexing(version);
-      context.documents.markReady(version.versionId);
-      context.lifecycle.activate(version.documentId, version.versionId);
+      const sourceUrl =
+        "https://docs.google.com/document/d/horario/edit?tab=t.0";
+      const checkedAt = "2026-11-29T09:30:00.000Z";
+      const links = [{ text: "formulario", url: "https://forms.gle/horario" }];
+      const version = createSourceVersion(context, {
+        source: {
+          url: sourceUrl,
+          fetchUrl:
+            "https://docs.google.com/document/d/horario/export?format=html",
+          kind: "google_doc",
+        },
+        checkedAt,
+      });
+      mockRetrievedChunk(context, version, links);
 
       const response = await request(context.app)
         .post("/api/v1/questions")
@@ -153,15 +251,170 @@ describe("POST /api/v1/questions", () => {
       expect(response.status).toBe(200);
       expect(response.body.status).toBe("found");
       expect(response.body.answer).toBe("El horario es de 9:00 a 14:00.");
-      expect(response.body.citations).toHaveLength(1);
-      expect(response.body.citations[0]).toMatchObject({
-        documentTitle: "Horario escolar",
-        sectionPath: ["Horario"],
-        section: "Horario",
-        academicYear: "2026-2027",
-      });
+      expect(response.body.citations).toEqual([
+        {
+          documentId: version.source.documentId,
+          versionId: version.versionId,
+          documentTitle: "Horario escolar",
+          sectionPath: ["Horario"],
+          section: "Horario",
+          academicYear: "2026-2027",
+          excerpt: "El horario escolar es de 9:00 a 14:00 de lunes a viernes.",
+          sourceUrl,
+          links,
+          checkedAt,
+        },
+      ]);
       expect(response.body.citations[0]).not.toHaveProperty("page");
       expect(response.body.requestId).toBe(response.headers["x-request-id"]);
+    } finally {
+      closeContext(context);
+    }
+  });
+
+  it("uses externo as the default audience for the actual version filter", async () => {
+    const context = createTestContext();
+    try {
+      const external = createSourceVersion(context);
+      createSourceVersion(context, { source: { audience: "alumno" } });
+      createSourceVersion(context, { source: { audience: "profesor" } });
+      context.vectorStore.search.mockResolvedValueOnce([]);
+
+      const response = await request(context.app)
+        .post("/api/v1/questions")
+        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .send({ question: "Pregunta" });
+
+      expect(response.status).toBe(200);
+      expect(context.vectorStore.search.mock.calls[0]?.[1]).toEqual([
+        external.versionId,
+      ]);
+    } finally {
+      closeContext(context);
+    }
+  });
+
+  it("does not retrieve profesor sources for an alumno question", async () => {
+    const context = createTestContext();
+    try {
+      const external = createSourceVersion(context);
+      const student = createSourceVersion(context, {
+        source: { audience: "alumno" },
+      });
+      const professor = createSourceVersion(context, {
+        source: { audience: "profesor" },
+      });
+      context.vectorStore.search.mockResolvedValueOnce([]);
+
+      const response = await request(context.app)
+        .post("/api/v1/questions")
+        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .send({ question: "Pregunta", audience: "alumno" });
+
+      expect(response.status).toBe(200);
+      const allowedVersionIds = context.vectorStore.search.mock.calls[0]?.[1];
+      expect(allowedVersionIds?.sort()).toEqual(
+        [external.versionId, student.versionId].sort(),
+      );
+      expect(allowedVersionIds).not.toContain(professor.versionId);
+    } finally {
+      closeContext(context);
+    }
+  });
+
+  it("rejects an invalid audience with QUESTION_INVALID", async () => {
+    const context = createTestContext();
+    try {
+      const response = await request(context.app)
+        .post("/api/v1/questions")
+        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .send({ question: "Pregunta", audience: " administrador " });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe("QUESTION_INVALID");
+      expect(context.vectorStore.search).not.toHaveBeenCalled();
+    } finally {
+      closeContext(context);
+    }
+  });
+
+  it("returns 502 when both the response and repair contain URLs", async () => {
+    const context = createTestContext();
+    try {
+      const version = createSourceVersion(context);
+      mockRetrievedChunk(context, version);
+      context.model.decide
+        .mockResolvedValueOnce({
+          status: "found",
+          answer: "Consulta https://example.com/primero",
+          citedChunkIds: ["chunk-1"],
+        })
+        .mockResolvedValueOnce({
+          status: "found",
+          answer: "Consulta https://example.com/segundo",
+          citedChunkIds: ["chunk-1"],
+        });
+
+      const response = await request(context.app)
+        .post("/api/v1/questions")
+        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .send({ question: "Pregunta" });
+
+      expect(response.status).toBe(502);
+      expect(response.body.error.code).toBe("MODEL_OUTPUT_INVALID");
+      expect(context.model.decide).toHaveBeenCalledTimes(2);
+    } finally {
+      closeContext(context);
+    }
+  });
+
+  it("describes audience and the complete citation contract in OpenAPI", async () => {
+    const context = createTestContext();
+    try {
+      const response = await request(context.app)
+        .get("/openapi.json")
+        .set("Authorization", `Bearer ${AUTH_TOKEN}`);
+
+      expect(response.body).toMatchObject({ openapi: "3.1.0" });
+      const questionPath = response.body.paths["/api/v1/questions"].post;
+      expect(
+        questionPath.requestBody.content["application/json"].schema.$ref,
+      ).toBe("#/components/schemas/QuestionRequest");
+      const requestSchema = response.body.components.schemas.QuestionRequest;
+      expect(requestSchema).toMatchObject({
+        additionalProperties: false,
+        required: ["question"],
+        properties: {
+          question: { type: "string" },
+          audience: {
+            enum: ["externo", "alumno", "profesor"],
+            default: "externo",
+          },
+        },
+      });
+      const citationSchema = response.body.components.schemas.Citation;
+      expect(citationSchema.required.sort()).toEqual(
+        [
+          "documentId",
+          "versionId",
+          "documentTitle",
+          "section",
+          "sectionPath",
+          "academicYear",
+          "excerpt",
+          "sourceUrl",
+          "links",
+          "checkedAt",
+        ].sort(),
+      );
+      expect(citationSchema.properties.page).toBeUndefined();
+      expect(citationSchema.properties.sourceUrl).toMatchObject({
+        type: "string",
+      });
+      expect(citationSchema.properties.links).toMatchObject({ type: "array" });
+      expect(citationSchema.properties.checkedAt).toMatchObject({
+        type: "string",
+      });
     } finally {
       closeContext(context);
     }
@@ -237,6 +490,8 @@ describe("POST /api/v1/questions", () => {
         gate,
         topK: 6,
         scoreThreshold: 0.35,
+        sources: context.sources,
+        clock: context.clock,
       });
       const saturatedApp = createApp({
         config: testConfig(),
@@ -278,17 +533,13 @@ describe("POST /api/v1/documents/:documentId/versions/:versionId/preview", () =>
   it("previews a READY candidate with other active documents", async () => {
     const context = createTestContext();
     try {
-      const candidate = indexingVersion();
-      const other = indexingVersion();
-      context.documents.upsertIndexing(candidate);
-      context.documents.markReady(candidate.versionId);
-      context.documents.upsertIndexing(other);
-      context.documents.markReady(other.versionId);
-      context.lifecycle.activate(other.documentId, other.versionId);
+      const candidate = createSourceVersion(context, { active: false });
+      const other = createSourceVersion(context);
+      mockRetrievedChunk(context, candidate);
 
       const response = await request(context.app)
         .post(
-          `/api/v1/documents/${candidate.documentId}/versions/${candidate.versionId}/preview`,
+          `/api/v1/documents/${candidate.source.documentId}/versions/${candidate.versionId}/preview`,
         )
         .set("Authorization", `Bearer ${AUTH_TOKEN}`)
         .send({ question: "¿Cuál es el horario?" });
@@ -383,6 +634,8 @@ describe("POST /api/v1/documents/:documentId/versions/:versionId/preview", () =>
         },
         topK: 6,
         scoreThreshold: 0.35,
+        sources: context.sources,
+        clock: context.clock,
       });
       const timingOutApp = createApp({
         config: testConfig(),

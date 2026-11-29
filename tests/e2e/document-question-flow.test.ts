@@ -7,7 +7,6 @@
  * 3. Integration of all components with deterministic fake dependencies
  */
 
-import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import pino from "pino";
 import request from "supertest";
@@ -18,6 +17,7 @@ import { LifecycleService } from "../../src/documents/lifecycle.service.js";
 import { openDatabase } from "../../src/persistence/database.js";
 import { migrate } from "../../src/persistence/migrate.js";
 import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
+import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
 import { GenerationGate } from "../../src/rag/generation-gate.js";
 import { QuestionService } from "../../src/rag/question.service.js";
 import { ActivityTracker } from "../../src/shared/activity-tracker.js";
@@ -71,7 +71,7 @@ function testConfig(ollamaUrl: string) {
   });
 }
 
-function fakeVectorStore() {
+function fakeVectorStore(documentId = "doc-e2e-1", versionId = "v-e2e-1") {
   return {
     ensureCollection: async () => {},
     upsert: async () => {},
@@ -80,8 +80,8 @@ function fakeVectorStore() {
         id: "chunk-e2e-1",
         score: 0.85,
         payload: {
-          documentId: "doc-e2e-1",
-          versionId: "v-e2e-1",
+          documentId,
+          versionId,
           documentTitle: "Normativa de matrícula",
           academicYear: "2026-2027",
           sectionPath: ["Matrícula", "Plazos"],
@@ -121,21 +121,29 @@ describe("E2E: Document question flow", () => {
     migrate(database);
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
 
-    // Create and activate a version so the question route has document versions
-    const docId = randomUUID();
-    const versionId = "v-e2e-1";
-    documents.upsertIndexing({
-      documentId: docId,
-      versionId,
+    const source = sources.create({
+      url: "https://sites.google.com/view/connectia/matricula",
+      fetchUrl: "https://sites.google.com/view/connectia/matricula",
+      kind: "google_sites",
       title: "Normativa de matrícula",
       academicYear: "2026-2027",
-      description: "documento de prueba",
+      audience: "externo",
+      requiresReview: false,
+    });
+    const versionId = "v-e2e-1";
+    documents.createIndexingVersion({
+      documentId: source.documentId,
+      versionId,
+      academicYear: source.academicYear,
       contentHash: "hash-content",
+      textLength: 120,
     });
     documents.markReady(versionId);
-    lifecycle.activate(docId, versionId);
+    lifecycle.activate(source.documentId, versionId);
+    sources.recordSuccess(source.id, "2026-08-16T09:00:00.000Z");
 
     const gate = new GenerationGate({
       concurrency: 2,
@@ -188,7 +196,9 @@ describe("E2E: Document question flow", () => {
 
     const questionService = new QuestionService({
       model,
-      vectorStore: fakeVectorStore(),
+      vectorStore: fakeVectorStore(source.documentId, versionId),
+      sources,
+      clock,
       gate,
       topK: 6,
       scoreThreshold: 0.0,

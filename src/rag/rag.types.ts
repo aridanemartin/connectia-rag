@@ -1,7 +1,8 @@
 import type { QdrantClient } from "@qdrant/js-client-rest";
 import type { z } from "zod";
 import type { ModelProvider } from "../models/models.types.js";
-import type { DiagnosticsRecorder } from "../shared/shared.types.js";
+import type { SourceRepository } from "../persistence/repositories/source.repository.js";
+import type { Clock, DiagnosticsRecorder } from "../shared/shared.types.js";
 import type { ExtractedLink } from "../sources/sources.types.js";
 import type { answerDecisionSchema } from "./answer.schema.js";
 
@@ -57,10 +58,13 @@ export interface Citation {
   documentId: string;
   versionId: string;
   documentTitle: string;
-  sectionPath: string[];
   section: string;
+  sectionPath: string[];
   academicYear: string;
   excerpt: string;
+  sourceUrl: string;
+  links: ExtractedLink[];
+  checkedAt: string;
 }
 
 // ── generation-gate.ts ──────────────────────────────────────────────
@@ -105,6 +109,8 @@ export interface QuestionResponse {
 export interface QuestionServiceDependencies {
   model: Pick<ModelProvider, "embedQuery" | "decide">;
   vectorStore: Pick<VectorStore, "search">;
+  sources: Pick<SourceRepository, "citationContext">;
+  clock: Clock;
   gate: {
     run<T>(operation: () => Promise<T>): Promise<T>;
   };

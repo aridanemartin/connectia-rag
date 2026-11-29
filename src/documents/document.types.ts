@@ -4,6 +4,7 @@ import type { IndexingJobRepository } from "../persistence/repositories/indexing
 import type { QuestionService } from "../rag/question.service.js";
 import type { ChunkPayload } from "../rag/rag.types.js";
 import type {
+  Audience,
   ExtractedBlock,
   ExtractedDocument,
   ExtractedLink,
@@ -71,16 +72,17 @@ export interface IndexingComposition {
 export interface LifecycleServiceReader {
   activate(documentId: string, versionId: string): DocumentVersion;
   archive(documentId: string, versionId: string): DocumentVersion;
-  activeVersionIds(): string[];
-  activeVersionIdsByDocumentIds(documentIds: readonly string[]): string[];
   previewVersionIds(documentId: string, versionId: string): string[];
+}
+
+export interface LifecycleSourceReader {
+  activeVersionIdsForAudiences(audiences: readonly Audience[]): string[];
 }
 
 export interface LifecycleReader {
   activate(documentId: string, versionId: string): DocumentVersion;
   archive(documentId: string, versionId: string): DocumentVersion;
-  allowedActiveVersions(): string[];
-  allowedActiveVersionsByDocumentIds(documentIds: readonly string[]): string[];
+  allowedActiveVersions(audience: Audience): string[];
   allowedPreviewVersions(documentId: string, versionId: string): string[];
 }
 

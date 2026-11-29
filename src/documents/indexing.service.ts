@@ -40,7 +40,7 @@ export function createIndexingComposition(
     const documents = new DocumentRepository(database, clock);
     const sources = new SourceRepository(database, clock);
     const cleanups = new CleanupRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const lifecycle = new LifecycleService(documents, sources);
     const owner = randomUUID();
     const cleanupOwner = randomUUID();
     const models = new OllamaProvider(config);
@@ -84,6 +84,8 @@ export function createIndexingComposition(
       }),
       topK: config.RAG_TOP_K,
       scoreThreshold: config.RAG_SCORE_THRESHOLD,
+      sources,
+      clock,
       diagnostics,
     });
     return {

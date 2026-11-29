@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
 import {
+  extendZodWithOpenApi,
   OpenAPIRegistry,
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
+import { z } from "zod";
+import { audiences } from "../sources/sources.types.js";
+
+extendZodWithOpenApi(z);
 
 const swaggerUiCss = readFileSync(
   new URL(import.meta.resolve("swagger-ui-dist/swagger-ui.css")),
@@ -26,6 +31,56 @@ openApiRegistry.registerComponent("securitySchemes", "bearerAuth", {
   scheme: "bearer",
 });
 
+const relatedLinkSchema = openApiRegistry.register(
+  "RelatedLink",
+  z
+    .object({
+      text: z.string(),
+      url: z.url(),
+    })
+    .strict(),
+);
+
+const citationSchema = openApiRegistry.register(
+  "Citation",
+  z
+    .object({
+      documentId: z.string(),
+      versionId: z.string(),
+      documentTitle: z.string(),
+      section: z.string().min(1),
+      sectionPath: z.array(z.string().min(1)),
+      academicYear: z.string(),
+      excerpt: z.string(),
+      sourceUrl: z.url(),
+      links: z.array(relatedLinkSchema),
+      checkedAt: z.iso.datetime(),
+    })
+    .strict(),
+);
+
+const questionRequestSchema = openApiRegistry.register(
+  "QuestionRequest",
+  z
+    .object({
+      question: z.string().min(1).max(1000),
+      audience: z.enum(audiences).default("externo"),
+    })
+    .strict(),
+);
+
+const questionResponseSchema = openApiRegistry.register(
+  "QuestionResponse",
+  z
+    .object({
+      status: z.enum(["found", "not_found", "ambiguous"]),
+      answer: z.string().nullable(),
+      citations: z.array(citationSchema),
+      requestId: z.string(),
+    })
+    .strict(),
+);
+
 openApiRegistry.registerPath({
   method: "get",
   path: "/health/live",
@@ -40,9 +95,24 @@ openApiRegistry.registerPath({
 openApiRegistry.registerPath({
   method: "post",
   path: "/api/v1/questions",
+  request: {
+    body: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: questionRequestSchema,
+        },
+      },
+    },
+  },
   responses: {
     200: {
       description: "Respuesta fundamentada con citas.",
+      content: {
+        "application/json": {
+          schema: questionResponseSchema,
+        },
+      },
     },
     400: {
       description: "Pregunta no válida.",

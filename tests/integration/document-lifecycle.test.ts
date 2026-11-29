@@ -16,7 +16,9 @@ import {
 import { migrate } from "../../src/persistence/migrate.js";
 import { CleanupRepository } from "../../src/persistence/repositories/cleanup.repository.js";
 import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
+import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
 import type { Clock } from "../../src/shared/clock.js";
+import type { Audience } from "../../src/sources/sources.types.js";
 import { CleanupWorker } from "../../src/workers/cleanup.worker.js";
 
 class MutableClock implements Clock {
@@ -37,7 +39,10 @@ function createTestDatabase(): DatabaseConnection {
   return database;
 }
 
-function indexingVersion(documentId = randomUUID(), versionId = randomUUID()) {
+function indexingVersion(
+  documentId: string = randomUUID(),
+  versionId: string = randomUUID(),
+) {
   return {
     documentId,
     versionId,
@@ -48,21 +53,49 @@ function indexingVersion(documentId = randomUUID(), versionId = randomUUID()) {
   };
 }
 
+function indexingSourceVersion(
+  sources: SourceRepository,
+  documents: DocumentRepository,
+  audience: Audience = "externo",
+) {
+  const slug = randomUUID();
+  const source = sources.create({
+    url: `https://sites.google.com/view/connectia/${slug}`,
+    fetchUrl: `https://sites.google.com/view/connectia/${slug}`,
+    kind: "google_sites",
+    title: "Normativa de matrícula",
+    academicYear: "2026-2027",
+    audience,
+    requiresReview: false,
+  });
+  const version = indexingVersion(source.documentId);
+  documents.createIndexingVersion({
+    documentId: version.documentId,
+    versionId: version.versionId,
+    academicYear: version.academicYear,
+    contentHash: version.contentHash,
+    textLength: 120,
+  });
+  return version;
+}
+
 describe("LifecycleService", () => {
   it("activates a READY version and returns it as ACTIVE", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
-    const version = indexingVersion();
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
+    const version = indexingSourceVersion(sources, documents);
 
-    documents.upsertIndexing(version);
     documents.markReady(version.versionId);
 
     const activated = lifecycle.activate(version.documentId, version.versionId);
 
     expect(activated.state).toBe("ACTIVE");
-    expect(lifecycle.allowedActiveVersions()).toEqual([version.versionId]);
+    expect(lifecycle.allowedActiveVersions("externo")).toEqual([
+      version.versionId,
+    ]);
     closeDatabase(database);
   });
 
@@ -70,13 +103,13 @@ describe("LifecycleService", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
+    const sources = new SourceRepository(database, clock);
     const cleanups = new CleanupRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
-    const documentId = randomUUID();
-    const v1 = indexingVersion(documentId);
+    const lifecycle = new LifecycleService(documents, sources);
+    const v1 = indexingSourceVersion(sources, documents);
+    const documentId = v1.documentId;
     const v2 = indexingVersion(documentId);
 
-    documents.upsertIndexing(v1);
     documents.markReady(v1.versionId);
     lifecycle.activate(documentId, v1.versionId);
 
@@ -84,9 +117,36 @@ describe("LifecycleService", () => {
     documents.markReady(v2.versionId);
     lifecycle.activate(documentId, v2.versionId);
 
-    expect(lifecycle.allowedActiveVersions()).toEqual([v2.versionId]);
+    expect(lifecycle.allowedActiveVersions("externo")).toEqual([v2.versionId]);
     expect(documents.findVersion(v1.versionId)?.state).toBe("ARCHIVED");
     expect(cleanups.findByVersion(v1.versionId)).toBeDefined();
+    closeDatabase(database);
+  });
+
+  it("includes inherited audiences but never broader sources", () => {
+    const database = createTestDatabase();
+    const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
+    const documents = new DocumentRepository(database, clock);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
+    const external = indexingSourceVersion(sources, documents, "externo");
+    const student = indexingSourceVersion(sources, documents, "alumno");
+    const professor = indexingSourceVersion(sources, documents, "profesor");
+
+    for (const version of [external, student, professor]) {
+      documents.markReady(version.versionId);
+      lifecycle.activate(version.documentId, version.versionId);
+    }
+
+    expect(lifecycle.allowedActiveVersions("externo")).toEqual([
+      external.versionId,
+    ]);
+    expect(lifecycle.allowedActiveVersions("alumno").sort()).toEqual(
+      [external.versionId, student.versionId].sort(),
+    );
+    expect(lifecycle.allowedActiveVersions("profesor").sort()).toEqual(
+      [external.versionId, student.versionId, professor.versionId].sort(),
+    );
     closeDatabase(database);
   });
 
@@ -94,11 +154,11 @@ describe("LifecycleService", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
+    const sources = new SourceRepository(database, clock);
     const cleanups = new CleanupRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
-    const version = indexingVersion();
+    const lifecycle = new LifecycleService(documents, sources);
+    const version = indexingSourceVersion(sources, documents);
 
-    documents.upsertIndexing(version);
     documents.markReady(version.versionId);
     lifecycle.activate(version.documentId, version.versionId);
 
@@ -114,9 +174,10 @@ describe("LifecycleService", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
 
-    expect(lifecycle.allowedActiveVersions()).toEqual([]);
+    expect(lifecycle.allowedActiveVersions("externo")).toEqual([]);
     closeDatabase(database);
   });
 
@@ -124,7 +185,8 @@ describe("LifecycleService", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
     const documentId = randomUUID();
     const current = indexingVersion(documentId);
     const candidate = indexingVersion(documentId);
@@ -150,18 +212,20 @@ describe("LifecycleService", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
-    const version = indexingVersion();
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
+    const version = indexingSourceVersion(sources, documents);
 
-    documents.upsertIndexing(version);
     documents.markReady(version.versionId);
     lifecycle.activate(version.documentId, version.versionId);
 
-    expect(lifecycle.allowedActiveVersions()).toEqual([version.versionId]);
+    expect(lifecycle.allowedActiveVersions("externo")).toEqual([
+      version.versionId,
+    ]);
 
     lifecycle.archive(version.documentId, version.versionId);
 
-    expect(lifecycle.allowedActiveVersions()).toEqual([]);
+    expect(lifecycle.allowedActiveVersions("externo")).toEqual([]);
     closeDatabase(database);
   });
 
@@ -169,7 +233,8 @@ describe("LifecycleService", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
     const version = indexingVersion();
 
     documents.upsertIndexing(version);
@@ -184,7 +249,8 @@ describe("LifecycleService", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
 
     expect(() => lifecycle.archive(randomUUID(), randomUUID())).toThrow(
       PersistenceNotFoundError,
@@ -409,23 +475,23 @@ describe("Stale vector invariant", () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
-    const v1 = indexingVersion();
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
+    const v1 = indexingSourceVersion(sources, documents);
     const v2 = indexingVersion(v1.documentId);
 
-    documents.upsertIndexing(v1);
     documents.markReady(v1.versionId);
     lifecycle.activate(v1.documentId, v1.versionId);
 
     // v1 is active: search would include v1
-    expect(lifecycle.allowedActiveVersions()).toEqual([v1.versionId]);
+    expect(lifecycle.allowedActiveVersions("externo")).toEqual([v1.versionId]);
 
     // Activate v2: v1 is archived, search must NOT include v1
     documents.upsertIndexing(v2);
     documents.markReady(v2.versionId);
     lifecycle.activate(v2.documentId, v2.versionId);
 
-    const allowed = lifecycle.allowedActiveVersions();
+    const allowed = lifecycle.allowedActiveVersions("externo");
     expect(allowed).toEqual([v2.versionId]);
     expect(allowed).not.toContain(v1.versionId);
 
@@ -442,7 +508,7 @@ describe("Stale vector invariant", () => {
     // it always passes the allowed version IDs from the lifecycle service
     await fakeVectorStore.search(
       [0.1],
-      lifecycle.allowedActiveVersions(),
+      lifecycle.allowedActiveVersions("externo"),
       6,
       0.35,
     );
@@ -501,7 +567,8 @@ describe("Document lifecycle HTTP routes", () => {
     migrate(database);
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
     const version = indexingVersion();
     documents.upsertIndexing(version);
     documents.markReady(version.versionId);
@@ -532,7 +599,8 @@ describe("Document lifecycle HTTP routes", () => {
     migrate(database);
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
     const documents = new DocumentRepository(database, clock);
-    const lifecycle = new LifecycleService(documents);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
     const version = indexingVersion();
     documents.upsertIndexing(version);
     documents.markReady(version.versionId);
@@ -555,12 +623,10 @@ describe("Document lifecycle HTTP routes", () => {
   it("returns 400 for malformed UUID params", async () => {
     const database = openDatabase(":memory:");
     migrate(database);
-    const lifecycle = new LifecycleService(
-      new DocumentRepository(
-        database,
-        new MutableClock(new Date("2026-08-16T10:00:00.000Z")),
-      ),
-    );
+    const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
+    const documents = new DocumentRepository(database, clock);
+    const sources = new SourceRepository(database, clock);
+    const lifecycle = new LifecycleService(documents, sources);
 
     const app = createApp({
       config: testConfig(),

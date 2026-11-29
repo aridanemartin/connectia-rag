@@ -37,7 +37,6 @@ function unavailableLifecycle(): LifecycleReader {
       );
     },
     allowedActiveVersions: () => [],
-    allowedActiveVersionsByDocumentIds: () => [],
     allowedPreviewVersions: () => [],
   };
 }

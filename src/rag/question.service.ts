@@ -1,6 +1,7 @@
+import type { Clock } from "../shared/shared.types.js";
 import { answerDecisionSchema } from "./answer.schema.js";
 import { buildCitations, deduplicateHits } from "./citation.service.js";
-import { GROUNDING_SYSTEM_PROMPT } from "./prompt.js";
+import { buildGroundingPrompt } from "./prompt.js";
 import type {
   AnswerDecision,
   QuestionResponse,
@@ -46,9 +47,26 @@ function parseAndValidate(
         );
       }
     }
+    if (/https?:\/\//iu.test(decision.answer)) {
+      throw Object.assign(
+        new Error("La respuesta del modelo contiene una URL."),
+        {
+          code: "MODEL_OUTPUT_INVALID",
+        },
+      );
+    }
   }
 
   return decision;
+}
+
+function formatCanaryDate(clock: Clock): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Atlantic/Canary",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(clock.now());
 }
 
 function mapGateError(error: unknown): never {
@@ -81,6 +99,8 @@ export class QuestionService {
   private readonly gate: QuestionServiceDependencies["gate"];
   private readonly topK: number;
   private readonly scoreThreshold: number;
+  private readonly sources: QuestionServiceDependencies["sources"];
+  private readonly clock: QuestionServiceDependencies["clock"];
   private readonly diagnostics: QuestionServiceDependencies["diagnostics"];
 
   constructor(deps: QuestionServiceDependencies) {
@@ -89,6 +109,8 @@ export class QuestionService {
     this.gate = deps.gate;
     this.topK = deps.topK;
     this.scoreThreshold = deps.scoreThreshold;
+    this.sources = deps.sources;
+    this.clock = deps.clock;
     this.diagnostics = deps.diagnostics;
   }
 
@@ -122,11 +144,12 @@ export class QuestionService {
         section: hit.payload.section,
       }));
 
+      const system = buildGroundingPrompt(formatCanaryDate(this.clock));
       let rawDecision: unknown;
       try {
         rawDecision = await this.gate.run(async () => {
           return this.model.decide({
-            system: GROUNDING_SYSTEM_PROMPT,
+            system,
             question: validatedQuestion,
             context,
           });
@@ -151,7 +174,7 @@ export class QuestionService {
           try {
             retryDecision = await this.gate.run(async () => {
               return this.model.decide({
-                system: GROUNDING_SYSTEM_PROMPT,
+                system,
                 question: validatedQuestion,
                 context,
               });
@@ -166,10 +189,17 @@ export class QuestionService {
       }
 
       if (decision.status === "found") {
+        const citationContext = this.sources.citationContext([
+          ...new Set(uniqueHits.map((hit) => hit.payload.versionId)),
+        ]);
         result = {
           status: "found",
           answer: decision.answer,
-          citations: buildCitations(decision.citedChunkIds, uniqueHits),
+          citations: buildCitations(
+            decision.citedChunkIds,
+            uniqueHits,
+            citationContext,
+          ),
         };
       } else {
         result = {

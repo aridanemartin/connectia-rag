@@ -7,6 +7,7 @@ import {
   ActivityNotAcceptedError,
   type ActivityTracker,
 } from "../../shared/activity-tracker.js";
+import { audiences } from "../../sources/sources.types.js";
 import type { QuestionRouteDependencies } from "../api.types.js";
 import { AppError } from "../errors.js";
 
@@ -24,6 +25,7 @@ const questionBodySchema = z
           .max(1000)
           .refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value)),
       ),
+    audience: z.enum(audiences).default("externo"),
   })
   .strict();
 
@@ -87,7 +89,9 @@ function canonicalHandler(deps: QuestionRouteDependencies): RequestHandler {
             "La pregunta debe tener entre 1 y 1000 caracteres.",
           );
         }
-        const allowedVersionIds = deps.lifecycle.allowedActiveVersions();
+        const allowedVersionIds = deps.lifecycle.allowedActiveVersions(
+          parsed.data.audience,
+        );
         const result = await deps.questionService.ask(
           parsed.data.question,
           allowedVersionIds,

@@ -242,7 +242,9 @@ describe("Evaluaciones RAG (Español)", () => {
       migrate(database);
       const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
       const documents = new DocumentRepository(database, clock);
-      const lifecycle = new LifecycleService(documents);
+      const lifecycle = new LifecycleService(documents, {
+        activeVersionIdsForAudiences: () => [],
+      });
 
       // Seed fixture documents and activate them
       const versionIds: string[] = [];
@@ -340,6 +342,19 @@ describe("Evaluaciones RAG (Español)", () => {
         gate,
         topK: 10,
         scoreThreshold: 0.0,
+        sources: {
+          citationContext: (versionIds: readonly string[]) =>
+            new Map(
+              versionIds.map((versionId) => [
+                versionId,
+                {
+                  sourceUrl: `https://sources.example/${versionId}`,
+                  checkedAt: "2026-08-16T09:00:00.000Z",
+                },
+              ]),
+            ),
+        },
+        clock,
       });
 
       const result = await questionService.ask(
