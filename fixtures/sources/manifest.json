@@ -1,0 +1,66 @@
+[
+  {
+    "key": "matricula-ciclos",
+    "url": "https://sites.google.com/ieselrincon.es/matrculaciclosformativos/inicio",
+    "kind": "google_sites",
+    "title": "Matrícula Ciclos Formativos",
+    "academicYear": "2026-2027",
+    "audience": "externo"
+  },
+  {
+    "key": "matricula-eso-bachillerato",
+    "url": "https://sites.google.com/ieselrincon.es/matrcula-ciclos-formativos/inicio",
+    "kind": "google_sites",
+    "title": "Matrícula ESO y Bachillerato",
+    "academicYear": "2026-2027",
+    "audience": "externo"
+  },
+  {
+    "key": "matricula-ib",
+    "url": "https://sites.google.com/ieselrincon.es/matrcula-ib/inicio",
+    "kind": "google_sites",
+    "title": "Matrícula IB",
+    "academicYear": "2026-2027",
+    "audience": "externo"
+  },
+  {
+    "key": "curso-videojuegos",
+    "url": "https://sites.google.com/ieselrincon.es/desarrollodevideojuegosyrealid/inicio",
+    "kind": "google_sites",
+    "title": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
+    "academicYear": "2026-2027",
+    "audience": "externo"
+  },
+  {
+    "key": "curso-python",
+    "url": "https://sites.google.com/ieselrincon.es/desarrollodeaplicacionespython",
+    "kind": "google_sites",
+    "title": "Curso de Especialización en Desarrollo de Aplicaciones en Lenguaje Python",
+    "academicYear": "2026-2027",
+    "audience": "externo"
+  },
+  {
+    "key": "curso-ciberseguridad",
+    "url": "https://sites.google.com/ieselrincon.es/ciberseguridad/inicio",
+    "kind": "google_sites",
+    "title": "Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información",
+    "academicYear": "2026-2027",
+    "audience": "externo"
+  },
+  {
+    "key": "curso-ia-big-data",
+    "url": "https://sites.google.com/ieselrincon.es/inteligenciaartificialybigdata/inicio",
+    "kind": "google_sites",
+    "title": "Curso de Especialización en Inteligencia Artificial y Big Data",
+    "academicYear": "2026-2027",
+    "audience": "externo"
+  },
+  {
+    "key": "convalidaciones",
+    "url": "https://docs.google.com/document/d/1525uY-ETdxrCrMxt_5yAB0y8CtMTaX-38VJpI6SY7Hs/edit?tab=t.0#heading=h.fu0zfusa5sr9",
+    "kind": "google_doc",
+    "title": "Convalidaciones",
+    "academicYear": "2026-2027",
+    "audience": "alumno"
+  }
+]
