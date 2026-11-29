@@ -43,7 +43,6 @@ describe("server direct entrypoint", () => {
         AUTH_TOKEN,
         DATABASE_PATH: join(root, "connectia.sqlite"),
         PORT: String(port),
-        TEMP_DIR: join(root, "uploads"),
       },
       stdio: ["ignore", "pipe", "pipe"],
     });

@@ -104,7 +104,6 @@ function testConfig() {
     AUTH_TOKEN,
     ADMIN_AUTH_TOKEN,
     DATABASE_PATH: ":memory:",
-    TEMP_DIR: "/tmp/test",
   });
 }
 

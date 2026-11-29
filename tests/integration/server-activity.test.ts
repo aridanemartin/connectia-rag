@@ -46,6 +46,7 @@ async function startActivityServer(
   options: {
     shutdownTimeoutMs: number;
     shutdownAbortGraceMs: number;
+    customize?: (composition: IndexingComposition) => void;
   },
 ) {
   const root = await mkdtemp(join(tmpdir(), "connectia-server-activity-"));
@@ -73,6 +74,7 @@ async function startActivityServer(
     },
   };
   vi.spyOn(console, "log").mockImplementation(() => undefined);
+  options.customize?.(composition);
   const runtime = await startServer({
     config,
     createComposition: () => composition,
@@ -191,6 +193,9 @@ describe("production route activity shutdown", () => {
   it("rejects bounded shutdown without closing active non-cooperative work, then closes on idle", async () => {
     const entered = deferred<void>();
     const release = deferred<void>();
+    const schedulerRelease = deferred<void>();
+    let schedulerSettled = false;
+    let closedBeforeSchedulerSettled = false;
     const context = await startActivityServer(
       async () => {
         entered.resolve();
@@ -201,7 +206,35 @@ describe("production route activity shutdown", () => {
           "La pregunta se ha cancelado.",
         );
       },
-      { shutdownTimeoutMs: 10, shutdownAbortGraceMs: 10 },
+      {
+        shutdownTimeoutMs: 10,
+        shutdownAbortGraceMs: 10,
+        customize: (composition) => {
+          composition.scheduler = {
+            start: (signal: AbortSignal) =>
+              new Promise<void>((resolveStart) => {
+                signal.addEventListener(
+                  "abort",
+                  () => {
+                    void schedulerRelease.promise.then(() => {
+                      schedulerSettled = true;
+                      resolveStart();
+                    });
+                  },
+                  { once: true },
+                );
+              }),
+            trigger: vi.fn(),
+          } as unknown as IndexingComposition["scheduler"];
+          const previousClose = composition.close;
+          composition.close = () => {
+            if (!schedulerSettled) {
+              closedBeforeSchedulerSettled = true;
+            }
+            previousClose();
+          };
+        },
+      },
     );
     const responseOutcome = context.send().then(
       (value) => value,
@@ -214,6 +247,7 @@ describe("production route activity shutdown", () => {
       (error: unknown) => ({ resolved: false as const, error }),
     );
     const closeCallsAtRejection = context.closeCalls();
+    schedulerRelease.resolve();
     release.resolve();
     await context.closed;
     await responseOutcome;
@@ -223,10 +257,11 @@ describe("production route activity shutdown", () => {
       name: "ShutdownActivityTimeoutError",
     });
     expect(closeCallsAtRejection).toBe(0);
+    expect(closedBeforeSchedulerSettled).toBe(false);
     expect(context.closeCalls()).toBe(1);
   });
 
-  it("waits for the worker loop to exit before closing the database", async () => {
+  it("waits for worker and scheduler loops to exit before closing the database", async () => {
     const root = await mkdtemp(join(tmpdir(), "connectia-server-worker-"));
     roots.push(root);
     const config = {
@@ -238,8 +273,11 @@ describe("production route activity shutdown", () => {
     };
     const owned = createIndexingComposition(config);
     const workerRelease = deferred<void>();
+    const schedulerRelease = deferred<void>();
     let workerSettled = false;
+    let schedulerSettled = false;
     let closedBeforeWorkerSettled = false;
+    let closedBeforeSchedulerSettled = false;
     let closeCalls = 0;
     const composition: IndexingComposition = {
       ...owned,
@@ -258,7 +296,26 @@ describe("production route activity shutdown", () => {
             );
           }),
       } as IndexingComposition["worker"],
+      scheduler: {
+        start: (signal: AbortSignal) =>
+          new Promise<void>((resolveStart) => {
+            signal.addEventListener(
+              "abort",
+              () => {
+                void schedulerRelease.promise.then(() => {
+                  schedulerSettled = true;
+                  resolveStart();
+                });
+              },
+              { once: true },
+            );
+          }),
+        trigger: vi.fn(),
+      } as unknown as IndexingComposition["scheduler"],
       close: () => {
+        if (!schedulerSettled) {
+          closedBeforeSchedulerSettled = true;
+        }
         closeCalls += 1;
         if (!workerSettled) {
           closedBeforeWorkerSettled = true;
@@ -287,9 +344,11 @@ describe("production route activity shutdown", () => {
     await new Promise((resolveTick) => setImmediate(resolveTick));
     expect(closeCalls).toBe(0);
     workerRelease.resolve();
+    schedulerRelease.resolve();
     await shutdownPromise;
 
     expect(closeCalls).toBe(1);
     expect(closedBeforeWorkerSettled).toBe(false);
+    expect(closedBeforeSchedulerSettled).toBe(false);
   });
 });

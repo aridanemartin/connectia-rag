@@ -14,7 +14,6 @@ export const envSchema = z
     ADMIN_AUTH_TOKEN: z.string().min(32).optional(),
     AUTH_DISABLED: booleanFromEnvironment,
     DATABASE_PATH: z.string().min(1).default("data/connectia.sqlite"),
-    TEMP_DIR: z.string().min(1).default("tmp"),
     OLLAMA_BASE_URL: z.url().default("http://ollama:11434"),
     OLLAMA_CHAT_MODEL: z.string().min(1).default("gemma3:12b"),
     OLLAMA_EMBEDDING_MODEL: z.string().min(1).default("qwen3-embedding:0.6b"),
@@ -22,11 +21,6 @@ export const envSchema = z
     QDRANT_COLLECTION: z.string().min(1).default("connectia_documents"),
     EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1024),
     DEPENDENCY_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
-    MAX_PDF_BYTES: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(25 * 1024 * 1024),
     MAX_ACTIVE_GENERATIONS: z.coerce.number().int().positive().default(2),
     MAX_QUEUED_GENERATIONS: z.coerce.number().int().positive().default(20),
     QUESTION_QUEUE_TIMEOUT_MS: z.coerce
@@ -62,6 +56,11 @@ export const envSchema = z
       .positive()
       .default(5 * 1024 * 1024),
     SOURCE_ALLOW_LOCAL_HTTP: booleanFromEnvironment,
+    SOURCE_CHECK_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(3_600_000),
     SOURCE_FAILURE_ARCHIVE_THRESHOLD: z.coerce
       .number()
       .int()

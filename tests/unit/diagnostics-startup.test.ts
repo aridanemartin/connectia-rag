@@ -12,6 +12,7 @@ const compositionInstance = {
   questionService: {},
   worker: { start: vi.fn(async () => {}) },
   cleanupWorker: { start: vi.fn(async () => {}) },
+  scheduler: { start: vi.fn(async () => {}), trigger: vi.fn() },
   database: {},
   diagnostics,
   recoverExpiredJobs: vi.fn(() => 0),

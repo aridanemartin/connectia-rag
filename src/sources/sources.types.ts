@@ -4,6 +4,7 @@ import type { IndexingJobRepository } from "../persistence/repositories/indexing
 import type { SourceRepository } from "../persistence/repositories/source.repository.js";
 import type { Clock } from "../shared/shared.types.js";
 import type { SafeFetcher } from "./safe-fetcher.js";
+import type { SourceCheckService } from "./source-check.service.js";
 
 export const sourceKinds = ["google_sites", "google_doc"] as const;
 export type SourceKind = (typeof sourceKinds)[number];
@@ -208,4 +209,11 @@ export interface SourceCheckDependencies {
   clock: Clock;
   /** Consecutive persistent failures that archive the Source's versions. */
   failureArchiveThreshold: number;
+}
+
+/** Collaborators of the hourly and on-demand Source scheduler. */
+export interface SourceSchedulerDependencies {
+  checks: Pick<SourceCheckService, "check" | "checkAll">;
+  intervalMs: number;
+  clock: Clock;
 }

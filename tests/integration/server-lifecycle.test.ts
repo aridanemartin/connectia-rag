@@ -4,6 +4,7 @@ import { type AddressInfo, createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pino from "pino";
+import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AppDependencies, createApp } from "../../src/api/app.js";
 import { loadConfig } from "../../src/config/env.js";
@@ -14,6 +15,7 @@ import {
 import { startServer } from "../../src/server.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
+const ADMIN_AUTH_TOKEN = "test-admin-token-with-at-least-32-characters";
 const roots: string[] = [];
 
 describe("production server lifecycle", () => {
@@ -92,9 +94,12 @@ describe("production server lifecycle", () => {
       expect(() =>
         adminDependencies.onSourceChanged("source-id"),
       ).not.toThrow();
-      await vi.waitFor(() =>
-        expect(changedCheck).toHaveBeenCalledWith("source-id"),
-      );
+      await vi.waitFor(() => {
+        expect(changedCheck).toHaveBeenCalledWith(
+          "source-id",
+          expect.any(AbortSignal),
+        );
+      });
       expect(runtime.composition).toBe(composition);
       expect(runtime.activity).toBeDefined();
       expect(appDependencies?.activity).toBe(runtime.activity);
@@ -122,6 +127,85 @@ describe("production server lifecycle", () => {
       expect(process.listeners("SIGTERM")).not.toContain(signalHandler);
       expect(() => composition?.database.prepare("SELECT 1").get()).toThrow();
       activeSocket.destroy();
+    } finally {
+      await runtime.shutdown();
+    }
+  });
+
+  it("checks zero sources at startup and triggers exactly the created Source IDs", async () => {
+    const root = await mkdtemp(join(tmpdir(), "connectia-server-lifecycle-"));
+    roots.push(root);
+    const config = {
+      ...loadConfig({
+        AUTH_TOKEN,
+        ADMIN_AUTH_TOKEN,
+        DATABASE_PATH: join(root, "connectia.sqlite"),
+      }),
+      PORT: 0,
+    };
+    const owned = createIndexingComposition(config);
+    const checkAll = vi
+      .spyOn(owned.sourceChecks, "checkAll")
+      .mockResolvedValue([]);
+    const check = vi
+      .spyOn(owned.sourceChecks, "check")
+      .mockImplementationOnce(async (sourceId) => ({
+        sourceId,
+        outcome: "unchanged",
+        versionId: null,
+        reason: null,
+      }))
+      .mockRejectedValueOnce(new Error("contained check failure"));
+    const createApplication = (dependencies: Partial<AppDependencies>) =>
+      createApp({ ...dependencies, logger: pino({ level: "silent" }) });
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const runtime = await startServer({
+      config,
+      createComposition: () => owned,
+      createApplication,
+      registerSignalHandlers: false,
+      shutdownTimeoutMs: 250,
+    });
+
+    try {
+      expect(check).not.toHaveBeenCalled();
+      const first = await request(runtime.server)
+        .post("/api/v1/admin/sources")
+        .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
+        .send({
+          url: "https://sites.google.com/ieselrincon.es/first/inicio",
+          title: "First",
+          academicYear: "2026-2027",
+          audience: "externo",
+        });
+      expect(first.status).toBe(201);
+      await vi.waitFor(() =>
+        expect(check).toHaveBeenCalledWith(
+          first.body.id,
+          expect.any(AbortSignal),
+        ),
+      );
+
+      const second = await request(runtime.server)
+        .post("/api/v1/admin/sources")
+        .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
+        .send({
+          url: "https://sites.google.com/ieselrincon.es/second/inicio",
+          title: "Second",
+          academicYear: "2026-2027",
+          audience: "externo",
+        });
+      expect(second.status).toBe(201);
+      await vi.waitFor(() =>
+        expect(check).toHaveBeenCalledWith(
+          second.body.id,
+          expect.any(AbortSignal),
+        ),
+      );
+      await runtime.shutdown();
+
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(checkAll).toHaveBeenCalledOnce();
     } finally {
       await runtime.shutdown();
     }

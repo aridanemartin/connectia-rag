@@ -17,6 +17,7 @@ import { QuestionService } from "../rag/question.service.js";
 import { type Clock, systemClock } from "../shared/clock.js";
 import { SafeFetcher } from "../sources/safe-fetcher.js";
 import { SourceCheckService } from "../sources/source-check.service.js";
+import { SourceScheduler } from "../sources/source-scheduler.js";
 import { CleanupWorker } from "../workers/cleanup.worker.js";
 import { IndexingWorker } from "../workers/indexing.worker.js";
 import type { IndexingComposition } from "./document.types.js";
@@ -104,6 +105,11 @@ export function createIndexingComposition(
       clock,
       failureArchiveThreshold: config.SOURCE_FAILURE_ARCHIVE_THRESHOLD,
     });
+    const scheduler = new SourceScheduler({
+      checks: sourceChecks,
+      intervalMs: config.SOURCE_CHECK_INTERVAL_MS,
+      clock,
+    });
     return {
       jobs,
       worker,
@@ -113,6 +119,7 @@ export function createIndexingComposition(
       sources,
       documents,
       sourceChecks,
+      scheduler,
       vectorStore,
       diagnostics,
       database,

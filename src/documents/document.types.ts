@@ -6,6 +6,7 @@ import type { SourceRepository } from "../persistence/repositories/source.reposi
 import type { QuestionService } from "../rag/question.service.js";
 import type { ChunkPayload, VectorStore } from "../rag/rag.types.js";
 import type { SourceCheckService } from "../sources/source-check.service.js";
+import type { SourceScheduler } from "../sources/source-scheduler.js";
 import type {
   Audience,
   ExtractedBlock,
@@ -66,6 +67,7 @@ export interface IndexingComposition {
   sources: SourceRepository;
   documents: DocumentRepository;
   sourceChecks: SourceCheckService;
+  scheduler: SourceScheduler;
   vectorStore: VectorStore;
   diagnostics: DiagnosticsService;
   database: DatabaseConnection;

@@ -128,7 +128,7 @@ export async function startServer(
         database: composition.database,
         allowedHosts: config.SOURCE_ALLOWED_HOSTS,
         onSourceChanged: (sourceId) => {
-          void composition.sourceChecks.check(sourceId).catch(() => undefined);
+          composition.scheduler.trigger(sourceId);
         },
       },
     };
@@ -160,6 +160,8 @@ export async function startServer(
   let workerLoop: Promise<void> | undefined;
   let cleanupTeardown: AbortController | undefined;
   let cleanupLoop: Promise<void> | undefined;
+  let schedulerTeardown: AbortController | undefined;
+  let schedulerLoop: Promise<void> | undefined;
   let purgeInterval: ReturnType<typeof setInterval> | undefined;
 
   let shutdownPromise: Promise<void> | undefined;
@@ -189,11 +191,13 @@ export async function startServer(
         if (!abortedActivitySettled) {
           workerTeardown?.abort();
           cleanupTeardown?.abort();
+          schedulerTeardown?.abort();
           void Promise.all([
             serverClosed,
             activity.waitForIdle(),
             workerLoop ? settlesWithin(workerLoop, abortGraceMs) : true,
             cleanupLoop ? settlesWithin(cleanupLoop, abortGraceMs) : true,
+            schedulerLoop ? settlesWithin(schedulerLoop, abortGraceMs) : true,
           ]).then(() => {
             try {
               closeComposition();
@@ -214,11 +218,15 @@ export async function startServer(
       // — nothing to tear down or wait for in that case.)
       workerTeardown?.abort();
       cleanupTeardown?.abort();
+      schedulerTeardown?.abort();
       if (workerLoop) {
         await settlesWithin(workerLoop, abortGraceMs);
       }
       if (cleanupLoop) {
         await settlesWithin(cleanupLoop, abortGraceMs);
+      }
+      if (schedulerLoop) {
+        await settlesWithin(schedulerLoop, abortGraceMs);
       }
       closeComposition();
     })();
@@ -269,6 +277,17 @@ export async function startServer(
   cleanupLoop = composition.cleanupWorker.start(cleanupSignal).catch(() => {
     console.error(
       "El trabajador de limpieza se ha detenido de forma inesperada.",
+    );
+  });
+
+  schedulerTeardown = new AbortController();
+  const schedulerSignal = AbortSignal.any([
+    activity.signal,
+    schedulerTeardown.signal,
+  ]);
+  schedulerLoop = composition.scheduler.start(schedulerSignal).catch(() => {
+    console.error(
+      "El planificador de Comprobaciones se ha detenido de forma inesperada.",
     );
   });
 
