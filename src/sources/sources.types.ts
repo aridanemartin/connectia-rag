@@ -13,3 +13,38 @@ export interface FixtureSource {
   academicYear: string;
   audience: Audience;
 }
+
+/** Hyperlink found inside an extracted block, with an absolute URL. */
+export interface ExtractedLink {
+  text: string;
+  url: string;
+}
+
+/** One ordered unit of page content (heading, paragraph, list item or image). */
+export interface ExtractedBlock {
+  kind: "heading" | "paragraph" | "list_item" | "image";
+  /** 1-6 for headings, null otherwise. */
+  level: number | null;
+  /** Visible text; for images, the alt text or "". */
+  text: string;
+  /** Absolute URLs of the links contained in the block. */
+  links: ExtractedLink[];
+}
+
+/** Main content of a Source page as an ordered list of blocks. */
+export interface ExtractedDocument {
+  title: string;
+  blocks: ExtractedBlock[];
+}
+
+/** Turns the raw HTML of one kind of Source into an ExtractedDocument. */
+export interface SourceExtractor {
+  readonly kind: SourceKind;
+  extract(html: string, pageUrl: URL): ExtractedDocument;
+}
+
+/** Run of inline text (with its links) read from one HTML element. */
+export interface Segment {
+  text: string;
+  links: ExtractedLink[];
+}
