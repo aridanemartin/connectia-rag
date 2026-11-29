@@ -48,3 +48,15 @@ export interface Segment {
   text: string;
   links: ExtractedLink[];
 }
+
+/** Non-fatal finding about a Source version that a reviewer should see. */
+export interface VersionWarning {
+  code:
+    | "IMAGE_ONLY_SECTION"
+    | "NO_SECTIONS"
+    | "TEXT_SHRANK"
+    | "ACADEMIC_YEAR_MISMATCH"
+    | "REVIEW_REQUIRED";
+  message: string;
+  section: string | null;
+}

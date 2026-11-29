@@ -7,6 +7,12 @@ import type { DocumentRepository } from "../persistence/repositories/document.re
 import type { IndexingJobRepository } from "../persistence/repositories/indexing-job.repository.js";
 import type { QuestionService } from "../rag/question.service.js";
 import type { ChunkPayload } from "../rag/rag.types.js";
+import type {
+  ExtractedBlock,
+  ExtractedDocument,
+  ExtractedLink,
+  VersionWarning,
+} from "../sources/sources.types.js";
 import type { CleanupWorker } from "../workers/cleanup.worker.js";
 import type { IndexingWorker } from "../workers/indexing.worker.js";
 import type { IndexingService } from "./indexing.service.js";
@@ -141,6 +147,61 @@ export interface ChunkInput {
 
 export interface Chunk extends ChunkPayload {
   pointId: string;
+}
+
+// ── section-chunker.ts ──────────────────────────────────────────────
+
+export interface SectionChunkPayload {
+  documentId: string;
+  versionId: string;
+  documentTitle: string;
+  academicYear: string;
+  sectionPath: string[];
+  section: string;
+  chunkIndex: number;
+  contentHash: string;
+  text: string;
+  links: ExtractedLink[];
+}
+
+export interface SectionChunk extends SectionChunkPayload {
+  pointId: string;
+  embeddingText: string;
+}
+
+export interface SectionChunkInput {
+  documentId: string;
+  versionId: string;
+  documentTitle: string;
+  academicYear: string;
+  contentHash: string;
+  document: ExtractedDocument;
+}
+
+export interface SectionChunkResult {
+  chunks: SectionChunk[];
+  sectionCount: number;
+  /** Total normalized characters of the chunked sections (overlap excluded). */
+  textLength: number;
+  warnings: VersionWarning[];
+}
+
+/** Section of the heading tree while it is being merged and split. */
+export interface DraftSection {
+  name: string;
+  level: number;
+  /** Position in document order; identity of the section. */
+  id: number;
+  /** `id` of the enclosing section, -1 for top-level ones. */
+  parentId: number;
+  path: string[];
+  blocks: ExtractedBlock[];
+}
+
+/** One rendered block: normalized text plus the links it carries. */
+export interface RenderedBlock {
+  text: string;
+  links: ExtractedLink[];
 }
 
 export type TextChunkingErrorCode =
