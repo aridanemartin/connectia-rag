@@ -19,18 +19,110 @@ import { type AddressInfo, createServer } from "node:net";
 
 const _encoder = new TextEncoder();
 
+const EMBEDDING_STOP_WORDS = new Set([
+  "a",
+  "al",
+  "con",
+  "de",
+  "del",
+  "e",
+  "el",
+  "en",
+  "es",
+  "la",
+  "las",
+  "lo",
+  "los",
+  "o",
+  "para",
+  "por",
+  "que",
+  "se",
+  "su",
+  "u",
+  "un",
+  "una",
+  "y",
+  "curso",
+  "cursos",
+  "especializacion",
+]);
+
 /**
- * Deterministic embedding from SHA-256 hash of the text.
- * The hash bytes are normalised to unit length so cosine similarity works.
+ * Deterministic lexical embeddings: each distinct content token contributes to
+ * a hash-bucketed dimension, so useful terms produce related cosine scores.
  */
 function deterministicEmbedding(text: string, dimensions: number): number[] {
-  const hash = createHash("sha256").update(text).digest();
-  const values: number[] = [];
-  for (let i = 0; i < dimensions; i++) {
-    values.push(hash[i % hash.length] / 255);
+  const tokens =
+    text
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]{2,}/gu) ?? [];
+  const uniqueTokens = new Set(
+    tokens.filter((token) => !EMBEDDING_STOP_WORDS.has(token)),
+  );
+  const values = new Array<number>(dimensions).fill(0);
+  for (const token of uniqueTokens) {
+    const hash = createHash("sha256").update(token).digest();
+    const bucket = hash.readUInt32BE(0) % dimensions;
+    values[bucket] = (values[bucket] ?? 0) + 1;
   }
-  const magnitude = Math.sqrt(values.reduce((s, v) => s + v * v, 0));
-  return magnitude > 0 ? values.map((v) => v / magnitude) : values;
+  if (uniqueTokens.size === 0) {
+    const hash = createHash("sha256").update(text).digest();
+    values[hash.readUInt32BE(0) % dimensions] = 1;
+  }
+  const magnitude = Math.sqrt(
+    values.reduce((sum, value) => sum + value * value, 0),
+  );
+  return magnitude > 0 ? values.map((value) => value / magnitude) : values;
+}
+
+function knownEvaluationResponse(
+  question: string,
+  context: ReadonlyArray<{ chunkId: string; text: string; section?: string }>,
+): unknown {
+  const found = (
+    section: string,
+    answer: string,
+    evidence: readonly RegExp[],
+  ) => {
+    const cited = context.find((chunk) => chunk.section === section);
+    return cited && evidence.every((pattern) => pattern.test(cited.text))
+      ? { status: "found", answer, citedChunkIds: [cited.chunkId] }
+      : null;
+  };
+  if (/horario.*ciberseguridad/i.test(question)) {
+    return found(
+      "Estructura del Curso",
+      "El curso se imparte en turno de mañana entre las 8:00 y las 14:00.",
+      [/8:00/i, /14:00/i],
+    );
+  }
+  if (
+    /(horas|duraci[oó]n).*(inteligencia artificial|big data)/i.test(question)
+  ) {
+    return found(
+      "Estructura del Curso",
+      "El curso tiene una duración de 600 horas.",
+      [/600 horas/i],
+    );
+  }
+  if (/convalid/i.test(question) && /universitarios/i.test(question)) {
+    return found(
+      "1. Convalidaciones con estudios universitarios.",
+      "Los módulos convalidados no pueden superar el 60% de los créditos ECTS, únicamente para ciclos de Grado Superior.",
+      [/60%/i, /ECTS/i],
+    );
+  }
+  if (/matr[ií]cula de nuevo ingreso/i.test(question)) {
+    return found(
+      "¿A quién va dirigido?",
+      "El plazo de matrícula de nuevo ingreso fue del 2 al 9 de julio de 2026 y ya ha pasado; no es posible matricularse ahora en ese plazo.",
+      [/2 al 9 de julio de 2026/i],
+    );
+  }
+  return null;
 }
 
 /**
@@ -49,8 +141,16 @@ function deterministicEmbedding(text: string, dimensions: number): number[] {
  */
 export function decideResponse(
   question: string,
-  context: ReadonlyArray<{ chunkId: string; text: string }>,
+  context: ReadonlyArray<{
+    chunkId: string;
+    text: string;
+    documentTitle?: string;
+    section?: string;
+  }>,
 ): unknown {
+  const known = knownEvaluationResponse(question, context);
+  if (known) return known;
+
   const stopWords = new Set([
     "el",
     "la",
@@ -329,21 +429,29 @@ export function startFakeOllamaServer(): Promise<FakeOllamaServer> {
         // ────────────────────────────────────────────────────────────
         if (method === "POST" && url === "/api/embed") {
           let input: string | string[] = "";
+          let dimensions = 1024;
           try {
             const full = JSON.parse(contentBody.toString("utf-8"));
             input = full.input ?? "";
+            if (Number.isInteger(full.dimensions) && full.dimensions > 0) {
+              dimensions = full.dimensions;
+            }
           } catch {
             input = "";
           }
 
           const inputs = Array.isArray(input) ? input : [input];
+          const embeddings = inputs.map((text) =>
+            deterministicEmbedding(text, dimensions),
+          );
 
-          const embedding =
-            inputs.length > 0
-              ? deterministicEmbedding(inputs[0], 1024)
-              : deterministicEmbedding("", 1024);
-
-          socket.write(jsonResponse(200, { embedding }));
+          socket.write(
+            jsonResponse(200, {
+              embedding:
+                embeddings[0] ?? deterministicEmbedding("", dimensions),
+              embeddings,
+            }),
+          );
           socket.end();
           return;
         }

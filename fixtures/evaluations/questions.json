@@ -1,89 +1,62 @@
 {
-  "schema": "connectia-evaluation-questions/v1",
+  "schema": "connectia-evaluation-questions/v2",
   "academicYear": "2026-2027",
   "questions": [
     {
-      "id": "matricula-plazo-ordinario",
-      "question": "¿Cuál es el plazo de matrícula ordinaria?",
+      "id": "cfgs-nuevo-ingreso-plazo",
+      "question": "¿Cuál es el plazo de matrícula de nuevo ingreso en ciclos formativos?",
+      "audience": "externo",
       "expectedStatus": "found",
-      "expectedDocumentIds": ["00000000-0000-4000-8000-000000000001"],
-      "expectedPages": [1]
+      "expectedSourceKeys": ["matricula-ciclos"],
+      "expectedSections": ["¿A quién va dirigido?"]
     },
     {
-      "id": "becas-plazo-solicitud",
-      "question": "¿Cuál es el plazo para solicitar las becas?",
+      "id": "cfgs-nuevo-ingreso-ya-paso",
+      "question": "¿Sigue abierto el plazo de matrícula de nuevo ingreso en ciclos formativos?",
+      "audience": "externo",
       "expectedStatus": "found",
-      "expectedDocumentIds": ["00000000-0000-4000-8000-000000000003"],
-      "expectedPages": [1]
+      "expectedSourceKeys": ["matricula-ciclos"],
+      "expectedSections": ["¿A quién va dirigido?"]
     },
     {
-      "id": "comedor-horario",
-      "question": "¿Cuál es el horario del comedor?",
+      "id": "ciberseguridad-horario",
+      "question": "¿Cuál es el horario del curso de especialización en Ciberseguridad?",
+      "audience": "externo",
       "expectedStatus": "found",
-      "expectedDocumentIds": ["00000000-0000-4000-8000-000000000005"],
-      "expectedPages": [1]
+      "expectedSourceKeys": ["curso-ciberseguridad"],
+      "expectedSections": ["Estructura del Curso"]
     },
     {
-      "id": "transporte-abono",
-      "question": "¿Cuál es el precio del abono mensual de transporte?",
+      "id": "ia-big-data-duracion",
+      "question": "¿Cuántas horas dura el curso de especialización en Inteligencia Artificial y Big Data?",
+      "audience": "externo",
       "expectedStatus": "found",
-      "expectedDocumentIds": ["00000000-0000-4000-8000-000000000006"],
-      "expectedPages": [2]
+      "expectedSourceKeys": ["curso-ia-big-data"],
+      "expectedSections": ["Estructura del Curso"]
     },
     {
-      "id": "actividades-ajedrez",
-      "question": "¿Qué días se imparte la actividad de ajedrez?",
+      "id": "convalidaciones-ects-alumno",
+      "question": "¿Cuál es el límite de módulos que puedo convalidar con estudios universitarios?",
+      "audience": "alumno",
       "expectedStatus": "found",
-      "expectedDocumentIds": ["00000000-0000-4000-8000-000000000007"],
-      "expectedPages": [1]
+      "expectedSourceKeys": ["convalidaciones"],
+      "expectedSections": ["1. Convalidaciones con estudios universitarios."]
     },
     {
-      "id": "contacto-correo",
-      "question": "¿Cuál es el correo electrónico de la secretaría?",
-      "expectedStatus": "found",
-      "expectedDocumentIds": ["00000000-0000-4000-8000-000000000009"],
-      "expectedPages": [1]
-    },
-    {
-      "id": "viaje-fin-curso",
-      "question": "¿Cuál es el precio del viaje de fin de curso?",
+      "id": "convalidaciones-ects-externo",
+      "question": "¿Cuál es el límite de módulos que puedo convalidar con estudios universitarios?",
+      "audience": "externo",
       "expectedStatus": "not_found",
-      "expectedDocumentIds": [],
-      "expectedPages": []
+      "expectedSourceKeys": [],
+      "expectedSections": []
     },
     {
-      "id": "homologacion-titulos",
-      "question": "¿Cómo se solicita la homologación de títulos extranjeros?",
+      "id": "tema-ajeno-corpus",
+      "question": "¿Cuál es la cuota del seguro de viaje intergaláctico?",
+      "audience": "externo",
       "expectedStatus": "not_found",
-      "expectedDocumentIds": [],
-      "expectedPages": []
-    },
-    {
-      "id": "seguro-medico",
-      "question": "¿Qué seguro médico privado recomienda el centro?",
-      "expectedStatus": "not_found",
-      "expectedDocumentIds": [],
-      "expectedPages": []
-    },
-    {
-      "id": "inicio-clases",
-      "question": "¿Cuándo empiezan las clases del curso 2026-2027?",
-      "expectedStatus": "ambiguous",
-      "expectedDocumentIds": [
-        "00000000-0000-4000-8000-000000000001",
-        "00000000-0000-4000-8000-000000000002"
-      ],
-      "expectedPages": [1, 1]
-    },
-    {
-      "id": "fecha-inicio-curso",
-      "question": "¿En qué fecha comienza el curso?",
-      "expectedStatus": "ambiguous",
-      "expectedDocumentIds": [
-        "00000000-0000-4000-8000-000000000001",
-        "00000000-0000-4000-8000-000000000002"
-      ],
-      "expectedPages": [1, 1]
+      "expectedSourceKeys": [],
+      "expectedSections": []
     }
   ]
 }

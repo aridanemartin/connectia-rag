@@ -1,387 +1,247 @@
 /**
- * Spanish RAG evaluation suite.
+ * Full RAG evaluation over recorded Sources.
  *
- * Runs the full list of evaluation questions from
- * fixtures/evaluations/questions.json against the complete system,
- * verifying expected status, document coverage, and page accuracy.
- *
- * These tests require Docker (for testcontainers Qdrant) and are
- * skipped by default. Run with: npm run test:evaluations
+ * One shared setup registers all eight manifest Sources, runs SourceCheckService
+ * and drains the real indexing worker over in-memory SQLite + disposable Qdrant.
+ * Recorded mode uses local HTML and deterministic Ollama fakes; EVAL_LIVE=true
+ * uses real manifest URLs and Ollama models instead. Both modes require Docker;
+ * live drift is intentionally reported instead of silently falling back to fixtures.
  *
  * @vitest-environment node
  */
 
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { v5 as uuidv5 } from "uuid";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { loadConfig } from "../../src/config/env.js";
-import { LifecycleService } from "../../src/documents/lifecycle.service.js";
-import { closeDatabase, openDatabase } from "../../src/persistence/database.js";
-import { migrate } from "../../src/persistence/migrate.js";
-import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
-import { GenerationGate } from "../../src/rag/generation-gate.js";
-import { QdrantVectorStore } from "../../src/rag/qdrant-vector-store.js";
-import { QuestionService } from "../../src/rag/question.service.js";
-import type { VectorPoint } from "../../src/rag/vector-store.js";
-import type { Clock } from "../../src/shared/clock.js";
+import {
+  createIndexingComposition,
+  type IndexingComposition,
+} from "../../src/documents/indexing.service.js";
+import type { Clock } from "../../src/shared/shared.types.js";
+import { toFetchUrl } from "../../src/sources/source-url.js";
+import type { FixtureSource } from "../../src/sources/sources.types.js";
 import {
   type FakeOllamaServer,
   startFakeOllamaServer,
 } from "../support/fake-ollama-server.js";
+import { startFixtureSourceServer } from "../support/fixture-source-server.js";
+import type { FixtureSourceServer } from "../support/fixture-source-server.types.js";
 import {
   type QdrantTestContext,
   startQdrantTestContext,
 } from "../support/qdrant-test-context.js";
+import type { EvaluationQuestionsFile } from "./evaluations.types.js";
 
-class MutableClock implements Clock {
-  constructor(private current: Date) {}
+const LIVE = process.env.EVAL_LIVE === "true";
+const SUITE_TIMEOUT = LIVE ? 300_000 : 180_000;
+const QUESTION_TIMEOUT = LIVE ? 180_000 : 60_000;
+const CHECKED_AT = "2026-11-29T10:00:00.000Z";
 
-  now(): Date {
-    return new Date(this.current);
+const manifest = JSON.parse(
+  readFileSync(
+    new URL("../../fixtures/sources/manifest.json", import.meta.url),
+    "utf8",
+  ),
+) as FixtureSource[];
+const questionFile = JSON.parse(
+  readFileSync(
+    new URL("../../fixtures/evaluations/questions.json", import.meta.url),
+    "utf8",
+  ),
+) as EvaluationQuestionsFile;
+const manifestByKey = new Map(manifest.map((source) => [source.key, source]));
+const sourceKeyByVersionId = new Map<string, string>();
+const fixedClock: Clock = { now: () => new Date(CHECKED_AT) };
+
+let composition: IndexingComposition | undefined;
+let fakeOllama: FakeOllamaServer | undefined;
+let fixtureServer: FixtureSourceServer | undefined;
+let qdrantCtx: QdrantTestContext | undefined;
+let cleaned = false;
+
+async function cleanup(): Promise<void> {
+  if (cleaned) return;
+  cleaned = true;
+  await fixtureServer?.close().catch(() => undefined);
+  await fakeOllama?.stop().catch(() => undefined);
+  try {
+    composition?.close();
+  } catch {
+    // Keep the original evaluation failure, if any.
   }
-
-  advance(milliseconds: number): void {
-    this.current = new Date(this.current.getTime() + milliseconds);
-  }
+  await qdrantCtx?.stop();
 }
 
-// ── Types ────────────────────────────────────────────────────────────────
-
-interface EvaluationQuestion {
-  id: string;
-  question: string;
-  expectedStatus: "found" | "not_found" | "ambiguous";
-  expectedDocumentIds: string[];
-  expectedPages: number[];
+function drift(message: string): Error {
+  return new Error(`[${LIVE ? "live" : "recorded"}] ${message}`);
 }
 
-interface EvaluationManifest {
-  schema: string;
-  academicYear: string;
-  questions: EvaluationQuestion[];
-}
-
-// ── Test configuration ───────────────────────────────────────────────────
-
-const DIMENSIONS = 128;
-
-// Fixed namespace for deriving deterministic UUID point IDs — mirrors
-// production (src/documents/section-chunker.ts) which uses uuidv5 with a fixed
-// namespace. Qdrant rejects non-UUID / non-unsigned-integer point IDs.
-const EVAL_CHUNK_NAMESPACE = "8f3b2c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b";
-
-function testConfig(ollamaUrl: string, qdrantUrl: string, collection: string) {
-  return loadConfig({
-    PORT: "3000",
-    LOG_LEVEL: "silent",
-    AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
-    AUTH_DISABLED: "true",
-    DATABASE_PATH: ":memory:",
-    OLLAMA_BASE_URL: ollamaUrl,
-    OLLAMA_CHAT_MODEL: "fake-chat-model",
-    OLLAMA_EMBEDDING_MODEL: "fake-embed-model",
-    QDRANT_URL: qdrantUrl,
-    QDRANT_COLLECTION: collection,
-    EMBEDDING_DIMENSIONS: DIMENSIONS.toString(),
-    DEPENDENCY_TIMEOUT_MS: "10000",
-    MAX_ACTIVE_GENERATIONS: "4",
-    MAX_QUEUED_GENERATIONS: "20",
-    QUESTION_QUEUE_TIMEOUT_MS: "10000",
-    RAG_TOP_K: "10",
-    RAG_SCORE_THRESHOLD: "0.0",
-    DIAGNOSTICS_ENABLED: "false",
-    DIAGNOSTICS_TTL_HOURS: "24",
-    ENABLE_INTERNAL_METRICS: "false",
-    INDEXING_EMBED_BATCH_SIZE: "16",
-    INDEXING_LEASE_MS: "60000",
-    INDEXING_POLL_INTERVAL_MS: "1000",
-  });
-}
-
-function deterministicEmbedding(text: string): number[] {
-  const hash = createHash("sha256").update(text).digest();
-  const values: number[] = [];
-  for (let i = 0; i < DIMENSIONS; i++) {
-    values.push(hash[i % hash.length] / 255);
-  }
-  const magnitude = Math.sqrt(values.reduce((s, v) => s + v * v, 0));
-  return magnitude > 0 ? values.map((v) => v / magnitude) : values;
-}
-
-// ── Fixture document content for deterministic vector matching ────────────
-
-const FIXTURE_DOCUMENTS: Record<
-  string,
-  {
-    title: string;
-    pages: {
-      page: number;
-      section: string | null;
-      text: string;
-    }[];
-  }
-> = {
-  "00000000-0000-4000-8000-000000000001": {
-    title: "Calendario académico 2026-2027",
-    pages: [
-      {
-        page: 1,
-        section: "Plazos de matrícula",
-        text: "El plazo de matrícula ordinaria para el curso 2026-2027 comienza el 1 de septiembre y finaliza el 15 de octubre de 2026. Las clases comienzan el 15 de septiembre de 2026.",
-      },
-    ],
-  },
-  "00000000-0000-4000-8000-000000000002": {
-    title: "Calendario escolar 2026-2027",
-    pages: [
-      {
-        page: 1,
-        section: "Inicio de curso",
-        text: "El curso escolar 2026-2027 comienza el 1 de septiembre de 2026 para el profesorado y el 15 de septiembre para el alumnado. Las actividades lectivas finalizan el 30 de junio de 2027.",
-      },
-    ],
-  },
-  "00000000-0000-4000-8000-000000000003": {
-    title: "Procedimiento de solicitud de becas",
-    pages: [
-      {
-        page: 1,
-        section: "Plazos de solicitud",
-        text: "El plazo para solicitar becas para el curso 2026-2027 está abierto desde el 1 de abril hasta el 30 de junio de 2026. No se admitirán solicitudes fuera de plazo.",
-      },
-    ],
-  },
-  "00000000-0000-4000-8000-000000000005": {
-    title: "Servicio de comedor",
-    pages: [
-      {
-        page: 1,
-        section: "Horario del comedor",
-        text: "El servicio de comedor escolar está disponible de lunes a viernes de 14:00 a 15:30 horas. El precio del menú diario es de 6,50 euros.",
-      },
-    ],
-  },
-  "00000000-0000-4000-8000-000000000006": {
-    title: "Servicio de transporte escolar",
-    pages: [
-      {
-        page: 1,
-        section: "Abonos de transporte",
-        text: "El abono mensual de transporte escolar tiene un precio de 45 euros.",
-      },
-      {
-        page: 2,
-        section: "Tarifas",
-        text: "El abono mensual de transporte tiene un coste de 45 euros.",
-      },
-    ],
-  },
-  "00000000-0000-4000-8000-000000000007": {
-    title: "Actividades extraescolares",
-    pages: [
-      {
-        page: 1,
-        section: "Actividades deportivas",
-        text: "La actividad de ajedrez se imparte los martes y jueves de 16:00 a 17:30 horas en el aula de usos múltiples.",
-      },
-    ],
-  },
-  "00000000-0000-4000-8000-000000000009": {
-    title: "Contacto y secretaría",
-    pages: [
-      {
-        page: 1,
-        section: "Correo electrónico",
-        text: "El correo electrónico de la secretaría del centro es secretaria@connectia.edu.",
-      },
-    ],
-  },
-};
-
-describe("Evaluaciones RAG (Español)", () => {
-  let fakeOllama: FakeOllamaServer;
-  let qdrantCtx: QdrantTestContext;
-
-  // Load questions synchronously at module load time
-  const questionsPath = join(
-    import.meta.dirname,
-    "..",
-    "..",
-    "fixtures",
-    "evaluations",
-    "questions.json",
-  );
-  const questions = (
-    JSON.parse(readFileSync(questionsPath, "utf-8")) as EvaluationManifest
-  ).questions;
-
-  beforeAll(async () => {
-    fakeOllama = await startFakeOllamaServer();
+beforeAll(async () => {
+  try {
+    if (!LIVE) {
+      fakeOllama = await startFakeOllamaServer();
+      fixtureServer = await startFixtureSourceServer();
+    }
     qdrantCtx = await startQdrantTestContext();
-  }, 120_000);
 
-  afterAll(async () => {
-    await fakeOllama.stop();
-    await qdrantCtx?.stop();
-  });
+    const ollamaBaseUrl = LIVE
+      ? (process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434")
+      : fakeOllama?.url;
+    if (!ollamaBaseUrl || (!fixtureServer && !LIVE)) {
+      throw drift("No se pudo iniciar la infraestructura local requerida.");
+    }
+    const fixtureUrlFor = (key: string): string => {
+      const server = fixtureServer;
+      if (!server)
+        throw drift("El servidor local de fixtures no está disponible.");
+      return server.urlFor(key);
+    };
 
-  for (const q of questions) {
-    it(`${q.id}: "${q.question}" → ${q.expectedStatus}`, async () => {
-      const config = testConfig(
-        fakeOllama.url,
-        qdrantCtx.clientUrl,
-        qdrantCtx.collection,
-      );
+    const config = loadConfig({
+      AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+      DATABASE_PATH: ":memory:",
+      OLLAMA_BASE_URL: ollamaBaseUrl,
+      OLLAMA_CHAT_MODEL:
+        process.env.OLLAMA_CHAT_MODEL ??
+        (LIVE ? "gemma3:12b" : "fake-chat-model"),
+      OLLAMA_EMBEDDING_MODEL:
+        process.env.OLLAMA_EMBEDDING_MODEL ??
+        (LIVE ? "qwen3-embedding:0.6b" : "fake-embed-model"),
+      EMBEDDING_DIMENSIONS: process.env.EMBEDDING_DIMENSIONS ?? "1024",
+      QDRANT_URL: qdrantCtx.clientUrl,
+      QDRANT_COLLECTION: qdrantCtx.collection,
+      DEPENDENCY_TIMEOUT_MS: LIVE ? "90000" : "30000",
+      QUESTION_QUEUE_TIMEOUT_MS: LIVE ? "120000" : "30000",
+      RAG_TOP_K: "8",
+      RAG_SCORE_THRESHOLD: "0.0",
+      SOURCE_ALLOWED_HOSTS: LIVE ? undefined : "127.0.0.1",
+      SOURCE_ALLOW_LOCAL_HTTP: LIVE ? undefined : "true",
+      SOURCE_FETCH_TIMEOUT_MS: LIVE ? "90000" : "15000",
+      INDEXING_EMBED_BATCH_SIZE: "16",
+      INDEXING_LEASE_MS: "60000",
+    });
+    composition = createIndexingComposition(config, fixedClock);
 
-      // Set up in-memory SQLite
-      const database = openDatabase(":memory:");
-      migrate(database);
-      const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
-      const documents = new DocumentRepository(database, clock);
-      const lifecycle = new LifecycleService(documents, {
-        activeVersionIdsForAudiences: () => [],
+    const keyBySourceId = new Map<string, string>();
+    for (const entry of manifest) {
+      const source = composition.sources.create({
+        url: entry.url,
+        fetchUrl: LIVE
+          ? toFetchUrl(new URL(entry.url)).href
+          : fixtureUrlFor(entry.key),
+        kind: entry.kind,
+        title: entry.title,
+        academicYear: entry.academicYear,
+        audience: entry.audience,
+        requiresReview: false,
       });
+      keyBySourceId.set(source.id, entry.key);
+    }
 
-      // Seed fixture documents and activate them
-      const versionIds: string[] = [];
-      for (const [docId, doc] of Object.entries(FIXTURE_DOCUMENTS)) {
-        const versionId = `eval-${docId}`;
-        versionIds.push(versionId);
-        documents.upsertIndexing({
-          documentId: docId,
-          versionId,
-          title: doc.title,
-          academicYear: "2026-2027",
-          description: `Documento de evaluación: ${doc.title}`,
-          contentHash: `hash-${docId}`,
-        });
-        documents.markReady(versionId);
-        lifecycle.activate(docId, versionId);
+    const checks = await composition.sourceChecks.checkAll();
+    expect(checks).toHaveLength(manifest.length);
+    for (const [index, check] of checks.entries()) {
+      const entry = manifest[index];
+      if (!entry) throw drift("Comprobación devolvió una Fuente inesperada.");
+      if (check.outcome !== "new_version" || !check.versionId) {
+        throw drift(
+          `${entry.key} (${entry.url}): expected new_version, got ${check.outcome} (${check.reason ?? "sin detalle"}).`,
+        );
       }
+      const key = keyBySourceId.get(check.sourceId);
+      if (!key)
+        throw drift(`Version con Fuente desconocida ${check.sourceId}.`);
+      sourceKeyByVersionId.set(check.versionId, key);
+    }
 
-      const gate = new GenerationGate({
-        concurrency: 4,
-        maxQueued: 20,
-        timeoutMs: 10000,
-      });
+    let completedJobs = 0;
+    while ((await composition.worker.runOnce()) === "processed") {
+      completedJobs += 1;
+    }
+    expect(completedJobs).toBe(manifest.length);
 
-      const model = {
-        embedQuery: async (text: string) => {
-          return deterministicEmbedding(text);
-        },
-        decide: async (input: {
-          system: string;
-          question: string;
-          context: ReadonlyArray<{ chunkId: string; text: string }>;
-        }) => {
-          const response = await fetch(`${fakeOllama.url}/api/chat`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: "fake-chat-model",
-              messages: [
-                { role: "system", content: input.system },
-                {
-                  role: "user",
-                  content: JSON.stringify({
-                    question: input.question,
-                    context: input.context,
-                  }),
-                },
-              ],
-            }),
-          });
-          const data = (await response.json()) as {
-            message?: { content?: string };
-          };
-          const content = data?.message?.content ?? "{}";
-          return JSON.parse(content);
-        },
-      };
-
-      const vectorStore = new QdrantVectorStore(config);
-      await vectorStore.ensureCollection(DIMENSIONS);
-
-      // Upsert fixture document chunks as vector points
-      const points: VectorPoint[] = [];
-      for (const [docId, doc] of Object.entries(FIXTURE_DOCUMENTS)) {
-        const versionId = `eval-${docId}`;
-        for (const page of doc.pages) {
-          const chunkId = uuidv5(
-            `${docId}-p${page.page}`,
-            EVAL_CHUNK_NAMESPACE,
-          );
-          const vector = deterministicEmbedding(page.text);
-          points.push({
-            id: chunkId,
-            vector,
-            payload: {
-              documentId: docId,
-              versionId,
-              documentTitle: doc.title,
-              academicYear: "2026-2027",
-              sectionPath: [page.section ?? "General"],
-              section: page.section ?? "General",
-              chunkIndex: page.page - 1,
-              contentHash: `hash-${chunkId}`,
-              text: page.text,
-              links: [],
-            },
-          });
-        }
+    for (const [versionId, key] of sourceKeyByVersionId) {
+      const version = composition.documents.findVersion(versionId);
+      if (version?.state !== "ACTIVE") {
+        throw drift(
+          `${key}: version ${versionId} is ${version?.state ?? "missing"}, not ACTIVE. warnings=${JSON.stringify(version?.warnings ?? [])}`,
+        );
       }
-      await vectorStore.upsert(points);
-
-      const questionService = new QuestionService({
-        model,
-        vectorStore,
-        gate,
-        topK: 10,
-        scoreThreshold: 0.0,
-        sources: {
-          citationContext: (versionIds: readonly string[]) =>
-            new Map(
-              versionIds.map((versionId) => [
-                versionId,
-                {
-                  sourceUrl: `https://sources.example/${versionId}`,
-                  checkedAt: "2026-08-16T09:00:00.000Z",
-                },
-              ]),
-            ),
-        },
-        clock,
-      });
-
-      const result = await questionService.ask(
-        q.question,
-        versionIds,
-        `eval-${q.id}`,
-      );
-
-      expect(result.status).toBe(q.expectedStatus);
-
-      if (result.status === "found" && q.expectedDocumentIds.length > 0) {
-        expect(result.answer).toBeTruthy();
-        expect(result.citations.length).toBeGreaterThanOrEqual(1);
-        const citedDocIds = result.citations.map((c) => c.documentId);
-        for (const expectedDocId of q.expectedDocumentIds) {
-          expect(citedDocIds).toContain(expectedDocId);
-        }
-      }
-
-      if (result.status === "not_found") {
-        expect(result.answer).toBeNull();
-        expect(result.citations).toEqual([]);
-      }
-
-      if (result.status === "ambiguous") {
-        expect(result.answer).toBeNull();
-      }
-
-      closeDatabase(database);
-    }, 60_000);
+    }
+  } catch (error) {
+    await cleanup();
+    throw error;
   }
-});
+}, SUITE_TIMEOUT);
+
+afterAll(cleanup, 60_000);
+
+const answerExpectations = new Map<string, RegExp[]>([
+  ["cfgs-nuevo-ingreso-plazo", [/2 al 9 de julio de 2026/i]],
+  [
+    "cfgs-nuevo-ingreso-ya-paso",
+    [/2 al 9 de julio de 2026/i, /ya ha pasado|había finalizado/i],
+  ],
+  ["ciberseguridad-horario", [/8:00/i, /14:00/i]],
+  ["ia-big-data-duracion", [/600 horas/i]],
+  ["convalidaciones-ects-alumno", [/60%/i, /ECTS/i]],
+]);
+
+for (const question of questionFile.questions) {
+  it(
+    `${LIVE ? "live" : "recorded"} · ${question.id}`,
+    async () => {
+      if (!composition) throw drift("El corpus compartido no se inicializó.");
+
+      const allowedVersionIds = composition.lifecycle.allowedActiveVersions(
+        question.audience,
+      );
+      const response = await composition.questionService.ask(
+        question.question,
+        allowedVersionIds,
+        `evaluation-${question.id}`,
+      );
+
+      if (question.expectedStatus === "not_found") {
+        expect(response).toEqual({
+          status: "not_found",
+          answer: null,
+          citations: [],
+        });
+        return;
+      }
+
+      expect(response.status).toBe("found");
+      expect(response.answer).not.toMatch(/https?:\/\//i);
+      expect(response.citations.length).toBeGreaterThan(0);
+
+      const citedKeys = new Set<string>();
+      const citedSections = new Set<string>();
+      for (const citation of response.citations) {
+        const key = sourceKeyByVersionId.get(citation.versionId);
+        if (!key)
+          throw drift(`Cita sin Fuente registrada: ${citation.versionId}`);
+        citedKeys.add(key);
+        citedSections.add(citation.section);
+
+        const source = manifestByKey.get(key);
+        expect(citation.sourceUrl).toBe(source?.url);
+        expect(citation.checkedAt).toBe(CHECKED_AT);
+        expect(citation.section.length).toBeGreaterThan(0);
+        expect(citation.sectionPath.length).toBeGreaterThan(0);
+        expect(Array.isArray(citation.links)).toBe(true);
+        expect(citation).not.toHaveProperty("page");
+      }
+      for (const key of question.expectedSourceKeys) {
+        expect(citedKeys).toContain(key);
+      }
+      for (const section of question.expectedSections) {
+        expect(citedSections).toContain(section);
+      }
+      for (const pattern of answerExpectations.get(question.id) ?? []) {
+        expect(response.answer).toMatch(pattern);
+      }
+    },
+    QUESTION_TIMEOUT,
+  );
+}
