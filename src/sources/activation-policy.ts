@@ -32,7 +32,7 @@ export function evaluateActivation(input: ActivationInput): ActivationDecision {
   ) {
     warnings.push({
       code: "TEXT_SHRANK",
-      message: `El texto se ha reducido de ${input.activeTextLength} a ${input.textLength} caracteres (más de un 50 %).`,
+      message: `El texto se ha reducido de ${input.activeTextLength} a ${input.textLength} caracteres (más de un ${Math.round((1 - SHRINK_RATIO) * 100)} %).`,
       section: null,
     });
   }

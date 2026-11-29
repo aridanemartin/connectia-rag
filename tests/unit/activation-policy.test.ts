@@ -37,8 +37,27 @@ describe("detectAcademicYear", () => {
   });
 
   it("does not match two-digit pairs inside longer numeric sequences", () => {
-    expect(detectAcademicYear("el 26/27/2026")).toBeNull();
+    expect(detectAcademicYear("curso el 26/27/2026")).toBeNull();
     expect(detectAcademicYear("a 126-27")).toBeNull();
+  });
+
+  it("requires a keyword anchor for the two-digit form", () => {
+    expect(detectAcademicYear("curso 26-27")).toBe("2026-2027");
+    expect(detectAcademicYear("Matrícula 26/27")).toBe("2026-2027");
+    expect(detectAcademicYear("MATRICULA 26/27")).toBe("2026-2027");
+    expect(detectAcademicYear("horario 13-14 h")).toBeNull();
+    expect(detectAcademicYear("alumnos de 12-13 años")).toBeNull();
+    expect(detectAcademicYear("del 29-30 de junio")).toBeNull();
+    expect(detectAcademicYear("el 11/12 a las 9")).toBeNull();
+    expect(detectAcademicYear("9:15-16:30")).toBeNull();
+    expect(detectAcademicYear("26-27")).toBeNull();
+  });
+
+  it("rejects anchored two-digit matches in disqualifying context", () => {
+    expect(detectAcademicYear("Matrícula del 29-30 de junio")).toBeNull();
+    expect(detectAcademicYear("curso horario 13-14 h")).toBeNull();
+    expect(detectAcademicYear("curso 9:15-16:30")).toBeNull();
+    expect(detectAcademicYear("curso de 12-13 años")).toBeNull();
   });
 
   it("returns null when nothing matches", () => {
