@@ -128,7 +128,7 @@ describe("E2E: Document question flow", () => {
       kind: "google_sites",
       title: "Normativa de matrícula",
       academicYear: "2026-2027",
-      audience: "externo",
+      audience: "guest",
       requiresReview: false,
     });
     const versionId = "v-e2e-1";

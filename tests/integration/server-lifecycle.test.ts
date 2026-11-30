@@ -176,7 +176,7 @@ describe("production server lifecycle", () => {
           url: "https://sites.google.com/ieselrincon.es/first/inicio",
           title: "First",
           academicYear: "2026-2027",
-          audience: "externo",
+          audience: "guest",
         });
       expect(first.status).toBe(201);
       await vi.waitFor(() =>
@@ -193,7 +193,7 @@ describe("production server lifecycle", () => {
           url: "https://sites.google.com/ieselrincon.es/second/inicio",
           title: "Second",
           academicYear: "2026-2027",
-          audience: "externo",
+          audience: "guest",
         });
       expect(second.status).toBe(201);
       await vi.waitFor(() =>

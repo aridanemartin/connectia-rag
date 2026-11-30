@@ -5,7 +5,7 @@
     {
       "id": "cfgs-nuevo-ingreso-plazo",
       "question": "¿Cuál es el plazo de matrícula de nuevo ingreso en ciclos formativos?",
-      "audience": "externo",
+      "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["matricula-ciclos"],
       "expectedSections": ["¿A quién va dirigido?"]
@@ -13,7 +13,7 @@
     {
       "id": "cfgs-nuevo-ingreso-ya-paso",
       "question": "¿Sigue abierto el plazo de matrícula de nuevo ingreso en ciclos formativos?",
-      "audience": "externo",
+      "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["matricula-ciclos"],
       "expectedSections": ["¿A quién va dirigido?"]
@@ -21,7 +21,7 @@
     {
       "id": "ciberseguridad-horario",
       "question": "¿Cuál es el horario del curso de especialización en Ciberseguridad?",
-      "audience": "externo",
+      "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["curso-ciberseguridad"],
       "expectedSections": ["Estructura del Curso"]
@@ -29,31 +29,23 @@
     {
       "id": "ia-big-data-duracion",
       "question": "¿Cuántas horas dura el curso de especialización en Inteligencia Artificial y Big Data?",
-      "audience": "externo",
+      "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["curso-ia-big-data"],
       "expectedSections": ["Estructura del Curso"]
     },
     {
-      "id": "convalidaciones-ects-alumno",
+      "id": "convalidaciones-ects",
       "question": "¿Cuál es el límite de módulos que puedo convalidar con estudios universitarios?",
-      "audience": "alumno",
+      "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["convalidaciones"],
       "expectedSections": ["1. Convalidaciones con estudios universitarios."]
     },
     {
-      "id": "convalidaciones-ects-externo",
-      "question": "¿Cuál es el límite de módulos que puedo convalidar con estudios universitarios?",
-      "audience": "externo",
-      "expectedStatus": "not_found",
-      "expectedSourceKeys": [],
-      "expectedSections": []
-    },
-    {
       "id": "tema-ajeno-corpus",
       "question": "¿Cuál es la cuota del seguro de viaje intergaláctico?",
-      "audience": "externo",
+      "audience": "guest",
       "expectedStatus": "not_found",
       "expectedSourceKeys": [],
       "expectedSections": []

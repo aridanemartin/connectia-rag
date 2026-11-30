@@ -88,7 +88,7 @@ function ensureSource(database: DatabaseConnection, documentId: string) {
         INSERT INTO sources (
           id, document_id, url, fetch_url, kind, academic_year, audience,
           requires_review, status, consecutive_failures, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, 'google_sites', '2026-2027', 'externo', 0, 'ok', 0, ?, ?)
+        ) VALUES (?, ?, ?, ?, 'google_sites', '2026-2027', 'guest', 0, 'ok', 0, ?, ?)
       `,
     )
     .run(
@@ -255,6 +255,85 @@ describe("SQLite migrations", () => {
   });
 });
 
+describe("003_guest_teacher_audiences migration", () => {
+  it("maps legacy audiences to guest/teacher and keeps indexing jobs", () => {
+    const database = openDatabase(":memory:");
+    const sql = (name: string) =>
+      readFileSync(
+        new URL(
+          `../../src/persistence/migrations/${name}.sql`,
+          import.meta.url,
+        ),
+        "utf8",
+      );
+    migrate(database, [
+      { id: "001_initial", sql: sql("001_initial") },
+      { id: "002_sources", sql: sql("002_sources") },
+    ]);
+    const now = "2026-11-29T10:00:00.000Z";
+    const insertDocument = database.prepare(
+      "INSERT INTO documents (id, title, created_at, updated_at) VALUES (?, 'Doc', ?, ?)",
+    );
+    const insertSource = database.prepare(
+      `
+        INSERT INTO sources (
+          id, document_id, url, fetch_url, kind, academic_year, audience,
+          requires_review, status, consecutive_failures, created_at, updated_at
+        ) VALUES (?, ?, 'https://a', ?, 'google_sites', '2026-2027', ?, 0, 'ok', 0, ?, ?)
+      `,
+    );
+    for (const audience of ["externo", "alumno", "profesor"]) {
+      insertDocument.run(`doc-${audience}`, now, now);
+      insertSource.run(
+        `src-${audience}`,
+        `doc-${audience}`,
+        `https://fetch/${audience}`,
+        audience,
+        now,
+        now,
+      );
+    }
+    database
+      .prepare(
+        `
+          INSERT INTO document_versions (
+            id, document_id, academic_year, content_hash, state, created_at, updated_at
+          ) VALUES ('v1', 'doc-alumno', '2026-2027', 'hash', 'INDEXING', ?, ?)
+        `,
+      )
+      .run(now, now);
+    database
+      .prepare(
+        `
+          INSERT INTO indexing_jobs (
+            id, document_id, version_id, source_id, extracted_json, status,
+            stage, progress, created_at, updated_at
+          ) VALUES ('job', 'doc-alumno', 'v1', 'src-alumno', '{}', 'queued',
+            'queued', 0, ?, ?)
+        `,
+      )
+      .run(now, now);
+
+    migrate(database);
+
+    expect(
+      database.prepare("SELECT id, audience FROM sources ORDER BY id").all(),
+    ).toEqual([
+      { id: "src-alumno", audience: "guest" },
+      { id: "src-externo", audience: "guest" },
+      { id: "src-profesor", audience: "teacher" },
+    ]);
+    expect(
+      database
+        .prepare("SELECT id, source_id AS sourceId FROM indexing_jobs")
+        .all(),
+    ).toEqual([{ id: "job", sourceId: "src-alumno" }]);
+    expect(database.pragma("foreign_key_check")).toEqual([]);
+
+    closeDatabase(database);
+  });
+});
+
 describe("002_sources migration", () => {
   it("migration archives legacy versions and schedules cleanup", () => {
     const database = openDatabase(":memory:");
@@ -380,9 +459,10 @@ describe("002_sources migration", () => {
         )
         .run(randomUUID(), randomUUID(), kind, audience, status, now, now);
 
-    expect(() => insert("pdf", "externo", "ok")).toThrow(/CHECK/);
+    expect(() => insert("pdf", "guest", "ok")).toThrow(/CHECK/);
     expect(() => insert("google_doc", "todos", "ok")).toThrow(/CHECK/);
-    expect(() => insert("google_doc", "externo", "broken")).toThrow(/CHECK/);
+    expect(() => insert("google_doc", "alumno", "ok")).toThrow(/CHECK/);
+    expect(() => insert("google_doc", "guest", "broken")).toThrow(/CHECK/);
 
     closeDatabase(database);
   });

@@ -183,7 +183,7 @@ function createSourceVersion(
     kind: "google_sites",
     title: "Horario escolar",
     academicYear: "2026-2027",
-    audience: "externo",
+    audience: "guest",
     requiresReview: false,
     ...options.source,
   });
@@ -283,12 +283,11 @@ describe("POST /api/v1/questions", () => {
     }
   });
 
-  it("uses externo as the default audience for the actual version filter", async () => {
+  it("uses guest as the default audience for the actual version filter", async () => {
     const context = createTestContext();
     try {
-      const external = createSourceVersion(context);
-      createSourceVersion(context, { source: { audience: "alumno" } });
-      createSourceVersion(context, { source: { audience: "profesor" } });
+      const guest = createSourceVersion(context);
+      createSourceVersion(context, { source: { audience: "teacher" } });
       context.vectorStore.search.mockResolvedValueOnce([]);
 
       const response = await request(context.app)
@@ -298,36 +297,31 @@ describe("POST /api/v1/questions", () => {
 
       expect(response.status).toBe(200);
       expect(context.vectorStore.search.mock.calls[0]?.[1]).toEqual([
-        external.versionId,
+        guest.versionId,
       ]);
     } finally {
       closeContext(context);
     }
   });
 
-  it("does not retrieve profesor sources for an alumno question", async () => {
+  it("does not retrieve teacher sources for a guest question", async () => {
     const context = createTestContext();
     try {
-      const external = createSourceVersion(context);
-      const student = createSourceVersion(context, {
-        source: { audience: "alumno" },
-      });
-      const professor = createSourceVersion(context, {
-        source: { audience: "profesor" },
+      const guest = createSourceVersion(context);
+      const teacher = createSourceVersion(context, {
+        source: { audience: "teacher" },
       });
       context.vectorStore.search.mockResolvedValueOnce([]);
 
       const response = await request(context.app)
         .post("/api/v1/questions")
         .set("Authorization", `Bearer ${AUTH_TOKEN}`)
-        .send({ question: "Pregunta", audience: "alumno" });
+        .send({ question: "Pregunta", audience: "guest" });
 
       expect(response.status).toBe(200);
       const allowedVersionIds = context.vectorStore.search.mock.calls[0]?.[1];
-      expect(allowedVersionIds?.sort()).toEqual(
-        [external.versionId, student.versionId].sort(),
-      );
-      expect(allowedVersionIds).not.toContain(professor.versionId);
+      expect(allowedVersionIds).toEqual([guest.versionId]);
+      expect(allowedVersionIds).not.toContain(teacher.versionId);
     } finally {
       closeContext(context);
     }
@@ -398,8 +392,8 @@ describe("POST /api/v1/questions", () => {
         properties: {
           question: { type: "string" },
           audience: {
-            enum: ["externo", "alumno", "profesor"],
-            default: "externo",
+            enum: ["guest", "teacher"],
+            default: "guest",
           },
         },
       });

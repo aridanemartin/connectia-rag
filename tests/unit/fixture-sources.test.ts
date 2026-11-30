@@ -37,14 +37,14 @@ describe("recorded fixture sources", () => {
     }
   });
 
-  it("convalidaciones is a google_doc for alumno", async () => {
+  it("convalidaciones is a google_doc and every source is for guest", async () => {
     const manifest = await readManifest();
     const source = manifest.find((s) => s.key === "convalidaciones");
     expect(source?.kind).toBe("google_doc");
-    expect(source?.audience).toBe("alumno");
+    expect(source?.audience).toBe("guest");
     for (const other of manifest.filter((s) => s.key !== "convalidaciones")) {
       expect(other.kind).toBe("google_sites");
-      expect(other.audience).toBe("externo");
+      expect(other.audience).toBe("guest");
     }
   });
 

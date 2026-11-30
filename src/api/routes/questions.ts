@@ -25,7 +25,7 @@ export const questionBodySchema = z
           .max(1000)
           .refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value)),
       ),
-    audience: z.enum(audiences).default("externo"),
+    audience: z.enum(audiences).default("guest"),
   })
   .strict();
 

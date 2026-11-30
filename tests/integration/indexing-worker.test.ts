@@ -173,7 +173,7 @@ function enqueueJob(
     kind: "google_sites",
     title: options.title ?? document.title,
     academicYear: options.academicYear ?? "2026-2027",
-    audience: "externo",
+    audience: "guest",
     requiresReview: options.requiresReview ?? false,
   });
   const versionId = randomUUID();

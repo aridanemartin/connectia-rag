@@ -148,7 +148,7 @@ function newSource(overrides: Partial<NewSource> = {}): NewSource {
     kind: "google_sites",
     title: "Curso de Python",
     academicYear: "2026-2027",
-    audience: "externo",
+    audience: "guest",
     requiresReview: false,
     ...overrides,
   };
@@ -183,7 +183,7 @@ function docsBody(url = DOC_EDIT_URL) {
     url,
     title: "Convalidaciones",
     academicYear: "2026-2027",
-    audience: "alumno",
+    audience: "guest",
   };
 }
 
@@ -244,7 +244,7 @@ describe("admin sources", () => {
       kind: "google_doc",
       title: "Convalidaciones",
       academicYear: "2026-2027",
-      audience: "alumno",
+      audience: "guest",
       requiresReview: false,
     });
     const source = ctx.sources.find(response.body.id);
@@ -308,7 +308,7 @@ describe("admin sources", () => {
     const ctx = setup({ adminToken: ADMIN_AUTH_TOKEN });
     const source = createSource(ctx, {
       title: "Internal only staff resources to read",
-      audience: "profesor",
+      audience: "teacher",
     });
     const versionId = activateVersion(ctx, source);
 
@@ -321,9 +321,9 @@ describe("admin sources", () => {
     const patched = await request(ctx.app)
       .patch(`/api/v1/admin/sources/${source.id}`)
       .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
-      .send({ audience: "externo" });
+      .send({ audience: "guest" });
     expect(patched.status).toBe(200);
-    expect(patched.body.audience).toBe("externo");
+    expect(patched.body.audience).toBe("guest");
     expect(ctx.onSourceChanged).not.toHaveBeenCalled();
 
     await request(ctx.app)
@@ -345,7 +345,7 @@ describe("admin sources", () => {
     const metadata = await request(ctx.app)
       .patch(`/api/v1/admin/sources/${created.body.id}`)
       .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
-      .send({ title: "Nuevo título", audience: "profesor" });
+      .send({ title: "Nuevo título", audience: "teacher" });
     expect(metadata.status).toBe(200);
     expect(metadata.body.requiresReview).toBe(true);
 

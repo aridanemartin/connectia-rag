@@ -118,7 +118,7 @@ function setup() {
 
 function createSource(
   ctx: ReturnType<typeof setup>,
-  audience: Audience = "externo",
+  audience: Audience = "guest",
 ): Source {
   const slug = randomUUID();
   const url = `https://sites.google.com/ieselrincon.es/${slug}/inicio`;
@@ -489,12 +489,12 @@ describe("admin version review", () => {
 
   it("previews the candidate for every audience and filters other ACTIVE versions", async () => {
     const ctx = setup();
-    const candidateSource = createSource(ctx, "profesor");
+    const candidateSource = createSource(ctx, "teacher");
     const candidate = createVersion(ctx, candidateSource);
-    const external = createVersion(ctx, createSource(ctx, "externo"), "ACTIVE");
+    const external = createVersion(ctx, createSource(ctx, "guest"), "ACTIVE");
     const professor = createVersion(
       ctx,
-      createSource(ctx, "profesor"),
+      createSource(ctx, "teacher"),
       "ACTIVE",
     );
 
@@ -517,7 +517,7 @@ describe("admin version review", () => {
     const staffResponse = await request(ctx.app)
       .post(`/api/v1/admin/versions/${candidate.id}/preview`)
       .set("Authorization", `Bearer ${ADMIN_AUTH_TOKEN}`)
-      .send({ question: "Pregunta candidata", audience: "profesor" });
+      .send({ question: "Pregunta candidata", audience: "teacher" });
     expect(staffResponse.status).toBe(200);
     expect(ctx.questionService.ask.mock.calls[1]?.[1].sort()).toEqual(
       [candidate.id, external.id, professor.id].sort(),

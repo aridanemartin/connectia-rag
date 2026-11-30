@@ -20,7 +20,7 @@ const questionFile = JSON.parse(
     "utf8",
   ),
 ) as EvaluationQuestionsFile;
-const audiences: Audience[] = ["externo", "alumno", "profesor"];
+const audiences: Audience[] = ["guest", "teacher"];
 
 function headingsFor(key: string): Set<string> {
   const source = sources.find((entry) => entry.key === key);
@@ -69,19 +69,9 @@ describe("evaluation questions", () => {
         "cfgs-nuevo-ingreso-ya-paso",
         "ciberseguridad-horario",
         "ia-big-data-duracion",
-        "convalidaciones-ects-alumno",
-        "convalidaciones-ects-externo",
+        "convalidaciones-ects",
         "tema-ajeno-corpus",
       ]),
-    );
-    const external = questionFile.questions.find(
-      (question) => question.id === "convalidaciones-ects-externo",
-    );
-    expect(external?.expectedStatus).toBe("not_found");
-    expect(external?.question).toBe(
-      questionFile.questions.find(
-        (question) => question.id === "convalidaciones-ects-alumno",
-      )?.question,
     );
   });
 });

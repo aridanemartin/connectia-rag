@@ -37,7 +37,7 @@ URL pública, dada de alta, modificada o eliminada a través de la API de admini
 _Avoid_: origen, enlace, URL
 
 **Audiencia**:
-Perfil mínimo que puede recibir respuestas basadas en una Fuente: `externo`, `alumno` o `profesor`, en orden creciente (el profesor ve lo del alumno, y el alumno lo del externo). Quien pregunta declara su Audiencia; si no la declara, es `externo`.
+Perfil mínimo que puede recibir respuestas basadas en una Fuente: `guest` o `teacher`, en orden creciente (el `teacher` ve lo del `guest`). Quien pregunta declara su Audiencia; si no la declara, es `guest`.
 _Avoid_: rol, permiso, visibilidad, «todos los usuarios», «alumnado», «profesorado»
 
 **API de administración**:

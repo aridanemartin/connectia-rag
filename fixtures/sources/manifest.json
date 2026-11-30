@@ -5,7 +5,7 @@
     "kind": "google_sites",
     "title": "Matrícula Ciclos Formativos",
     "academicYear": "2026-2027",
-    "audience": "externo"
+    "audience": "guest"
   },
   {
     "key": "matricula-eso-bachillerato",
@@ -13,7 +13,7 @@
     "kind": "google_sites",
     "title": "Matrícula ESO y Bachillerato",
     "academicYear": "2026-2027",
-    "audience": "externo"
+    "audience": "guest"
   },
   {
     "key": "matricula-ib",
@@ -21,7 +21,7 @@
     "kind": "google_sites",
     "title": "Matrícula IB",
     "academicYear": "2026-2027",
-    "audience": "externo"
+    "audience": "guest"
   },
   {
     "key": "curso-videojuegos",
@@ -29,7 +29,7 @@
     "kind": "google_sites",
     "title": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
     "academicYear": "2026-2027",
-    "audience": "externo"
+    "audience": "guest"
   },
   {
     "key": "curso-python",
@@ -37,7 +37,7 @@
     "kind": "google_sites",
     "title": "Curso de Especialización en Desarrollo de Aplicaciones en Lenguaje Python",
     "academicYear": "2026-2027",
-    "audience": "externo"
+    "audience": "guest"
   },
   {
     "key": "curso-ciberseguridad",
@@ -45,7 +45,7 @@
     "kind": "google_sites",
     "title": "Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información",
     "academicYear": "2026-2027",
-    "audience": "externo"
+    "audience": "guest"
   },
   {
     "key": "curso-ia-big-data",
@@ -53,7 +53,7 @@
     "kind": "google_sites",
     "title": "Curso de Especialización en Inteligencia Artificial y Big Data",
     "academicYear": "2026-2027",
-    "audience": "externo"
+    "audience": "guest"
   },
   {
     "key": "convalidaciones",
@@ -61,6 +61,6 @@
     "kind": "google_doc",
     "title": "Convalidaciones",
     "academicYear": "2026-2027",
-    "audience": "alumno"
+    "audience": "guest"
   }
 ]

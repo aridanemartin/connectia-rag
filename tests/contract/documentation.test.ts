@@ -152,8 +152,8 @@ describe("Source workflow, Bruno and ADR 0001", () => {
   });
 
   it("documents audiences, Canary dates and URL/section citations", () => {
-    expect(readme).toContain("externo ⊂ alumno ⊂ profesor");
-    expect(readme).toContain("externo");
+    expect(readme).toContain("guest ⊂ teacher");
+    expect(readme).toContain("guest");
     expect(readme).toContain("SQLite");
     expect(readme).toContain("Qdrant");
     expect(readme).toContain("Atlantic/Canary");
@@ -212,7 +212,7 @@ describe("Source workflow, Bruno and ADR 0001", () => {
     expect(readFile(files("bruno/Admin/folder.bru"))).toContain("name: Admin");
     expect(
       readFile(files("bruno/Admin/Versions/06 - Preview Version.bru")),
-    ).toContain('"audience": "externo"');
+    ).toContain('"audience": "guest"');
   });
 
   it("seeds every real manifest Source exactly once with its own audience", () => {
@@ -267,7 +267,7 @@ describe("Source workflow, Bruno and ADR 0001", () => {
     const question = readFile(
       resolve(PROJECT_ROOT, "bruno/Questions/01 - Ask a question.bru"),
     );
-    expect(question).toContain('"audience": "externo"');
+    expect(question).toContain('"audience": "guest"');
     expect(question).toContain("plazo de matrícula");
   });
 

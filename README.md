@@ -65,7 +65,7 @@ Use `/health/live` for liveness and `/health/ready` for SQLite, Qdrant, collecti
 
 ## 4. Source registration
 
-Review the real Sources in `fixtures/sources/manifest.json` (eight institutional URLs for `2026-2027`). Then configure `adminToken` in Bruno's local environment to your distinct admin secret and run each request in `bruno/Admin/Seed` once. The first seven Sources use audience `externo`; `convalidaciones` uses `alumno`.
+Review the real Sources in `fixtures/sources/manifest.json` (eight institutional URLs for `2026-2027`). Then configure `adminToken` in Bruno's local environment to your distinct admin secret and run each request in `bruno/Admin/Seed` once. All eight Sources use audience `guest`.
 
 ```text
 bruno/Admin/Seed/
@@ -85,7 +85,7 @@ Equivalent direct registration:
 curl -X POST http://localhost/api/v1/admin/sources \
   -H "Authorization: Bearer $(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)" \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://sites.google.com/ieselrincon.es/ciberseguridad/inicio","title":"Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información","academicYear":"2026-2027","audience":"externo","requiresReview":false}'
+  -d '{"url":"https://sites.google.com/ieselrincon.es/ciberseguridad/inicio","title":"Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información","academicYear":"2026-2027","audience":"guest","requiresReview":false}'
 ```
 
 Google Docs edit URLs (including `?tab=…#heading=…`) are normalized to `export?format=html`. Duplicate normalized forms return `409 SOURCE_ALREADY_REGISTERED`; unrelated URLs return `SOURCE_URL_UNSUPPORTED`, and a configured host outside the allow-list returns `SOURCE_HOST_NOT_ALLOWED`.
@@ -139,13 +139,13 @@ Response: `{ documentId, versionId, state: "ACTIVE" }`. The operation replaces a
 
 ## 7. Questions
 
-Audience is hierarchical: **externo ⊂ alumno ⊂ profesor**. Each request declares `audience` (`externo` by default): an external user sees only public Sources, an alumno sees external + alumno, and profesor sees all three. `LifecycleService` maps visible audiences to ACTIVE Version IDs using SQLite's current Source audience. Qdrant always filters retrieval by those IDs, without reindexing an audience edit.
+Audience is hierarchical: **guest ⊂ teacher**. Each request declares `audience` (`guest` by default): a guest sees only guest Sources, and a teacher sees guest + teacher Sources. `LifecycleService` maps visible audiences to ACTIVE Version IDs using SQLite's current Source audience. Qdrant always filters retrieval by those IDs, without reindexing an audience edit.
 
 ```bash
 curl http://localhost/api/v1/questions \
   -H "Authorization: Bearer $(grep '^AUTH_TOKEN=' .env | cut -d= -f2)" \
   -H "Content-Type: application/json" \
-  -d '{"question":"¿Cuál es el horario del curso de especialización en Ciberseguridad?","audience":"externo"}'
+  -d '{"question":"¿Cuál es el horario del curso de especialización en Ciberseguridad?","audience":"guest"}'
 ```
 
 The system prompt receives the current `DD/MM/YYYY` in `Atlantic/Canary`, must explicitly flag expired deadlines without inventing new ones, and cannot emit URLs. Answers with a bare URL are rejected through one repair attempt.
@@ -185,7 +185,7 @@ ADMIN_TOKEN=$(grep '^ADMIN_AUTH_TOKEN=' .env | cut -d= -f2)
 curl -X POST http://localhost/api/v1/admin/versions/<versionId>/preview \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"question":"¿Cuál es el horario?","audience":"externo"}'
+  -d '{"question":"¿Cuál es el horario?","audience":"guest"}'
 ```
 
 The candidate is always included, even if its Source is broader than the request audience. Other ACTIVE Versions are filtered through the same audience hierarchy as normal questions. Citations retain the same Source URL, links, and checked timestamp. An invalid target returns `VERSION_NOT_PREVIEWABLE`; queue behavior and `Retry-After` remain consistent with `/api/v1/questions`.

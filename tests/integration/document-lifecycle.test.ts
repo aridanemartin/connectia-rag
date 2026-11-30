@@ -56,7 +56,7 @@ function indexingVersion(
 function indexingSourceVersion(
   sources: SourceRepository,
   documents: DocumentRepository,
-  audience: Audience = "externo",
+  audience: Audience = "guest",
 ) {
   const slug = randomUUID();
   const source = sources.create({
@@ -93,7 +93,7 @@ describe("LifecycleService", () => {
     const activated = lifecycle.activate(version.documentId, version.versionId);
 
     expect(activated.state).toBe("ACTIVE");
-    expect(lifecycle.allowedActiveVersions("externo")).toEqual([
+    expect(lifecycle.allowedActiveVersions("guest")).toEqual([
       version.versionId,
     ]);
     closeDatabase(database);
@@ -117,7 +117,7 @@ describe("LifecycleService", () => {
     documents.markReady(v2.versionId);
     lifecycle.activate(documentId, v2.versionId);
 
-    expect(lifecycle.allowedActiveVersions("externo")).toEqual([v2.versionId]);
+    expect(lifecycle.allowedActiveVersions("guest")).toEqual([v2.versionId]);
     expect(documents.findVersion(v1.versionId)?.state).toBe("ARCHIVED");
     expect(cleanups.findByVersion(v1.versionId)).toBeDefined();
     closeDatabase(database);
@@ -129,23 +129,17 @@ describe("LifecycleService", () => {
     const documents = new DocumentRepository(database, clock);
     const sources = new SourceRepository(database, clock);
     const lifecycle = new LifecycleService(documents, sources);
-    const external = indexingSourceVersion(sources, documents, "externo");
-    const student = indexingSourceVersion(sources, documents, "alumno");
-    const professor = indexingSourceVersion(sources, documents, "profesor");
+    const guest = indexingSourceVersion(sources, documents, "guest");
+    const teacher = indexingSourceVersion(sources, documents, "teacher");
 
-    for (const version of [external, student, professor]) {
+    for (const version of [guest, teacher]) {
       documents.markReady(version.versionId);
       lifecycle.activate(version.documentId, version.versionId);
     }
 
-    expect(lifecycle.allowedActiveVersions("externo")).toEqual([
-      external.versionId,
-    ]);
-    expect(lifecycle.allowedActiveVersions("alumno").sort()).toEqual(
-      [external.versionId, student.versionId].sort(),
-    );
-    expect(lifecycle.allowedActiveVersions("profesor").sort()).toEqual(
-      [external.versionId, student.versionId, professor.versionId].sort(),
+    expect(lifecycle.allowedActiveVersions("guest")).toEqual([guest.versionId]);
+    expect(lifecycle.allowedActiveVersions("teacher").sort()).toEqual(
+      [guest.versionId, teacher.versionId].sort(),
     );
     closeDatabase(database);
   });
@@ -177,7 +171,7 @@ describe("LifecycleService", () => {
     const sources = new SourceRepository(database, clock);
     const lifecycle = new LifecycleService(documents, sources);
 
-    expect(lifecycle.allowedActiveVersions("externo")).toEqual([]);
+    expect(lifecycle.allowedActiveVersions("guest")).toEqual([]);
     closeDatabase(database);
   });
 
@@ -219,13 +213,13 @@ describe("LifecycleService", () => {
     documents.markReady(version.versionId);
     lifecycle.activate(version.documentId, version.versionId);
 
-    expect(lifecycle.allowedActiveVersions("externo")).toEqual([
+    expect(lifecycle.allowedActiveVersions("guest")).toEqual([
       version.versionId,
     ]);
 
     lifecycle.archive(version.documentId, version.versionId);
 
-    expect(lifecycle.allowedActiveVersions("externo")).toEqual([]);
+    expect(lifecycle.allowedActiveVersions("guest")).toEqual([]);
     closeDatabase(database);
   });
 
@@ -484,14 +478,14 @@ describe("Stale vector invariant", () => {
     lifecycle.activate(v1.documentId, v1.versionId);
 
     // v1 is active: search would include v1
-    expect(lifecycle.allowedActiveVersions("externo")).toEqual([v1.versionId]);
+    expect(lifecycle.allowedActiveVersions("guest")).toEqual([v1.versionId]);
 
     // Activate v2: v1 is archived, search must NOT include v1
     documents.upsertIndexing(v2);
     documents.markReady(v2.versionId);
     lifecycle.activate(v2.documentId, v2.versionId);
 
-    const allowed = lifecycle.allowedActiveVersions("externo");
+    const allowed = lifecycle.allowedActiveVersions("guest");
     expect(allowed).toEqual([v2.versionId]);
     expect(allowed).not.toContain(v1.versionId);
 
@@ -508,7 +502,7 @@ describe("Stale vector invariant", () => {
     // it always passes the allowed version IDs from the lifecycle service
     await fakeVectorStore.search(
       [0.1],
-      lifecycle.allowedActiveVersions("externo"),
+      lifecycle.allowedActiveVersions("guest"),
       6,
       0.35,
     );

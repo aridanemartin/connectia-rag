@@ -28,6 +28,6 @@ Keep `{{sourceId}}` and `{{versionId}}` as environment overrides where needed; t
 
 ## Other folders
 
-- **Questions** demonstrates real institutional questions with explicit `audience` (`externo`, `alumno`, or `profesor`). Omitting audience defaults to `externo`.
+- **Questions** demonstrates real institutional questions with explicit `audience` (`guest` or `teacher`). Omitting audience defaults to `guest`.
 - **Health** checks liveness and readiness without bearer authentication.
 - **Tools** documents OpenAPI, Swagger UI, and optional internal metrics.

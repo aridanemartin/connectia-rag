@@ -44,7 +44,7 @@ function newSource(overrides: Partial<NewSource> = {}): NewSource {
     kind: "google_sites",
     title: "Matrícula Ciclos Formativos",
     academicYear: "2026-2027",
-    audience: "externo",
+    audience: "guest",
     requiresReview: false,
     ...overrides,
   };
@@ -81,12 +81,12 @@ describe("SourceRepository", () => {
     const { database, sources } = setup();
     return withDatabase(database, () => {
       const created = sources.create(
-        newSource({ title: "Horario", audience: "alumno" }),
+        newSource({ title: "Horario", audience: "guest" }),
       );
 
       expect(created).toMatchObject({
         title: "Horario",
-        audience: "alumno",
+        audience: "guest",
         kind: "google_sites",
         academicYear: "2026-2027",
         requiresReview: false,
@@ -143,7 +143,7 @@ describe("SourceRepository", () => {
         title: "Matrícula FP",
         academicYear: "2027-2028",
         requiresReview: true,
-        audience: "externo",
+        audience: "guest",
         updatedAt: "2026-11-29T10:00:01.000Z",
       });
       expect(sources.find(created.id)).toEqual(updated);
@@ -206,7 +206,7 @@ describe("SourceRepository", () => {
   it("activeVersionIdsForAudiences filters by source audience", () => {
     const { database, sources, documents } = setup();
     return withDatabase(database, () => {
-      const audiences: Audience[] = ["externo", "alumno", "profesor"];
+      const audiences: Audience[] = ["guest", "teacher"];
       const versionIds = audiences.map((audience) => {
         const source = sources.create(newSource({ audience }));
         return activateVersion(documents, source.documentId);
@@ -219,7 +219,7 @@ describe("SourceRepository", () => {
         academicYear: "2026-2027",
         contentHash: "legacy",
       });
-      const readyOnly = sources.create(newSource({ audience: "externo" }));
+      const readyOnly = sources.create(newSource({ audience: "guest" }));
       documents.createIndexingVersion({
         documentId: readyOnly.documentId,
         versionId: randomUUID(),
@@ -228,13 +228,11 @@ describe("SourceRepository", () => {
         textLength: 10,
       });
 
-      expect(sources.activeVersionIdsForAudiences(["externo"])).toEqual([
+      expect(sources.activeVersionIdsForAudiences(["guest"])).toEqual([
         versionIds[0],
       ]);
       expect(
-        sources
-          .activeVersionIdsForAudiences(["externo", "alumno", "profesor"])
-          .sort(),
+        sources.activeVersionIdsForAudiences(["guest", "teacher"]).sort(),
       ).toEqual([...versionIds].sort());
       expect(sources.activeVersionIdsForAudiences([])).toEqual([]);
     });
@@ -243,14 +241,14 @@ describe("SourceRepository", () => {
   it("audience change applies without reindex", () => {
     const { database, sources, documents } = setup();
     return withDatabase(database, () => {
-      const source = sources.create(newSource({ audience: "profesor" }));
+      const source = sources.create(newSource({ audience: "teacher" }));
       const versionId = activateVersion(documents, source.documentId);
 
-      expect(sources.activeVersionIdsForAudiences(["externo"])).toEqual([]);
+      expect(sources.activeVersionIdsForAudiences(["guest"])).toEqual([]);
 
-      sources.update(source.id, { audience: "externo" });
+      sources.update(source.id, { audience: "guest" });
 
-      expect(sources.activeVersionIdsForAudiences(["externo"])).toEqual([
+      expect(sources.activeVersionIdsForAudiences(["guest"])).toEqual([
         versionId,
       ]);
     });

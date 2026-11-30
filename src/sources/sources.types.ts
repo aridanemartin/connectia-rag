@@ -9,7 +9,7 @@ import type { SourceCheckService } from "./source-check.service.js";
 export const sourceKinds = ["google_sites", "google_doc"] as const;
 export type SourceKind = (typeof sourceKinds)[number];
 
-export const audiences = ["externo", "alumno", "profesor"] as const;
+export const audiences = ["guest", "teacher"] as const;
 export type Audience = (typeof audiences)[number];
 
 /** Entry of fixtures/sources/manifest.json: one recorded real Source. */

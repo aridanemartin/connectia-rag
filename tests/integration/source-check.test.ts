@@ -84,7 +84,7 @@ function setup(
     kind: "google_sites",
     title: "Curso de Python",
     academicYear: "2026-2027",
-    audience: "externo",
+    audience: "guest",
     requiresReview: false,
   });
   const jobsOf = (documentId: string) =>
@@ -313,7 +313,7 @@ describe("SourceCheckService", () => {
       kind: "google_sites",
       title: "No existe",
       academicYear: "2026-2027",
-      audience: "externo",
+      audience: "guest",
       requiresReview: false,
     });
 
@@ -343,7 +343,7 @@ describe("SourceCheckService", () => {
       kind: "google_sites",
       title: "Boom",
       academicYear: "2026-2027",
-      audience: "externo",
+      audience: "guest",
       requiresReview: false,
     });
 

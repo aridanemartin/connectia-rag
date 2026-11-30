@@ -3,12 +3,7 @@ import { visibleAudiences } from "../../src/sources/audience.js";
 
 describe("visibleAudiences", () => {
   it("expands the declared audience without including broader sources", () => {
-    expect(visibleAudiences("externo")).toEqual(["externo"]);
-    expect(visibleAudiences("alumno")).toEqual(["externo", "alumno"]);
-    expect(visibleAudiences("profesor")).toEqual([
-      "externo",
-      "alumno",
-      "profesor",
-    ]);
+    expect(visibleAudiences("guest")).toEqual(["guest"]);
+    expect(visibleAudiences("teacher")).toEqual(["guest", "teacher"]);
   });
 });

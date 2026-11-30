@@ -11,7 +11,7 @@ El centro publica su documentación en Google Sites y Google Docs, no en PDFs, y
 
 - **Mantener la subida de PDF y pedir al organismo que exporte sus páginas.** Descartada: les obliga a un trabajo manual que se repetiría con cada cambio. Además, los PDFs impresos desde Sites pierden los títulos y arrastran la plantilla de la web, y los chunks se quedarían desfasados en cuanto alguien edite una página.
 - **Convivir: subida de PDF más Fuentes por URL.** Descartada por ahora. Habría que mantener dos formas de ingesta y dos formatos de cita (con y sin página) para un caso que el organismo no necesita. Si los PDFs vuelven, se añadirán como otro tipo de extractor de Fuente, no como subida.
-- **Sincronizar las Fuentes automáticamente desde el Doc «Documentación ConnectIA».** Descartada. Un error de redacción en «Accesible para…» expondría contenido de profesor a externos sin que nadie lo revise. Las Fuentes se gestionan a mano desde la colección de Bruno.
+- **Sincronizar las Fuentes automáticamente desde el Doc «Documentación ConnectIA».** Descartada. Un error de redacción en «Accesible para…» expondría contenido de `teacher` a `guest` sin que nadie lo revise. Las Fuentes se gestionan a mano desde la colección de Bruno.
 
 ## Consequences
 

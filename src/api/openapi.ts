@@ -74,7 +74,7 @@ const questionRequestSchema = openApiRegistry.register(
   z
     .object({
       question: z.string().min(1).max(1000),
-      audience: z.enum(audiences).default("externo"),
+      audience: z.enum(audiences).default("guest"),
     })
     .strict(),
 );

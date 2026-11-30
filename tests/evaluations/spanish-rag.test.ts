@@ -184,7 +184,7 @@ const answerExpectations = new Map<string, RegExp[]>([
   ],
   ["ciberseguridad-horario", [/8:00/i, /14:00/i]],
   ["ia-big-data-duracion", [/600 horas/i]],
-  ["convalidaciones-ects-alumno", [/60%/i, /ECTS/i]],
+  ["convalidaciones-ects", [/60%/i, /ECTS/i]],
 ]);
 
 for (const question of questionFile.questions) {

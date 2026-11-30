@@ -23,7 +23,7 @@
 9. Imágenes: se indexa `alt`; las secciones con imágenes y < 150 caracteres de texto generan aviso `IMAGE_ONLY_SECTION`. Sin OCR ni visión.
 10. Citas desde payload/SQLite: añaden `sourceUrl`, `links`, `checkedAt`, `sectionPath`; `section` obligatoria; se elimina `page`. El modelo no puede escribir URLs.
 11. La fecha de hoy (zona `Atlantic/Canary`) va en el prompt, con instrucción de señalar plazos ya pasados sin inventar nuevos.
-12. Audiencia `externo ⊂ alumno ⊂ profesor`, configurada por Fuente, declarada por quien pregunta (defecto `externo`), aplicada como filtro de `versionId` en Qdrant.
+12. Audiencia `guest ⊂ teacher`, configurada por Fuente, declarada por quien pregunta (defecto `guest`), aplicada como filtro de `versionId` en Qdrant.
 13. API de administración en este servicio con `ADMIN_AUTH_TOKEN` propio (si falta, la API no existe); sin interfaz; visor de chunks de solo lectura con comparación candidata ↔ activa.
 14. Fuentes gestionadas a mano desde Bruno.
 15. Tests con copias grabadas de las 8 URLs reales (`fixtures:record`) + `eval:live` opcional; `questions.json` se reescribe sobre el contenido real.
@@ -34,7 +34,7 @@
 - Toda clase lleva TSDoc `/** … */` con su responsabilidad (CLAUDE.md).
 - Agrupación por dominio: el nuevo código va en `src/sources/`; no crear `src/services/` (CLAUDE.md).
 - Mensajes de error al cliente en español, con el sobre `{ error: { code, message, requestId, details? } }` vía `AppError`.
-- Valores de Audiencia exactos: `externo`, `alumno`, `profesor`. Curso académico: `AAAA-AAAA` con años consecutivos.
+- Valores de Audiencia exactos: `guest`, `teacher`. Curso académico: `AAAA-AAAA` con años consecutivos.
 - Umbrales exactos: 1500 / 150 caracteres; 50 % de encogimiento; 24 fallos persistentes; 3 redirecciones; intervalo 3 600 000 ms.
 - `npm run typecheck`, `npm run lint` y `npm test` en verde al final de cada tarea.
 - Commits con Conventional Commits; el que elimina contrato público lleva `!`.
@@ -88,10 +88,10 @@ Eliminados al final: `src/documents/pdf-extractor.ts`, `text-chunker.ts`, `uploa
 - Test: `tests/unit/fixture-sources.test.ts`
 
 **Interfaces:**
-- Produces: `fixtures/sources/manifest.json` con `{ key, url, kind, title, academicYear: "2026-2027", audience }[]`; claves: `matricula-ciclos`, `matricula-eso-bachillerato`, `matricula-ib`, `curso-videojuegos`, `curso-python`, `curso-ciberseguridad`, `curso-ia-big-data`, `convalidaciones`. Audiencias: las 7 primeras `externo`, `convalidaciones` `alumno`.
+- Produces: `fixtures/sources/manifest.json` con `{ key, url, kind, title, academicYear: "2026-2027", audience }[]`; claves: `matricula-ciclos`, `matricula-eso-bachillerato`, `matricula-ib`, `curso-videojuegos`, `curso-python`, `curso-ciberseguridad`, `curso-ia-big-data`, `convalidaciones`. Audiencias: las 8 `guest`.
 - Produces: `startFixtureSourceServer(): Promise<{ baseUrl: string; urlFor(key: string): string; close(): Promise<void> }>` que sirve cada `<key>.html` en `http://127.0.0.1:<puerto>/<key>`.
 
-- [ ] **Step 1: Test** `fixture-sources.test.ts`: `manifest has the 8 real sources` (8 entradas, claves exactas de arriba, cada `<key>.html` existe y pesa > 1 KB); `convalidaciones is a google_doc for alumno`; `fixture server serves each key with text/html`.
+- [ ] **Step 1: Test** `fixture-sources.test.ts`: `manifest has the 8 real sources` (8 entradas, claves exactas de arriba, cada `<key>.html` existe y pesa > 1 KB); `convalidaciones is a google_doc and every source is for guest`; `fixture server serves each key with text/html`.
 - [ ] **Step 2:** `npx vitest run tests/unit/fixture-sources.test.ts` → FAIL (no existe el manifiesto).
 - [ ] **Step 3:** `scripts/record-fixtures.ts`: lee el manifiesto, descarga cada URL (Docs por su URL de exportación HTML, siguiendo la redirección a `googleusercontent.com`) y guarda el HTML crudo. En `matricula-ciclos` sustituye el número de cuenta bancaria por `ES00 0000 0000 0000 0000 0000`. Escribir el manifiesto a mano con las 8 URLs del listado. Ejecutar `npm run fixtures:record`.
 - [ ] **Step 4:** Test → PASS.
@@ -248,12 +248,12 @@ Eliminados al final: `src/documents/pdf-extractor.ts`, `text-chunker.ts`, `uploa
   - Archiva todas las versiones no archivadas e inserta su `vector_cleanup_jobs` (si no existe).
   - `DROP TABLE indexing_jobs` y la recrea con: `id, document_id, version_id, source_id, extracted_json TEXT NOT NULL, status, stage, progress, attempts, lease_owner, lease_until, error_code, error_message, created_at, updated_at, completed_at` (sin `idempotency_key`, `request_hash`, `temp_file_path`).
   - `document_versions` añade `text_length INTEGER NOT NULL DEFAULT 0` y `warnings TEXT NOT NULL DEFAULT '[]'`.
-  - `sources(id PK, document_id UNIQUE REFERENCES documents, url, fetch_url UNIQUE, kind CHECK IN ('google_sites','google_doc'), academic_year, audience CHECK IN ('externo','alumno','profesor'), requires_review INTEGER, status CHECK IN ('ok','failing','error'), consecutive_failures INTEGER, last_failure_reason TEXT, last_checked_at TEXT, last_success_at TEXT, created_at, updated_at)`.
+  - `sources(id PK, document_id UNIQUE REFERENCES documents, url, fetch_url UNIQUE, kind CHECK IN ('google_sites','google_doc'), academic_year, audience CHECK IN ('guest','teacher'), requires_review INTEGER, status CHECK IN ('ok','failing','error'), consecutive_failures INTEGER, last_failure_reason TEXT, last_checked_at TEXT, last_success_at TEXT, created_at, updated_at)`.
 - Produces `SourceRepository`: `create(input: NewSource): Source`, `find(id): Source | null`, `list(): Source[]`, `update(id, patch: SourcePatch): Source`, `delete(id): void`, `recordSuccess(id, at)`, `recordFailure(id, reason, at): Source` (incrementa contador; status `failing`), `markError(id)`, `citationContext(versionIds: readonly string[]): Map<string, { sourceUrl: string; checkedAt: string }>`, `activeVersionIdsForAudiences(audiences: readonly Audience[]): string[]`.
 - `DocumentRepository` añade: `createIndexingVersion(input: { documentId; versionId; academicYear; contentHash; textLength })`, `latestComparableVersion(documentId): DocumentVersion | null` (ACTIVE, READY o INDEXING más reciente), `setWarnings(versionId, warnings: VersionWarning[])`, `listVersions(documentId)`, `archiveDocumentVersions(documentId)` (activa + candidatas, con cleanup).
 - `IndexingJobRepository.enqueue` recibe `{ id, documentId, versionId, sourceId, extractedJson }`; se eliminan `findByIdempotencyKey` y `liveTempFilePaths`.
 
-- [ ] **Step 1: Tests:** `migration archives legacy versions and schedules cleanup`; `fetch_url is unique` (segundo `create` con el mismo `fetch_url` → `PersistenceConflictError`); `recordFailure increments and recordSuccess resets`; `activeVersionIdsForAudiences filters by source audience` (fuentes externo/alumno/profesor activas; `["externo"]` → 1 id, `["externo","alumno","profesor"]` → 3); `citationContext returns url and last_success_at`; `audience change applies without reindex` (update audience → `activeVersionIdsForAudiences(["externo"])` cambia).
+- [ ] **Step 1: Tests:** `migration archives legacy versions and schedules cleanup`; `fetch_url is unique` (segundo `create` con el mismo `fetch_url` → `PersistenceConflictError`); `recordFailure increments and recordSuccess resets`; `activeVersionIdsForAudiences filters by source audience` (fuentes guest/teacher activas; `["guest"]` → 1 id, `["guest","teacher"]` → 2); `citationContext returns url and last_success_at`; `audience change applies without reindex` (update audience → `activeVersionIdsForAudiences(["guest"])` cambia).
 Añadir test `POST /api/v1/indexing/jobs returns 404`.
 
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implementar y borrar la subida multipart. `IndexingWorker` debe seguir compilando con el nuevo job (lee `extractedJson`); su lógica de chunking se cambia en Task 9 — hasta entonces sus tests de integración pueden marcarse `it.todo` con referencia a Task 9. **Step 4:** `npm run typecheck && npm test` → PASS.
@@ -302,12 +302,12 @@ Añadir test `POST /api/v1/indexing/jobs returns 404`.
 - Test: `tests/unit/question-service.test.ts`, `tests/contract/canonical-api.test.ts`
 
 **Interfaces:**
-- `visibleAudiences(audience: Audience): Audience[]` — `externo` → `["externo"]`; `alumno` → `["externo","alumno"]`; `profesor` → las tres.
-- `POST /api/v1/questions` body `{ question, audience? }` (`.strict()`; `audience` inválida → 400 `QUESTION_INVALID`; ausente → `externo`). `LifecycleReader.allowedActiveVersions(audience: Audience): string[]`.
+- `visibleAudiences(audience: Audience): Audience[]` — `guest` → `["guest"]`; `teacher` → `["guest","teacher"]`.
+- `POST /api/v1/questions` body `{ question, audience? }` (`.strict()`; `audience` inválida → 400 `QUESTION_INVALID`; ausente → `guest`). `LifecycleReader.allowedActiveVersions(audience: Audience): string[]`.
 - `Citation = { documentId; versionId; documentTitle; section: string; sectionPath: string[]; academicYear; excerpt; sourceUrl: string; links: ExtractedLink[]; checkedAt: string }` (sin `page`). `sourceUrl`/`checkedAt` vía `SourceRepository.citationContext`.
 - Contexto al modelo: `{ chunkId, text, documentTitle, section }` (sin links ni URLs). `buildGroundingPrompt(today: string): string` sustituye a la constante; añade: fecha de hoy `DD/MM/AAAA` en `Atlantic/Canary` desde `Clock`, «si un plazo ya ha pasado, dilo explícitamente y no inventes plazos nuevos» y «no escribas URLs». Una respuesta `found` cuyo `answer` contiene `https?://` se trata como inválida y pasa por el intento de reparación existente.
 
-- [ ] **Step 1: Tests:** `alumno does not retrieve profesor sources` (versionIds pasados a `search` excluyen la Fuente profesor); `missing audience defaults to externo`; `invalid audience is 400`; `citation carries sourceUrl, links and checkedAt and no page`; `prompt contains today in Atlantic/Canary` (reloj fijo `2026-11-29T23:30:00Z` → `29/11/2026`); `answer with url triggers repair`; contrato OpenAPI actualizado.
+- [ ] **Step 1: Tests:** `guest does not retrieve teacher sources` (versionIds pasados a `search` excluyen la Fuente teacher); `missing audience defaults to guest`; `invalid audience is 400`; `citation carries sourceUrl, links and checkedAt and no page`; `prompt contains today in Atlantic/Canary` (reloj fijo `2026-11-29T23:30:00Z` → `29/11/2026`); `answer with url triggers repair`; contrato OpenAPI actualizado.
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implementar. **Step 4:** Run → PASS.
 - [ ] **Step 5:** `git commit -m "feat(rag)!: filter by audience and cite source urls instead of pages"`
 
@@ -369,7 +369,7 @@ Añadir test `POST /api/v1/indexing/jobs returns 404`.
 - Test: el propio suite de evaluación
 
 **Interfaces:**
-- `questions.json`: `{ id, question, audience, expectedStatus, expectedSourceKeys: string[], expectedSections: string[] }` (sustituye `expectedDocumentIds`/`expectedPages`). Al menos: plazo de nuevo ingreso CFGS (`matricula-ciclos`, `2–9 julio 2026`), horario de Ciberseguridad (`8:00–14:00`), duración de IA y Big Data (`600 horas`), límite del 60 % ECTS en convalidaciones con `audience: "alumno"`, la misma con `audience: "externo"` → `not_found`, una pregunta sin respuesta en el corpus → `not_found`, y una pregunta de plazo con reloj fijo en `2026-11-29` cuya respuesta indica que ya pasó.
+- `questions.json`: `{ id, question, audience, expectedStatus, expectedSourceKeys: string[], expectedSections: string[] }` (sustituye `expectedDocumentIds`/`expectedPages`). Al menos: plazo de nuevo ingreso CFGS (`matricula-ciclos`, `2–9 julio 2026`), horario de Ciberseguridad (`8:00–14:00`), duración de IA y Big Data (`600 horas`), límite del 60 % ECTS en convalidaciones con `audience: "guest"`, una pregunta sin respuesta en el corpus → `not_found`, y una pregunta de plazo con reloj fijo en `2026-11-29` cuya respuesta indica que ya pasó.
 - La suite registra las 8 Fuentes contra `startFixtureSourceServer` con `SOURCE_ALLOW_LOCAL_HTTP=true` y pasa por Comprobación → worker → preguntas. `EVAL_LIVE=true` (`npm run eval:live`) usa las URLs reales del manifiesto.
 
 - [ ] **Step 1:** Reescribir preguntas y suite. **Step 2:** `npm run test:evaluations` → FAIL antes de adaptar el arnés. **Step 3:** Adaptar el arnés y borrar el corpus ficticio. **Step 4:** `npm run test:evaluations` → PASS; `npm run eval:live` ejecutado una vez a mano y su resultado anotado en el PR.
