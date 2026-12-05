@@ -10,7 +10,8 @@ export const envSchema = z
   .object({
     PORT: z.coerce.number().int().positive().default(3000),
     LOG_LEVEL: z.string().default("info"),
-    AUTH_TOKEN: z.string().min(32),
+    GUEST_AUTH_TOKEN: z.string().min(32),
+    TEACHER_AUTH_TOKEN: z.string().min(32),
     ADMIN_AUTH_TOKEN: z.string().min(32).optional(),
     AUTH_DISABLED: booleanFromEnvironment,
     DATABASE_PATH: z.string().min(1).default("data/connectia.sqlite"),
@@ -67,12 +68,18 @@ export const envSchema = z
       .positive()
       .default(24),
   })
+  .refine((config) => config.TEACHER_AUTH_TOKEN !== config.GUEST_AUTH_TOKEN, {
+    message: "TEACHER_AUTH_TOKEN debe ser distinto de GUEST_AUTH_TOKEN.",
+    path: ["TEACHER_AUTH_TOKEN"],
+  })
   .refine(
     (config) =>
       config.ADMIN_AUTH_TOKEN === undefined ||
-      config.ADMIN_AUTH_TOKEN !== config.AUTH_TOKEN,
+      (config.ADMIN_AUTH_TOKEN !== config.GUEST_AUTH_TOKEN &&
+        config.ADMIN_AUTH_TOKEN !== config.TEACHER_AUTH_TOKEN),
     {
-      message: "ADMIN_AUTH_TOKEN debe ser distinto de AUTH_TOKEN.",
+      message:
+        "ADMIN_AUTH_TOKEN debe ser distinto de GUEST_AUTH_TOKEN y de TEACHER_AUTH_TOKEN.",
       path: ["ADMIN_AUTH_TOKEN"],
     },
   );

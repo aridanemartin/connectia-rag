@@ -13,6 +13,7 @@ import type { VectorStore } from "../rag/rag.types.js";
 import type { ActivityTracker } from "../shared/activity-tracker.js";
 import type { SourceCheckService } from "../sources/source-check.service.js";
 import type {
+  Audience,
   ExtractedLink,
   VersionWarning,
 } from "../sources/sources.types.js";
@@ -84,6 +85,13 @@ export interface VersionDiff {
   unchangedCount: number;
 }
 
+// ── middleware/authenticate.ts ──────────────────────────────────────
+
+export interface ConsumerToken {
+  token: Buffer;
+  maxAudience: Audience;
+}
+
 // ── middleware/error-handler.ts ─────────────────────────────────────
 
 export interface BodyParserError extends Error {
@@ -96,6 +104,8 @@ export interface BodyParserError extends Error {
 declare module "express-serve-static-core" {
   interface Request {
     requestId: string;
+    /** Highest Audience the caller's consumer token may declare (set by authenticate). */
+    maxAudience?: Audience;
   }
 }
 

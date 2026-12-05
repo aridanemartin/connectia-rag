@@ -438,6 +438,13 @@ openApiRegistry.registerPath({
     400: {
       description: "Pregunta no válida.",
     },
+    401: {
+      description: "Falta el Token de consumidor o no es válido.",
+    },
+    403: {
+      description:
+        "AUDIENCE_NOT_ALLOWED: la Audiencia solicitada supera la permitida para este Token de consumidor.",
+    },
     429: {
       description: "Cola de generación saturada.",
     },

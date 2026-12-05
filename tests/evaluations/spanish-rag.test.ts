@@ -20,6 +20,7 @@ import {
 import type { Clock } from "../../src/shared/shared.types.js";
 import { toFetchUrl } from "../../src/sources/source-url.js";
 import type { FixtureSource } from "../../src/sources/sources.types.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 import {
   type FakeOllamaServer,
   startFakeOllamaServer,
@@ -98,7 +99,7 @@ beforeAll(async () => {
     };
 
     const config = loadConfig({
-      AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
       DATABASE_PATH: ":memory:",
       OLLAMA_BASE_URL: ollamaBaseUrl,
       OLLAMA_CHAT_MODEL:

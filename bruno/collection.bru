@@ -2,8 +2,11 @@ vars:pre-request {
   @description('''Base URL of the Connectia RAG API (local development).''')
   baseUrl: http://localhost:3000
 
-  @description('''AUTH_TOKEN from the project .env file (min 32 characters).''')
-  authToken: replace-with-a-secret-token-of-at-least-32-characters
+  @description('''TEACHER_AUTH_TOKEN from the project .env file (min 32 characters); may ask as guest or teacher.''')
+  authToken: replace-with-a-teacher-secret-token-of-at-least-32-chars
+
+  @description('''GUEST_AUTH_TOKEN from the project .env file; asking as teacher with it returns 403.''')
+  guestToken: replace-with-a-guest-secret-token-of-at-least-32-characters
 
   @description('''Distinct ADMIN_AUTH_TOKEN for /api/v1/admin (min 32 characters).''')
   adminToken: replace-with-a-distinct-admin-secret-token

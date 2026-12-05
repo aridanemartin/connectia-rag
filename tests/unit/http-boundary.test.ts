@@ -6,9 +6,10 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/api/app.js";
 import { loadConfig } from "../../src/config/env.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
-const config = loadConfig({ AUTH_TOKEN });
+const config = loadConfig(consumerTokenEnv(AUTH_TOKEN));
 const silentLogger = pino({ level: "silent" });
 
 function buildApp() {
@@ -31,7 +32,7 @@ describe("HTTP boundary", () => {
 
   it("requires bearer authentication even when AUTH_DISABLED is true", async () => {
     const authDisabledConfig = loadConfig({
-      AUTH_TOKEN,
+      ...consumerTokenEnv(AUTH_TOKEN),
       AUTH_DISABLED: "true",
     });
 

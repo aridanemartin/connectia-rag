@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/api/app.js";
 import { loadConfig } from "../../src/config/env.js";
 import { ActivityTracker } from "../../src/shared/activity-tracker.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 import {
   type FakeOllamaServer,
   startFakeOllamaServer,
@@ -25,7 +26,7 @@ function testConfig(ollamaUrl: string, enableInternalMetrics = false) {
   return loadConfig({
     PORT: "3000",
     LOG_LEVEL: "silent",
-    AUTH_TOKEN,
+    ...consumerTokenEnv(AUTH_TOKEN),
     AUTH_DISABLED: "false",
     DATABASE_PATH: ":memory:",
     OLLAMA_BASE_URL: ollamaUrl,

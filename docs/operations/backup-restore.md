@@ -197,7 +197,7 @@ curl http://localhost/health/live
 curl http://localhost/health/ready
 
 # Send a test question
-curl -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)" \
+curl -H "Authorization: Bearer $(grep '^GUEST_AUTH_TOKEN=' .env | cut -d= -f2)" \
   http://localhost/api/v1/questions \
   -d '{"question":"¿Cuál es el horario?"}' \
   -H "Content-Type: application/json"

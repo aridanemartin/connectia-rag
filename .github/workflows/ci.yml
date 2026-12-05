@@ -11,7 +11,7 @@
 #   7. Evaluation tests (Spanish RAG quality)
 #   8. Docker build (production image)
 #
-# Secrets: none — AUTH_TOKEN is a test-only value.
+# Secrets: none — consumer tokens in tests are test-only values.
 # ──────────────────────────────────────────────────────────────────────────
 
 name: CI

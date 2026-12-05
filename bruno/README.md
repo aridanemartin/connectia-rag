@@ -7,8 +7,8 @@ Full collection of calls against the Connectia RAG API (Express, port 3000).
 1. Open [Bruno](https://www.usebruno.com/) → **Open Collection** → select this folder (`bruno/`).
 2. Activate the **Local** environment.
 3. `{{baseUrl}}` defaults to `http://localhost:3000`.
-4. Set `{{authToken}}` to the public `AUTH_TOKEN` from `.env` and `{{adminToken}}` to the independent `ADMIN_AUTH_TOKEN`. Both tokens need at least 32 characters and must be different.
-5. `/api/v1/admin` exists only when `ADMIN_AUTH_TOKEN` is configured; otherwise every admin URL returns 404. `AUTH_DISABLED=true` never disables admin authentication. The public token is not accepted there.
+4. Set `{{authToken}}` to `TEACHER_AUTH_TOKEN`, `{{guestToken}}` to `GUEST_AUTH_TOKEN` and `{{adminToken}}` to the independent `ADMIN_AUTH_TOKEN` from `.env`. All three need at least 32 characters and must be different. The consumer token sets the maximum audience: the guest token asking with `"audience": "teacher"` gets `403 AUDIENCE_NOT_ALLOWED` (see *Questions › 03*).
+5. `/api/v1/admin` exists only when `ADMIN_AUTH_TOKEN` is configured; otherwise every admin URL returns 404. `AUTH_DISABLED=true` never disables admin authentication. Consumer tokens are not accepted there.
 6. After changing source URLs, titles, or audiences, use a new `sourceId` from the actual registration response instead of assuming IDs are stable across environments.
 
 ## Working with Sources

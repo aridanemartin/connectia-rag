@@ -12,6 +12,7 @@ import {
   type IndexingComposition,
 } from "../../src/documents/indexing.service.js";
 import { startServer } from "../../src/server.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
 const roots: string[] = [];
@@ -53,7 +54,7 @@ async function startActivityServer(
   roots.push(root);
   const config = {
     ...loadConfig({
-      AUTH_TOKEN,
+      ...consumerTokenEnv(AUTH_TOKEN),
       DATABASE_PATH: join(root, "connectia.sqlite"),
     }),
     PORT: 0,
@@ -266,7 +267,7 @@ describe("production route activity shutdown", () => {
     roots.push(root);
     const config = {
       ...loadConfig({
-        AUTH_TOKEN,
+        ...consumerTokenEnv(AUTH_TOKEN),
         DATABASE_PATH: join(root, "connectia.sqlite"),
       }),
       PORT: 0,
