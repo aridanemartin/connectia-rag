@@ -25,6 +25,7 @@ import type {
   NewSource,
   Source,
 } from "../../src/sources/sources.types.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
 const ADMIN_AUTH_TOKEN = "test-admin-token-with-at-least-32-characters";
@@ -65,7 +66,7 @@ function setup(
   } = {},
 ) {
   const config = loadConfig({
-    AUTH_TOKEN,
+    ...consumerTokenEnv(AUTH_TOKEN),
     ADMIN_AUTH_TOKEN: options.adminToken,
     AUTH_DISABLED: options.authDisabled ? "true" : "false",
     DATABASE_PATH: ":memory:",
@@ -220,10 +221,13 @@ describe("admin authentication", () => {
     expect(response.body.error.code).toBe("UNAUTHORIZED");
   });
 
-  it("rejects an ADMIN_AUTH_TOKEN equal to AUTH_TOKEN", () => {
+  it("rejects an ADMIN_AUTH_TOKEN equal to the teacher consumer token", () => {
     expect(() =>
-      loadConfig({ AUTH_TOKEN, ADMIN_AUTH_TOKEN: AUTH_TOKEN }),
-    ).toThrow();
+      loadConfig({
+        ...consumerTokenEnv(AUTH_TOKEN),
+        ADMIN_AUTH_TOKEN: AUTH_TOKEN,
+      }),
+    ).toThrow(/ADMIN_AUTH_TOKEN debe ser distinto/);
   });
 });
 

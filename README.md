@@ -19,13 +19,13 @@ cd connectia-rag
 
 ## 1. Configuration
 
-Copy `.env.example` to `.env` and set a strong public `AUTH_TOKEN` (32 characters or more). An independent `ADMIN_AUTH_TOKEN` is optional but required to use the admin API and the Bruno Admin collection. If configured, it must also be at least 32 characters and **different** from `AUTH_TOKEN`.
+Copy `.env.example` to `.env` and set two strong **consumer tokens** (32 characters or more each, different from each other): `GUEST_AUTH_TOKEN` and `TEACHER_AUTH_TOKEN`. The token sets the maximum audience a consumer may declare (see [ADR 0002](docs/adr/0002-el-token-de-consumidor-fija-la-audiencia-maxima.md)): the guest token may only ask with `"audience": "guest"`, and asking as `teacher` with it returns `403 AUDIENCE_NOT_ALLOWED`; the teacher token may ask as either. An independent `ADMIN_AUTH_TOKEN` is optional but required to use the admin API and the Bruno Admin collection. If configured, it must also be at least 32 characters and **different** from both consumer tokens.
 
 ```bash
 cp .env.example .env
 ```
 
-The public token and admin token are never interchangeable. Without `ADMIN_AUTH_TOKEN`, every `/api/v1/admin` request returns 404. `AUTH_DISABLED=true` never opens admin or public HTTP endpoints.
+Consumer tokens and the admin token are never interchangeable. Without `ADMIN_AUTH_TOKEN`, every `/api/v1/admin` request returns 404. `AUTH_DISABLED=true` never opens admin or public HTTP endpoints.
 
 Sources use `SOURCE_ALLOWED_HOSTS`, fetch timeouts, maximum response bytes, failure thresholds, and a fixed hourly interval configured through the six `SOURCE_*` values in `.env.example`. The default allow-list is Google Sites, Google Docs, and `*.googleusercontent.com`.
 
@@ -139,11 +139,11 @@ Response: `{ documentId, versionId, state: "ACTIVE" }`. The operation replaces a
 
 ## 7. Questions
 
-Audience is hierarchical: **guest ⊂ teacher**. Each request declares `audience` (`guest` by default): a guest sees only guest Sources, and a teacher sees guest + teacher Sources. `LifecycleService` maps visible audiences to ACTIVE Version IDs using SQLite's current Source audience. Qdrant always filters retrieval by those IDs, without reindexing an audience edit.
+Audience is hierarchical: **guest ⊂ teacher**. Each request declares `audience` (`guest` by default): a guest sees only guest Sources, and a teacher sees guest + teacher Sources. The declared audience may not exceed the consumer token's maximum (`GUEST_AUTH_TOKEN` → guest, `TEACHER_AUTH_TOKEN` → teacher); otherwise the API answers `403 AUDIENCE_NOT_ALLOWED` without asking the model. `LifecycleService` maps visible audiences to ACTIVE Version IDs using SQLite's current Source audience. Qdrant always filters retrieval by those IDs, without reindexing an audience edit.
 
 ```bash
 curl http://localhost/api/v1/questions \
-  -H "Authorization: Bearer $(grep '^AUTH_TOKEN=' .env | cut -d= -f2)" \
+  -H "Authorization: Bearer $(grep '^GUEST_AUTH_TOKEN=' .env | cut -d= -f2)" \
   -H "Content-Type: application/json" \
   -d '{"question":"¿Cuál es el horario del curso de especialización en Ciberseguridad?","audience":"guest"}'
 ```

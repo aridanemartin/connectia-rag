@@ -3,6 +3,7 @@ import { loadConfig } from "../../src/config/env.js";
 import type { Clock } from "../../src/shared/shared.types.js";
 import { SourceScheduler } from "../../src/sources/source-scheduler.js";
 import type { CheckResult } from "../../src/sources/sources.types.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const clock: Clock = { now: () => new Date("2026-11-29T10:00:00.000Z") };
 
@@ -23,8 +24,9 @@ function result(sourceId: string): CheckResult {
 describe("SourceScheduler", () => {
   it("uses the exact hourly default interval", () => {
     expect(
-      loadConfig({ AUTH_TOKEN: "test-auth-token-with-at-least-32-characters" })
-        .SOURCE_CHECK_INTERVAL_MS,
+      loadConfig(
+        consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
+      ).SOURCE_CHECK_INTERVAL_MS,
     ).toBe(3_600_000);
   });
 

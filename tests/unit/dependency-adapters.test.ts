@@ -6,6 +6,7 @@ import {
   QdrantVectorStore,
 } from "../../src/rag/qdrant-vector-store.js";
 import type { ChunkPayload } from "../../src/rag/vector-store.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const qdrantConstructor = vi.hoisted(() => vi.fn());
 
@@ -18,7 +19,7 @@ vi.mock("@qdrant/js-client-rest", () => ({
 }));
 
 const config = loadConfig({
-  AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+  ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
   QDRANT_COLLECTION: "connectia_chunks",
   EMBEDDING_DIMENSIONS: "2",
   OLLAMA_CHAT_MODEL: "gemma3:12b",
@@ -95,7 +96,7 @@ function ollamaTags(models: string[]): Response {
 describe("QdrantVectorStore", () => {
   it("configures the default client with the dependency deadline", () => {
     const timeoutConfig = loadConfig({
-      AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
       QDRANT_URL: "http://qdrant.internal:6333",
       DEPENDENCY_TIMEOUT_MS: "25",
     });
@@ -312,7 +313,7 @@ describe("OllamaProvider", () => {
   it("aborts a stalled tag request at the dependency deadline", async () => {
     vi.useFakeTimers();
     const timeoutConfig = loadConfig({
-      AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
       DEPENDENCY_TIMEOUT_MS: "25",
     });
     const stalledFetch = vi.fn(
@@ -356,7 +357,7 @@ describe("OllamaProvider", () => {
   it("keeps the abort deadline active while the response body is consumed", async () => {
     vi.useFakeTimers();
     const timeoutConfig = loadConfig({
-      AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
       DEPENDENCY_TIMEOUT_MS: "25",
     });
     let ollamaSignal: AbortSignal | undefined;

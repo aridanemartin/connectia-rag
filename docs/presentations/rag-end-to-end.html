@@ -1095,7 +1095,7 @@ const ARCH_NODES = {
   admin: { x: 20, y: 80, w: 150, h: 60, kind: "actor", k: "ACTOR", t: "Admin", s: "Bruno · curl",
     info: "Persona que gestiona las Fuentes con el token ADMIN_AUTH_TOKEN. Da de alta URLs, fuerza comprobaciones y revisa Versiones pendientes.", file: "bruno/Admin/*" },
   client: { x: 20, y: 440, w: 150, h: 60, kind: "actor", k: "ACTOR", t: "Cliente", s: "web · app · Bruno",
-    info: "Quien hace preguntas con el token AUTH_TOKEN e indica la audiencia (guest o teacher).", file: "bruno/Questions/*" },
+    info: "Quien hace preguntas con su Token de consumidor (GUEST_AUTH_TOKEN o TEACHER_AUTH_TOKEN) e indica la audiencia; el token fija la Audiencia máxima y pedir más devuelve 403.", file: "bruno/Questions/*" },
   caddy: { x: 196, y: 255, w: 118, h: 70, kind: "ext", k: "PROXY", t: "Caddy", s: ":80 / :443 · TLS",
     info: "Necesitamos un proxy para crear una única puerta pública de producción: Docker y el firewall solo exponen Caddy (80/443); la API, Qdrant y Ollama quedan en la red privada de Compose. Qué aporta: emite y renueva el certificado HTTPS cuando SITE_ADDRESS es un dominio, comprime respuestas, limita el cuerpo a 25 MB, bloquea /internal/* y propaga X-Request-Id para correlacionar logs. Si publicásemos Node directamente tendríamos que abrir su puerto y resolver HTTPS y esos controles dentro de la aplicación. No es necesario para el RAG ni actúa como balanceador (solo hay una API): es el borde de seguridad y operación.", file: "Caddyfile · compose.yaml" },
   adminRoutes: { x: 360, y: 70, w: 160, h: 56, kind: "api", k: "RUTAS", t: "Rutas admin", s: "/api/v1/admin/*",
@@ -1269,7 +1269,7 @@ const LIFELINES = [
 ];
 const SEQS = {
   ask: [
-    ["user", "api", "POST /api/v1/questions", "", "Cuerpo { question: \"¿Hasta cuándo puedo pedir plaza en el curso de Python?\", audience: \"guest\" } con Authorization: Bearer <AUTH_TOKEN>. La ruta valida token y cuerpo."],
+    ["user", "api", "POST /api/v1/questions", "", "Cuerpo { question: \"¿Hasta cuándo puedo pedir plaza en el curso de Python?\", audience: \"guest\" } con Authorization: Bearer <GUEST_AUTH_TOKEN>. La ruta valida el token, el cuerpo y que la audiencia no supere la del token."],
     ["api", "sqlite", "SELECT Versiones ACTIVE (guest)", "", "visibleAudiences(\"guest\") → [\"guest\"]. La consulta une document_versions con sources y filtra por state = 'ACTIVE'."],
     ["sqlite", "api", "8 versionIds", "", "Las ocho Fuentes son guest, así que entran todas. Esta lista es el único universo de búsqueda."],
     ["api", "ollama", "POST /api/embed (qwen3-embedding)", "", "embedQuery(question): la pregunta se vectoriza con el mismo modelo que los chunks."],

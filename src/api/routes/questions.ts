@@ -7,6 +7,7 @@ import {
   ActivityNotAcceptedError,
   type ActivityTracker,
 } from "../../shared/activity-tracker.js";
+import { isAudienceAllowed } from "../../sources/audience.js";
 import { audiences } from "../../sources/sources.types.js";
 import type { QuestionRouteDependencies } from "../api.types.js";
 import { AppError } from "../errors.js";
@@ -87,6 +88,18 @@ function canonicalHandler(deps: QuestionRouteDependencies): RequestHandler {
             400,
             "QUESTION_INVALID",
             "La pregunta debe tener entre 1 y 1000 caracteres.",
+          );
+        }
+        if (
+          !isAudienceAllowed(
+            parsed.data.audience,
+            request.maxAudience ?? "guest",
+          )
+        ) {
+          throw new AppError(
+            403,
+            "AUDIENCE_NOT_ALLOWED",
+            "La Audiencia solicitada supera la permitida para este token.",
           );
         }
         const allowedVersionIds = deps.lifecycle.allowedActiveVersions(

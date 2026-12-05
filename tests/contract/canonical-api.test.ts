@@ -21,6 +21,7 @@ import type {
   ExtractedLink,
   NewSource,
 } from "../../src/sources/sources.types.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
 const ADMIN_AUTH_TOKEN = "test-admin-token-with-at-least-32-characters";
@@ -101,7 +102,7 @@ function fakeVectorStore() {
 
 function testConfig() {
   return loadConfig({
-    AUTH_TOKEN,
+    ...consumerTokenEnv(AUTH_TOKEN),
     ADMIN_AUTH_TOKEN,
     DATABASE_PATH: ":memory:",
   });

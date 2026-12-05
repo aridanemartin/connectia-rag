@@ -20,6 +20,7 @@ import { SourceRepository } from "../../src/persistence/repositories/source.repo
 import type { Clock } from "../../src/shared/clock.js";
 import type { Audience } from "../../src/sources/sources.types.js";
 import { CleanupWorker } from "../../src/workers/cleanup.worker.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 class MutableClock implements Clock {
   constructor(private current: Date) {}
@@ -521,7 +522,7 @@ function testConfig() {
   return {
     PORT: 3000,
     LOG_LEVEL: "silent" as const,
-    AUTH_TOKEN,
+    ...consumerTokenEnv(AUTH_TOKEN),
     ADMIN_AUTH_TOKEN,
     AUTH_DISABLED: false,
     DATABASE_PATH: ":memory:",

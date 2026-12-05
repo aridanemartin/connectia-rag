@@ -66,8 +66,10 @@ cp .env.example .env
 Edit `.env` with your values:
 
 ```ini
-# Required: set a strong, unique token (at least 32 characters)
-AUTH_TOKEN=replace-with-a-secret-token-of-at-least-32-characters
+# Required: two different consumer tokens (at least 32 characters each).
+# The guest token may only ask as "guest"; the teacher token as either.
+GUEST_AUTH_TOKEN=replace-with-a-guest-secret-token-of-at-least-32-characters
+TEACHER_AUTH_TOKEN=replace-with-a-teacher-secret-token-of-at-least-32-chars
 
 # Optional: set the domain for automatic TLS
 SITE_ADDRESS=rag.example.com
@@ -119,7 +121,7 @@ curl http://localhost/health/live
 curl http://localhost/health/ready
 
 # Authenticated API check
-curl -H "Authorization: Bearer $(grep AUTH_TOKEN .env | cut -d= -f2)" \
+curl -H "Authorization: Bearer $(grep '^GUEST_AUTH_TOKEN=' .env | cut -d= -f2)" \
   http://localhost/api/v1/questions \
   -d '{"question":"¿Cuál es el horario?"}' -H "Content-Type: application/json"
 ```
@@ -212,7 +214,7 @@ docker compose logs api
 ```
 
 Common causes:
-- Missing or invalid `.env` file (especially `AUTH_TOKEN`)
+- Missing or invalid `.env` file (especially `GUEST_AUTH_TOKEN` / `TEACHER_AUTH_TOKEN`)
 - Port 3000 already in use
 - Qdrant or Ollama not yet healthy
 

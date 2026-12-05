@@ -15,7 +15,10 @@
 import autocannon from "autocannon";
 
 const TARGET = process.argv[2] ?? "http://localhost:3000";
-const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
+// Teacher consumer token of the target server (may ask with any audience).
+const AUTH_TOKEN =
+  process.env.TEACHER_AUTH_TOKEN ??
+  "test-auth-token-with-at-least-32-characters";
 const RSS_TOLERANCE = 0.2; // 20%
 
 /** The request mix for the load test — questions + health checks */

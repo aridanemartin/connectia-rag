@@ -12,6 +12,7 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import { QdrantVectorStore } from "../../src/rag/qdrant-vector-store.js";
 import type { VectorPoint } from "../../src/rag/vector-store.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 import {
   type QdrantTestContext,
   startQdrantTestContext,
@@ -37,7 +38,7 @@ function testConfig(
   return {
     PORT: 3000,
     LOG_LEVEL: "silent" as const,
-    AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+    ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
     AUTH_DISABLED: false,
     DATABASE_PATH: ":memory:",
     OLLAMA_BASE_URL: "http://localhost:11434",

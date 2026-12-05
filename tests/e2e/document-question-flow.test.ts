@@ -22,6 +22,7 @@ import { GenerationGate } from "../../src/rag/generation-gate.js";
 import { QuestionService } from "../../src/rag/question.service.js";
 import { ActivityTracker } from "../../src/shared/activity-tracker.js";
 import type { Clock } from "../../src/shared/clock.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 import {
   type FakeOllamaServer,
   startFakeOllamaServer,
@@ -45,7 +46,7 @@ function testConfig(ollamaUrl: string) {
   return loadConfig({
     PORT: "3000",
     LOG_LEVEL: "silent",
-    AUTH_TOKEN,
+    ...consumerTokenEnv(AUTH_TOKEN),
     AUTH_DISABLED: "false",
     DATABASE_PATH: ":memory:",
     OLLAMA_BASE_URL: ollamaUrl,

@@ -1,0 +1,32 @@
+meta {
+  name: Guest token asking as teacher (403)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/questions
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "question": "¿Cuál es el plazo de matrícula de nuevo ingreso en ciclos formativos?",
+    "audience": "teacher"
+  }
+}
+
+auth:bearer {
+  token: {{guestToken}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.error.code: eq AUDIENCE_NOT_ALLOWED
+}

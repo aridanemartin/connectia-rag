@@ -7,9 +7,10 @@ import {
   type ReadinessCheck,
   ReadinessService,
 } from "../../src/health/readiness.service.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const config = loadConfig({
-  AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+  ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
   EMBEDDING_DIMENSIONS: "2",
 });
 
@@ -117,7 +118,7 @@ describe("ReadinessService", () => {
     const lateVectorFailure = Promise.withResolvers<never>();
     const stalledModelHealth = new Promise<never>(() => {});
     const timeoutConfig = loadConfig({
-      AUTH_TOKEN: "test-auth-token-with-at-least-32-characters",
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
       EMBEDDING_DIMENSIONS: "2",
       DEPENDENCY_TIMEOUT_MS: "25",
     });

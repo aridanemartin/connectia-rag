@@ -11,3 +11,14 @@ export function visibleAudiences(audience: Audience): Audience[] {
   }
   return ["guest"];
 }
+
+/**
+ * Whether a caller whose consumer token allows up to `maximum` may declare
+ * `requested`. Audiences are ordered from most public to most restricted.
+ */
+export function isAudienceAllowed(
+  requested: Audience,
+  maximum: Audience,
+): boolean {
+  return audiences.indexOf(requested) <= audiences.indexOf(maximum);
+}

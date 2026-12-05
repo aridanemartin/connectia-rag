@@ -9,6 +9,7 @@ import { closeDatabase, openDatabase } from "../../src/persistence/database.js";
 import { migrate } from "../../src/persistence/migrate.js";
 import { DiagnosticsRepository } from "../../src/persistence/repositories/diagnostics.repository.js";
 import type { Clock } from "../../src/shared/clock.js";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 class MutableClock implements Clock {
   constructor(private current: Date) {}
@@ -142,7 +143,11 @@ describe("CLI", () => {
 
     const exitCode = await runDiagnosticsCli(
       ["list"],
-      { AUTH_TOKEN, DIAGNOSTICS_ENABLED: "false", DATABASE_PATH: ":memory:" },
+      {
+        ...consumerTokenEnv(AUTH_TOKEN),
+        DIAGNOSTICS_ENABLED: "false",
+        DATABASE_PATH: ":memory:",
+      },
       io,
     );
 
@@ -180,7 +185,7 @@ describe("CLI", () => {
     const exitCode = await runDiagnosticsCli(
       ["list", "--limit", "500"],
       {
-        AUTH_TOKEN,
+        ...consumerTokenEnv(AUTH_TOKEN),
         DIAGNOSTICS_ENABLED: "true",
         DATABASE_PATH: databasePath,
         DIAGNOSTICS_TTL_HOURS: "24",
@@ -219,7 +224,7 @@ describe("CLI", () => {
     const exitCode = await runDiagnosticsCli(
       ["purge"],
       {
-        AUTH_TOKEN,
+        ...consumerTokenEnv(AUTH_TOKEN),
         DIAGNOSTICS_ENABLED: "true",
         DATABASE_PATH: databasePath,
         DIAGNOSTICS_TTL_HOURS: "24",

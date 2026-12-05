@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
 const roots: string[] = [];
@@ -40,7 +41,7 @@ describe("server direct entrypoint", () => {
       cwd: resolve("."),
       env: {
         ...process.env,
-        AUTH_TOKEN,
+        ...consumerTokenEnv(AUTH_TOKEN),
         DATABASE_PATH: join(root, "connectia.sqlite"),
         PORT: String(port),
       },
