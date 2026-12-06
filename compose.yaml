@@ -82,9 +82,10 @@ services:
         ollama pull "${OLLAMA_CHAT_MODEL:-gemma3:12b}"
         ollama pull "${OLLAMA_EMBEDDING_MODEL:-qwen3-embedding:0.6b}"
         # Load both models into memory before the API starts, so the first
-        # question does not pay for a cold load.
-        ollama run "${OLLAMA_EMBEDDING_MODEL:-qwen3-embedding:0.6b}" "precarga" > /dev/null
+        # question does not pay for a cold load. Chat first: loading it after
+        # the embedding model makes Ollama evict the embedding model.
         ollama run "${OLLAMA_CHAT_MODEL:-gemma3:12b}" "" > /dev/null
+        ollama run "${OLLAMA_EMBEDDING_MODEL:-qwen3-embedding:0.6b}" "precarga" > /dev/null
         echo "Todos los modelos están listos"
     restart: "no"
 
