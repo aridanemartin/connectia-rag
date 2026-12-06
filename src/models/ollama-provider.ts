@@ -7,6 +7,7 @@ import type {
   ModelHealth,
   ModelProvider,
   OllamaProviderDependencies,
+  ResolvedOllamaDependencies,
 } from "./models.types.js";
 
 export type { ChatBoundary, EmbeddingsBoundary, OllamaProviderDependencies };
@@ -137,32 +138,41 @@ function readModelTags(value: unknown): Set<string> | undefined {
  * methods: embedDocuments, embedQuery, decide, health.
  */
 export class OllamaProvider implements ModelProvider {
-  private readonly deps: OllamaProviderDependencies;
+  private readonly deps: ResolvedOllamaDependencies;
 
   constructor(
     private readonly config: AppConfig,
     deps?: OllamaProviderDependencies,
   ) {
-    const boundedFetch = withTimeout(
-      deps?.fetch ?? fetch,
+    const baseFetch = deps?.fetch ?? fetch;
+    const dependencyFetch = withTimeout(
+      baseFetch,
       config.DEPENDENCY_TIMEOUT_MS,
     );
-    this.deps = deps
-      ? { ...deps, fetch: boundedFetch }
-      : ({
-          fetch: boundedFetch,
-          chat: new ChatOllama({
-            baseUrl: config.OLLAMA_BASE_URL,
-            model: config.OLLAMA_CHAT_MODEL,
-            fetch: boundedFetch,
-          }) as ChatBoundary,
-          embeddings: new OllamaEmbeddings({
-            baseUrl: config.OLLAMA_BASE_URL,
-            model: config.OLLAMA_EMBEDDING_MODEL,
-            dimensions: config.EMBEDDING_DIMENSIONS,
-            fetch: boundedFetch,
-          }),
-        } satisfies OllamaProviderDependencies);
+    // Generation (and a cold model load before it) takes far longer than a
+    // health probe, so chat gets its own, longer deadline.
+    const generationFetch = withTimeout(
+      baseFetch,
+      config.GENERATION_TIMEOUT_MS,
+    );
+    this.deps = {
+      fetch: dependencyFetch,
+      chat:
+        deps?.chat ??
+        (new ChatOllama({
+          baseUrl: config.OLLAMA_BASE_URL,
+          model: config.OLLAMA_CHAT_MODEL,
+          fetch: generationFetch,
+        }) as ChatBoundary),
+      embeddings:
+        deps?.embeddings ??
+        new OllamaEmbeddings({
+          baseUrl: config.OLLAMA_BASE_URL,
+          model: config.OLLAMA_EMBEDDING_MODEL,
+          dimensions: config.EMBEDDING_DIMENSIONS,
+          fetch: dependencyFetch,
+        }),
+    };
   }
 
   embedDocuments(texts: string[]): Promise<number[][]> {
