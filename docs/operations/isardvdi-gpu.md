@@ -2,6 +2,8 @@
 
 How the RAG runs on the provisional IsardVDI desktop with an NVIDIA L40S.
 For a generic Ubuntu host without a GPU, see [ubuntu-server.md](ubuntu-server.md).
+For students, [the server presentation](../presentations/servidor-gpu.html)
+explains every concept involved, from SSH and DNS to Docker and the GPU.
 
 ## The host
 
