@@ -1,6 +1,6 @@
-import type { DiagnosticEntry } from "../persistence/persistence.types.js";
-import type { DiagnosticsRepository } from "../persistence/repositories/diagnostics.repository.js";
+import type { DiagnosticEntry } from "../infra/persistence/persistence.types.js";
 import type { Clock } from "../shared/shared.types.js";
+import type { DiagnosticsRepository } from "./diagnostics.repository.js";
 
 export interface DiagnosticRecordInput {
   requestId: string;

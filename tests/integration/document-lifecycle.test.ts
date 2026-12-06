@@ -3,6 +3,9 @@ import pino from "pino";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/api/app.js";
+import { CleanupRepository } from "../../src/documents/cleanup.repository.js";
+import { CleanupWorker } from "../../src/documents/cleanup.worker.js";
+import { DocumentRepository } from "../../src/documents/document.repository.js";
 import {
   InvalidStateTransitionError,
   PersistenceNotFoundError,
@@ -12,14 +15,11 @@ import {
   closeDatabase,
   type DatabaseConnection,
   openDatabase,
-} from "../../src/persistence/database.js";
-import { migrate } from "../../src/persistence/migrate.js";
-import { CleanupRepository } from "../../src/persistence/repositories/cleanup.repository.js";
-import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
-import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
+} from "../../src/infra/persistence/database.js";
+import { migrate } from "../../src/infra/persistence/migrate.js";
 import type { Clock } from "../../src/shared/clock.js";
+import { SourceRepository } from "../../src/sources/source.repository.js";
 import type { Audience } from "../../src/sources/sources.types.js";
-import { CleanupWorker } from "../../src/workers/cleanup.worker.js";
 import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 class MutableClock implements Clock {

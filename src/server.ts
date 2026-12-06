@@ -2,8 +2,8 @@ import { realpathSync } from "node:fs";
 import type { Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import { type AppDependencies, createApp } from "./api/app.js";
+import { createIndexingComposition } from "./composition/composition.js";
 import { loadConfig } from "./config/env.js";
-import { createIndexingComposition } from "./documents/indexing.service.js";
 import type {
   ApplicationFactory,
   DirectExecutionInput,

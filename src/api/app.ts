@@ -5,7 +5,7 @@ import { loadConfig } from "../config/env.js";
 import { collectRuntimeMetrics } from "../diagnostics/runtime-metrics.js";
 import type { LifecycleReader } from "../documents/document.types.js";
 import { createDefaultReadiness } from "../health/readiness.service.js";
-import type { QuestionService } from "../rag/question.service.js";
+import type { QuestionService } from "../questions/question.service.js";
 import { ActivityTracker } from "../shared/activity-tracker.js";
 import type { AppDependencies } from "./api.types.js";
 import { AppError } from "./errors.js";
@@ -14,10 +14,10 @@ import { authenticateAdmin } from "./middleware/authenticate-admin.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { createOpenApiDocument, createSwaggerUiHtml } from "./openapi.js";
-import { createAdminRouter } from "./routes/admin.js";
-import { createHealthRouter } from "./routes/health.js";
-import { createInternalMetricsRouter } from "./routes/internal-metrics.js";
-import { createQuestionsRouter } from "./routes/questions.js";
+import { createAdminRouter } from "./routes/admin.routes.js";
+import { createHealthRouter } from "./routes/health.routes.js";
+import { createInternalMetricsRouter } from "./routes/internal-metrics.routes.js";
+import { createQuestionsRouter } from "./routes/questions.routes.js";
 
 export type { AppDependencies } from "./api.types.js";
 

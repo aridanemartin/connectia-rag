@@ -4,19 +4,19 @@ import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/api/app.js";
 import { loadConfig } from "../../src/config/env.js";
+import { DocumentRepository } from "../../src/documents/document.repository.js";
 import { LifecycleService } from "../../src/documents/lifecycle.service.js";
+import { GenerationGate } from "../../src/infra/models/generation-gate.js";
 import {
   closeDatabase,
   type DatabaseConnection,
   openDatabase,
-} from "../../src/persistence/database.js";
-import { migrate } from "../../src/persistence/migrate.js";
-import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
-import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
-import { GenerationGate } from "../../src/rag/generation-gate.js";
-import { QuestionService } from "../../src/rag/question.service.js";
-import type { SearchHit } from "../../src/rag/vector-store.js";
+} from "../../src/infra/persistence/database.js";
+import { migrate } from "../../src/infra/persistence/migrate.js";
+import type { SearchHit } from "../../src/infra/vector-store/vector-store.js";
+import { QuestionService } from "../../src/questions/question.service.js";
 import type { Clock } from "../../src/shared/clock.js";
+import { SourceRepository } from "../../src/sources/source.repository.js";
 import type {
   ExtractedLink,
   NewSource,

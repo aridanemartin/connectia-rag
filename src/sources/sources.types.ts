@@ -1,9 +1,9 @@
-import type { DatabaseConnection } from "../persistence/persistence.types.js";
-import type { DocumentRepository } from "../persistence/repositories/document.repository.js";
-import type { IndexingJobRepository } from "../persistence/repositories/indexing-job.repository.js";
-import type { SourceRepository } from "../persistence/repositories/source.repository.js";
+import type { DocumentRepository } from "../documents/document.repository.js";
+import type { IndexingJobRepository } from "../documents/indexing-job.repository.js";
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
 import type { Clock } from "../shared/shared.types.js";
 import type { SafeFetcher } from "./safe-fetcher.js";
+import type { SourceRepository } from "./source.repository.js";
 import type { SourceCheckService } from "./source-check.service.js";
 
 export const sourceKinds = ["google_sites", "google_doc"] as const;

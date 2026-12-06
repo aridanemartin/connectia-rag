@@ -5,19 +5,19 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/api/app.js";
 import { loadConfig } from "../../src/config/env.js";
+import { DocumentRepository } from "../../src/documents/document.repository.js";
+import { IndexingJobRepository } from "../../src/documents/indexing-job.repository.js";
 import { LifecycleService } from "../../src/documents/lifecycle.service.js";
 import {
   closeDatabase,
   type DatabaseConnection,
   openDatabase,
-} from "../../src/persistence/database.js";
-import { migrate } from "../../src/persistence/migrate.js";
-import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
-import { IndexingJobRepository } from "../../src/persistence/repositories/indexing-job.repository.js";
-import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
+} from "../../src/infra/persistence/database.js";
+import { migrate } from "../../src/infra/persistence/migrate.js";
 import { ActivityTracker } from "../../src/shared/activity-tracker.js";
 import type { Clock } from "../../src/shared/clock.js";
 import type { SafeFetcher } from "../../src/sources/safe-fetcher.js";
+import { SourceRepository } from "../../src/sources/source.repository.js";
 import { SourceCheckService } from "../../src/sources/source-check.service.js";
 import type {
   CheckResult,

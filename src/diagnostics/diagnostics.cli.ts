@@ -1,9 +1,9 @@
 import { loadConfig } from "../config/env.js";
-import { closeDatabase, openDatabase } from "../persistence/database.js";
-import { migrate } from "../persistence/migrate.js";
-import { DiagnosticsRepository } from "../persistence/repositories/diagnostics.repository.js";
+import { closeDatabase, openDatabase } from "../infra/persistence/database.js";
+import { migrate } from "../infra/persistence/migrate.js";
 import { isDirectExecution } from "../server.js";
 import { systemClock } from "../shared/clock.js";
+import { DiagnosticsRepository } from "./diagnostics.repository.js";
 import { DiagnosticsService } from "./diagnostics.service.js";
 import type { DiagnosticsCliIO } from "./diagnostics.types.js";
 

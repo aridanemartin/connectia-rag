@@ -2,27 +2,27 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DocumentRepository } from "../../src/documents/document.repository.js";
+import { IndexingWorker } from "../../src/documents/indexing.worker.js";
+import { IndexingJobRepository } from "../../src/documents/indexing-job.repository.js";
 import { SectionChunker } from "../../src/documents/section-chunker.js";
 import {
   closeDatabase,
   type DatabaseConnection,
   openDatabase,
-} from "../../src/persistence/database.js";
-import { migrate } from "../../src/persistence/migrate.js";
-import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
-import { IndexingJobRepository } from "../../src/persistence/repositories/indexing-job.repository.js";
-import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
+} from "../../src/infra/persistence/database.js";
+import { migrate } from "../../src/infra/persistence/migrate.js";
 import type { Clock } from "../../src/shared/clock.js";
 import {
   contentHashOf,
   normalizedDocumentText,
 } from "../../src/sources/content-hash.js";
 import { extractorFor } from "../../src/sources/extractors.js";
+import { SourceRepository } from "../../src/sources/source.repository.js";
 import type {
   ExtractedBlock,
   ExtractedDocument,
 } from "../../src/sources/sources.types.js";
-import { IndexingWorker } from "../../src/workers/indexing.worker.js";
 
 class MutableClock implements Clock {
   constructor(private current: Date) {}

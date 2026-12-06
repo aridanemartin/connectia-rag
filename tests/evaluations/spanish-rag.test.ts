@@ -12,11 +12,11 @@
 
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { loadConfig } from "../../src/config/env.js";
 import {
   createIndexingComposition,
   type IndexingComposition,
-} from "../../src/documents/indexing.service.js";
+} from "../../src/composition/composition.js";
+import { loadConfig } from "../../src/config/env.js";
 import type { Clock } from "../../src/shared/shared.types.js";
 import { toFetchUrl } from "../../src/sources/source-url.js";
 import type { FixtureSource } from "../../src/sources/sources.types.js";

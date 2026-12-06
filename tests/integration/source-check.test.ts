@@ -1,18 +1,18 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DocumentRepository } from "../../src/documents/document.repository.js";
+import { IndexingJobRepository } from "../../src/documents/indexing-job.repository.js";
 import {
   closeDatabase,
   type DatabaseConnection,
   openDatabase,
-} from "../../src/persistence/database.js";
-import { migrate } from "../../src/persistence/migrate.js";
-import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
-import { IndexingJobRepository } from "../../src/persistence/repositories/indexing-job.repository.js";
-import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
+} from "../../src/infra/persistence/database.js";
+import { migrate } from "../../src/infra/persistence/migrate.js";
 import type { Clock } from "../../src/shared/clock.js";
 import { contentHashOf } from "../../src/sources/content-hash.js";
 import { extractorFor } from "../../src/sources/extractors.js";
 import { SafeFetcher } from "../../src/sources/safe-fetcher.js";
+import { SourceRepository } from "../../src/sources/source.repository.js";
 import { SourceCheckService } from "../../src/sources/source-check.service.js";
 import type { ExtractedDocument } from "../../src/sources/sources.types.js";
 import { startFixtureSourceServer } from "../support/fixture-source-server.js";

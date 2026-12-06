@@ -1,16 +1,16 @@
 import type { Logger } from "pino";
 import type { AppConfig } from "../config/config.types.js";
+import type { DocumentRepository } from "../documents/document.repository.js";
 import type {
   DocumentVersionState,
   LifecycleReader,
 } from "../documents/document.types.js";
 import type { Readiness } from "../health/health.types.js";
-import type { DatabaseConnection } from "../persistence/persistence.types.js";
-import type { DocumentRepository } from "../persistence/repositories/document.repository.js";
-import type { SourceRepository } from "../persistence/repositories/source.repository.js";
-import type { QuestionService } from "../rag/question.service.js";
-import type { VectorStore } from "../rag/rag.types.js";
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
+import type { QuestionService } from "../questions/question.service.js";
+import type { VectorStore } from "../questions/questions.types.js";
 import type { ActivityTracker } from "../shared/activity-tracker.js";
+import type { SourceRepository } from "../sources/source.repository.js";
 import type { SourceCheckService } from "../sources/source-check.service.js";
 import type {
   Audience,

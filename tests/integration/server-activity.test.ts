@@ -6,11 +6,11 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/api/app.js";
 import { AppError } from "../../src/api/errors.js";
-import { loadConfig } from "../../src/config/env.js";
 import {
   createIndexingComposition,
   type IndexingComposition,
-} from "../../src/documents/indexing.service.js";
+} from "../../src/composition/composition.js";
+import { loadConfig } from "../../src/config/env.js";
 import { startServer } from "../../src/server.js";
 import { consumerTokenEnv } from "../support/consumer-tokens.js";
 

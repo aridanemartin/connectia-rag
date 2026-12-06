@@ -13,15 +13,15 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/api/app.js";
 import { loadConfig } from "../../src/config/env.js";
+import { DocumentRepository } from "../../src/documents/document.repository.js";
 import { LifecycleService } from "../../src/documents/lifecycle.service.js";
-import { openDatabase } from "../../src/persistence/database.js";
-import { migrate } from "../../src/persistence/migrate.js";
-import { DocumentRepository } from "../../src/persistence/repositories/document.repository.js";
-import { SourceRepository } from "../../src/persistence/repositories/source.repository.js";
-import { GenerationGate } from "../../src/rag/generation-gate.js";
-import { QuestionService } from "../../src/rag/question.service.js";
+import { GenerationGate } from "../../src/infra/models/generation-gate.js";
+import { openDatabase } from "../../src/infra/persistence/database.js";
+import { migrate } from "../../src/infra/persistence/migrate.js";
+import { QuestionService } from "../../src/questions/question.service.js";
 import { ActivityTracker } from "../../src/shared/activity-tracker.js";
 import type { Clock } from "../../src/shared/clock.js";
+import { SourceRepository } from "../../src/sources/source.repository.js";
 import { consumerTokenEnv } from "../support/consumer-tokens.js";
 import {
   type FakeOllamaServer,

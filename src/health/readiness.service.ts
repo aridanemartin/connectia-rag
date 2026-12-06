@@ -1,7 +1,7 @@
 import type { AppConfig } from "../config/config.types.js";
-import { OllamaProvider } from "../models/ollama-provider.js";
-import { closeDatabase, openDatabase } from "../persistence/database.js";
-import { QdrantVectorStore } from "../rag/qdrant-vector-store.js";
+import { OllamaProvider } from "../infra/models/ollama-provider.js";
+import { closeDatabase, openDatabase } from "../infra/persistence/database.js";
+import { QdrantVectorStore } from "../infra/vector-store/qdrant-vector-store.js";
 import type {
   DependencyStatus,
   Readiness,

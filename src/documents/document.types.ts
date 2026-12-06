@@ -1,10 +1,11 @@
 import type { DiagnosticsService } from "../diagnostics/diagnostics.service.js";
-import type { DatabaseConnection } from "../persistence/persistence.types.js";
-import type { DocumentRepository } from "../persistence/repositories/document.repository.js";
-import type { IndexingJobRepository } from "../persistence/repositories/indexing-job.repository.js";
-import type { SourceRepository } from "../persistence/repositories/source.repository.js";
-import type { QuestionService } from "../rag/question.service.js";
-import type { ChunkPayload, VectorStore } from "../rag/rag.types.js";
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
+import type { QuestionService } from "../questions/question.service.js";
+import type {
+  ChunkPayload,
+  VectorStore,
+} from "../questions/questions.types.js";
+import type { SourceRepository } from "../sources/source.repository.js";
 import type { SourceCheckService } from "../sources/source-check.service.js";
 import type { SourceScheduler } from "../sources/source-scheduler.js";
 import type {
@@ -14,8 +15,10 @@ import type {
   ExtractedLink,
   VersionWarning,
 } from "../sources/sources.types.js";
-import type { CleanupWorker } from "../workers/cleanup.worker.js";
-import type { IndexingWorker } from "../workers/indexing.worker.js";
+import type { CleanupWorker } from "./cleanup.worker.js";
+import type { DocumentRepository } from "./document.repository.js";
+import type { IndexingWorker } from "./indexing.worker.js";
+import type { IndexingJobRepository } from "./indexing-job.repository.js";
 import type { LifecycleService } from "./lifecycle.service.js";
 
 export const documentVersionStates = [

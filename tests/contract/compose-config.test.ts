@@ -533,7 +533,7 @@ describe("Dockerfile", () => {
     const content = readFileSync(DOCKERFILE_PATH, "utf8");
     const runner = content.slice(content.indexOf("AS runner"));
     expect(runner).toMatch(
-      /^COPY\s+--from=builder\s+\/app\/src\/persistence\/migrations\s+\.\/dist\/src\/persistence\/migrations\b/m,
+      /^COPY\s+--from=builder\s+\/app\/src\/infra\/persistence\/migrations\s+\.\/dist\/src\/infra\/persistence\/migrations\b/m,
     );
   });
 

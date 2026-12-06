@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { DiagnosticsRepository } from "../persistence/repositories/diagnostics.repository.js";
 import type { Clock } from "../shared/clock.js";
 import type { DiagnosticsRecorder } from "../shared/shared.types.js";
+import type { DiagnosticsRepository } from "./diagnostics.repository.js";
 import type {
   DiagnosticEntry,
   DiagnosticRecordInput,

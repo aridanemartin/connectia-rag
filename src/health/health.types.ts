@@ -1,5 +1,5 @@
-import type { ModelProvider } from "../models/models.types.js";
-import type { VectorStore } from "../rag/rag.types.js";
+import type { ModelProvider } from "../infra/models/models.types.js";
+import type { VectorStore } from "../questions/questions.types.js";
 
 export type DependencyStatus = "ready" | "not_ready";
 
