@@ -115,9 +115,14 @@ concurrency for the L40S:
 | `OLLAMA_NUM_PARALLEL` | 4 | Four generations share the loaded `gemma3:12b`; each slot adds KV cache, which fits easily in 46 GB. |
 | `MAX_ACTIVE_GENERATIONS` (API) | 4 | Equal to the Ollama slots, so extra requests wait in the API queue (`MAX_QUEUED_GENERATIONS`) instead of inside Ollama. |
 | `OLLAMA_MAX_LOADED_MODELS` | 2 | The chat and the embedding model stay loaded together. |
-| `OLLAMA_KEEP_ALIVE` | 24h | No cold load (~10 s) after a quiet period. |
+| `OLLAMA_KEEP_ALIVE` | -1 | Models never unload. A cold load of `gemma3:12b` takes ~22 s on this host. |
 
-The first start downloads both models (~9 GB) through `model-init`.
+The first start downloads both models (~9 GB) through `model-init`, which
+then loads them into VRAM so the first question is not a cold load.
+
+Generation has its own deadline, `GENERATION_TIMEOUT_MS` (default 60 s): with
+4 parallel slots an answer takes 4–11 s, and a cold load ~22 s, both above the
+10 s `DEPENDENCY_TIMEOUT_MS` that bounds health probes and embeddings.
 
 ## 4. Verify
 

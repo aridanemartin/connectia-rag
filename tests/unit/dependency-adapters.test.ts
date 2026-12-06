@@ -310,6 +310,51 @@ describe("QdrantVectorStore", () => {
 });
 
 describe("OllamaProvider", () => {
+  it("defaults the generation deadline to 60 seconds", () => {
+    const config = loadConfig(
+      consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
+    );
+    expect(config.GENERATION_TIMEOUT_MS).toBe(60_000);
+  });
+
+  it("bounds chat generation by GENERATION_TIMEOUT_MS instead of the dependency deadline", async () => {
+    vi.useFakeTimers();
+    const timeoutConfig = loadConfig({
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
+      DEPENDENCY_TIMEOUT_MS: "25",
+      GENERATION_TIMEOUT_MS: "100",
+    });
+    let chatSignal: AbortSignal | undefined;
+    const stalledFetch = vi.fn(
+      (_input: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          chatSignal = init?.signal ?? undefined;
+          chatSignal?.addEventListener("abort", () => {
+            reject(new Error("aborted"));
+          });
+        }),
+    );
+    const provider = new OllamaProvider(timeoutConfig, {
+      fetch: stalledFetch,
+    });
+
+    try {
+      const decision = provider
+        .decide({ system: "s", question: "q", context: [] })
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(25);
+      expect(stalledFetch).toHaveBeenCalled();
+      expect(chatSignal?.aborted).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(75);
+      expect(chatSignal?.aborted).toBe(true);
+      expect(await decision).toBeInstanceOf(Error);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("aborts a stalled tag request at the dependency deadline", async () => {
     vi.useFakeTimers();
     const timeoutConfig = loadConfig({

@@ -36,7 +36,18 @@ export interface EmbeddingsBoundary {
   embedQuery(text: string): Promise<number[]>;
 }
 
+/**
+ * Overrides for OllamaProvider. `fetch` is wrapped with the dependency
+ * deadline for health probes and embeddings, and with the generation deadline
+ * for chat; `chat` and `embeddings` default to LangChain clients built on it.
+ */
 export interface OllamaProviderDependencies {
+  fetch: typeof fetch;
+  chat?: ChatBoundary;
+  embeddings?: EmbeddingsBoundary;
+}
+
+export interface ResolvedOllamaDependencies {
   fetch: typeof fetch;
   chat: ChatBoundary;
   embeddings: EmbeddingsBoundary;

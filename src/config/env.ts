@@ -22,6 +22,7 @@ export const envSchema = z
     QDRANT_COLLECTION: z.string().min(1).default("connectia_documents"),
     EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1024),
     DEPENDENCY_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+    GENERATION_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
     MAX_ACTIVE_GENERATIONS: z.coerce.number().int().positive().default(2),
     MAX_QUEUED_GENERATIONS: z.coerce.number().int().positive().default(20),
     QUESTION_QUEUE_TIMEOUT_MS: z.coerce

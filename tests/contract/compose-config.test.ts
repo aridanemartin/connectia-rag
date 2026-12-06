@@ -326,6 +326,14 @@ describe("Docker Compose production config", () => {
     });
   });
 
+  it('service "model-init" preloads both models so the first question is not a cold load', () => {
+    const command = config.services["model-init"]?.command;
+    const script = Array.isArray(command) ? command.join(" ") : String(command);
+    const normalized = script.replace(/\$\$\{/g, "$").replace(/\$\{/g, "$");
+    const runs = normalized.match(/ollama run\b/g) ?? [];
+    expect(runs).toHaveLength(2);
+  });
+
   describe("dependency ordering", () => {
     it('service "api" waits for qdrant to be healthy', () => {
       const deps = config.services.api?.depends_on ?? {};
@@ -450,6 +458,10 @@ describe("Docker Compose GPU override", () => {
     const parallel = environmentOf("ollama").OLLAMA_NUM_PARALLEL;
     expect(parallel).toBe("4");
     expect(environmentOf("api").MAX_ACTIVE_GENERATIONS).toBe(parallel);
+  });
+
+  it("keeps the loaded models in VRAM indefinitely", () => {
+    expect(environmentOf("ollama").OLLAMA_KEEP_ALIVE).toBe("-1");
   });
 
   it("publishes no extra ports", () => {
