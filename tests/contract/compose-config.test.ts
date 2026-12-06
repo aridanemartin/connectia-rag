@@ -507,6 +507,14 @@ describe("Dockerfile", () => {
     expect(fromCount).toBeGreaterThanOrEqual(2);
   });
 
+  it("ships the SQL migrations next to the compiled migrate module", () => {
+    const content = readFileSync(DOCKERFILE_PATH, "utf8");
+    const runner = content.slice(content.indexOf("AS runner"));
+    expect(runner).toMatch(
+      /^COPY\s+--from=builder\s+\/app\/src\/persistence\/migrations\s+\.\/dist\/src\/persistence\/migrations\b/m,
+    );
+  });
+
   it("runs as a non-root user", () => {
     const content = readFileSync(DOCKERFILE_PATH, "utf8");
     expect(content).toMatch(/^USER\s+(?!root)/m);
