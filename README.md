@@ -332,16 +332,16 @@ Legacy PDF uploads and document-based lifecycle routes have been removed.
 ├── compose.yaml / compose.dev.yaml # Production and local stacks
 ├── Dockerfile / Caddyfile          # Runtime image and ingress
 ├── .env.example                    # Environment template
-├── src/
-│   ├── server.ts                   # Application and worker lifecycle
-│   ├── api/routes/admin.ts         # Sources + Versions administration
-│   ├── api/routes/questions.ts     # Audience-validated questions
-│   ├── sources/                    # Fetch, extraction, checks, scheduler, policy
-│   ├── documents/section-chunker.ts
-│   ├── persistence/                # SQLite repositories + migrations
-│   ├── rag/                        # Qdrant, prompts, citations, answers
-│   ├── models/                     # Ollama provider
-│   └── workers/                    # Indexing and cleanup
+├── src/                            # Modules by glossary concept (see AGENTS.md)
+│   ├── server.ts                   # Entry point: startup and graceful shutdown
+│   ├── composition/                # Wires concrete implementations together
+│   ├── access/                     # Audiencia and Tokens de consumidor
+│   ├── sources/                    # Fuentes + Comprobaciones: fetch, extraction, scheduler
+│   ├── documents/                  # Versiones: chunking, indexing/cleanup workers, activation, diff
+│   ├── questions/                  # Grounded answers: prompt, citations
+│   ├── api/                        # HTTP: routes/*.routes.ts, schemas/ (Zod + OpenAPI)
+│   ├── infra/                      # Adapters: persistence (SQLite + migrations), vector-store (Qdrant), models (Ollama)
+│   └── health/ diagnostics/ config/ shared/
 ├── scripts/
 │   ├── record-fixtures.ts          # Refresh real institutional HTML
 │   └── wait-for-models.ts
@@ -352,13 +352,13 @@ Legacy PDF uploads and document-based lifecycle routes have been removed.
 ├── bruno/Admin/{Sources,Versions,Seed}
 └── docs/
     ├── operations/                # Deployment and backup/restore
-    ├── adr/0001-fuentes-por-url-en-lugar-de-subida-de-pdf.md
+    ├── adr/                       # Architecture decision records
     └── superpowers/               # Historical and current design specifications
 ```
 
 ---
 
-The `src/sources/` module owns source detection, extraction, hashing, SafeFetcher, Comprobaciones, scheduler, and activation policy.
+Each folder of `src/` is named after a concept of `CONTEXT.md` (e.g. `src/sources/` for Fuentes and Comprobaciones) and owns its repositories, workers and policies; `tests/contract/architecture.test.ts` enforces the dependency rules described in `AGENTS.md` and `docs/adr/0003-modulos-por-concepto-del-glosario.md`.
 
 ## License
 

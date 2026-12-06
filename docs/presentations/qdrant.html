@@ -374,7 +374,7 @@ tr.dim td { opacity: .38; }
     </div>
     <div class="card">
       <h3>Cómo la crea el código</h3>
-<pre>// src/rag/qdrant-vector-store.ts
+<pre>// src/infra/vector-store/qdrant-vector-store.ts
 async ensureCollection(dimensions) {
   if (!exists) {
     createCollection(QDRANT_COLLECTION, {
@@ -836,7 +836,7 @@ const LIFE = [
 $("lifePipe").innerHTML = LIFE.map(([t], i) => `<button type="button" class="step" data-l="${i}" aria-pressed="${i === 0}"><span class="n">${i + 1}</span><span class="t">${esc(t)}</span></button>`).join("");
 function renderLife(i) {
   $("lifePipe").querySelectorAll("[data-l]").forEach((b, j) => { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
-  $("lifeDetail").innerHTML = `<h3>${esc(LIFE[i][0])}</h3><p>${esc(LIFE[i][1])}</p><p class="file">src/workers/indexing.worker.ts · src/workers/cleanup.worker.ts · src/persistence/repositories/document.repository.ts</p>`;
+  $("lifeDetail").innerHTML = `<h3>${esc(LIFE[i][0])}</h3><p>${esc(LIFE[i][1])}</p><p class="file">src/documents/indexing.worker.ts · src/documents/cleanup.worker.ts · src/documents/document.repository.ts</p>`;
 }
 $("lifePipe").addEventListener("click", (e) => { const b = e.target.closest("[data-l]"); if (b) renderLife(Number(b.dataset.l)); });
 renderLife(0);

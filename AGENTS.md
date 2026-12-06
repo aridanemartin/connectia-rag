@@ -85,9 +85,8 @@ export class QuestionService {
 
 ## Module Architecture
 
-> Target structure agreed on 2026-12-06. The migration from the previous
-> layout (`rag/`, `workers/`, `persistence/repositories/`) is in progress;
-> new code must already follow these rules.
+See `docs/adr/0003-modulos-por-concepto-del-glosario.md` for the reasons
+behind this layout.
 
 The top level of `src/` reads as an index: domain modules named after the
 glossary in `CONTEXT.md`, then the HTTP layer, then infrastructure adapters,
