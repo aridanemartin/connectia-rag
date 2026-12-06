@@ -332,6 +332,16 @@ describe("Docker Compose production config", () => {
     const normalized = script.replace(/\$\$\{/g, "$").replace(/\$\{/g, "$");
     const runs = normalized.match(/ollama run\b/g) ?? [];
     expect(runs).toHaveLength(2);
+    // Loading the chat model after the embedding model evicts the latter, so
+    // the chat model is loaded first.
+    const chatRun = normalized.search(
+      /ollama run "?\$OLLAMA_CHAT_MODEL|ollama run "?gemma/,
+    );
+    const embeddingRun = normalized.search(
+      /ollama run "?\$OLLAMA_EMBEDDING_MODEL|ollama run "?qwen3-embedding/,
+    );
+    expect(chatRun).toBeGreaterThanOrEqual(0);
+    expect(chatRun).toBeLessThan(embeddingRun);
   });
 
   describe("dependency ordering", () => {
