@@ -40,6 +40,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 # Copy compiled output and scripts from builder
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/scripts ./scripts
+# tsc does not copy .sql files; migrate.ts reads them beside its compiled module
+COPY --from=builder /app/src/persistence/migrations ./dist/src/persistence/migrations
 
 # Create persistent data directories
 RUN mkdir -p /data/sqlite
