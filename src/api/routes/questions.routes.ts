@@ -1,7 +1,5 @@
 import type { Request, RequestHandler, Response } from "express";
 import { Router } from "express";
-import { z } from "zod";
-import { audiences } from "../../access/access.types.js";
 import { isAudienceAllowed } from "../../access/audience.js";
 import type { LifecycleReader } from "../../documents/document.types.js";
 import type { QuestionAnswerer } from "../../questions/questions.types.js";
@@ -9,24 +7,9 @@ import { ActivityNotAcceptedError } from "../../shared/activity-tracker.js";
 import type { ActivityTracking } from "../../shared/shared.types.js";
 import type { QuestionRouteDependencies } from "../api.types.js";
 import { AppError } from "../errors.js";
+import { questionRequestSchema } from "../schemas/questions.schemas.js";
 
 export type { QuestionRouteDependencies } from "../api.types.js";
-
-export const questionBodySchema = z
-  .object({
-    question: z
-      .string()
-      .transform((value) => value.trim().normalize("NFC"))
-      .pipe(
-        z
-          .string()
-          .min(1)
-          .max(1000)
-          .refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value)),
-      ),
-    audience: z.enum(audiences).default("guest"),
-  })
-  .strict();
 
 export function mapQuestionError(error: unknown): never {
   if (typeof error !== "object" || error === null || !("code" in error)) {
@@ -80,7 +63,7 @@ function canonicalHandler(deps: QuestionRouteDependencies): RequestHandler {
   return (request: Request, response: Response, next) => {
     const execute = async () => {
       try {
-        const parsed = questionBodySchema.safeParse(request.body);
+        const parsed = questionRequestSchema.safeParse(request.body);
         if (!parsed.success) {
           throw new AppError(
             400,

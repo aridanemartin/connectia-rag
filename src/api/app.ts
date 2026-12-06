@@ -14,7 +14,8 @@ import { authenticateAdmin } from "./middleware/authenticate-admin.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { createOpenApiDocument, createSwaggerUiHtml } from "./openapi.js";
-import { createAdminRouter } from "./routes/admin.routes.js";
+import { createAdminSourcesRouter } from "./routes/admin-sources.routes.js";
+import { createAdminVersionsRouter } from "./routes/admin-versions.routes.js";
 import { createHealthRouter } from "./routes/health.routes.js";
 import { createInternalMetricsRouter } from "./routes/internal-metrics.routes.js";
 import { createQuestionsRouter } from "./routes/questions.routes.js";
@@ -103,7 +104,13 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
     if (deps.admin) {
       app.use(
         "/api/v1/admin",
-        createAdminRouter(deps.admin, activity, lifecycle, questionService),
+        createAdminSourcesRouter(deps.admin, activity),
+        createAdminVersionsRouter(
+          deps.admin,
+          activity,
+          lifecycle,
+          questionService,
+        ),
       );
     } else {
       app.use("/api/v1/admin", (_request, _response, next) => {

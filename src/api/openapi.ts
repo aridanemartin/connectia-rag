@@ -1,19 +1,27 @@
 import { readFileSync } from "node:fs";
 import {
-  extendZodWithOpenApi,
   OpenAPIRegistry,
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
-import { z } from "zod";
-import { audiences } from "../access/access.types.js";
-import { documentVersionStates } from "../documents/document.types.js";
 import {
-  checkOutcomes,
-  sourceKinds,
-  sourceStatuses,
-} from "../sources/sources.types.js";
-
-extendZodWithOpenApi(z);
+  questionRequestSchema,
+  questionResponseSchema,
+} from "./schemas/questions.schemas.js";
+import {
+  checkResultSchema,
+  createSourceRequestSchema,
+  sourceIdParamsSchema,
+  sourceSchema,
+  updateSourceRequestSchema,
+} from "./schemas/sources.schemas.js";
+import {
+  chunkViewSchema,
+  versionDiffSchema,
+  versionIdParamsSchema,
+  versionStateChangeSchema,
+  versionSummarySchema,
+} from "./schemas/versions.schemas.js";
+import { z } from "./schemas/zod.js";
 
 const swaggerUiCss = readFileSync(
   new URL(import.meta.resolve("swagger-ui-dist/swagger-ui.css")),
@@ -40,185 +48,6 @@ openApiRegistry.registerComponent("securitySchemes", "adminBearerAuth", {
   type: "http",
   scheme: "bearer",
 });
-
-const relatedLinkSchema = openApiRegistry.register(
-  "RelatedLink",
-  z
-    .object({
-      text: z.string(),
-      url: z.url(),
-    })
-    .strict(),
-);
-
-const citationSchema = openApiRegistry.register(
-  "Citation",
-  z
-    .object({
-      documentId: z.string(),
-      versionId: z.string(),
-      documentTitle: z.string(),
-      section: z.string().min(1),
-      sectionPath: z.array(z.string().min(1)),
-      academicYear: z.string(),
-      excerpt: z.string(),
-      sourceUrl: z.url(),
-      links: z.array(relatedLinkSchema),
-      checkedAt: z.iso.datetime(),
-    })
-    .strict(),
-);
-
-const questionRequestSchema = openApiRegistry.register(
-  "QuestionRequest",
-  z
-    .object({
-      question: z.string().min(1).max(1000),
-      audience: z.enum(audiences).default("guest"),
-    })
-    .strict(),
-);
-
-const questionResponseSchema = openApiRegistry.register(
-  "QuestionResponse",
-  z
-    .object({
-      status: z.enum(["found", "not_found", "ambiguous"]),
-      answer: z.string().nullable(),
-      citations: z.array(citationSchema),
-      requestId: z.string(),
-    })
-    .strict(),
-);
-
-const sourceSchema = openApiRegistry.register(
-  "Source",
-  z
-    .object({
-      id: z.uuid(),
-      documentId: z.uuid(),
-      url: z.url(),
-      fetchUrl: z.url(),
-      kind: z.enum(sourceKinds),
-      title: z.string(),
-      academicYear: z.string(),
-      audience: z.enum(audiences),
-      requiresReview: z.boolean(),
-      status: z.enum(sourceStatuses),
-      consecutiveFailures: z.number().int().nonnegative(),
-      lastFailureReason: z.string().nullable(),
-      lastCheckedAt: z.iso.datetime().nullable(),
-      lastSuccessAt: z.iso.datetime().nullable(),
-      createdAt: z.iso.datetime(),
-      updatedAt: z.iso.datetime(),
-    })
-    .strict(),
-);
-const createSourceRequestSchema = openApiRegistry.register(
-  "CreateSourceRequest",
-  z
-    .object({
-      url: z.url(),
-      title: z.string().min(1),
-      academicYear: z.string().regex(/^\d{4}-\d{4}$/u),
-      audience: z.enum(audiences),
-      requiresReview: z.boolean().default(false),
-    })
-    .strict(),
-);
-const updateSourceRequestSchema = openApiRegistry.register(
-  "UpdateSourceRequest",
-  z
-    .object({
-      url: z.url().optional(),
-      title: z.string().min(1).optional(),
-      academicYear: z
-        .string()
-        .regex(/^\d{4}-\d{4}$/u)
-        .optional(),
-      audience: z.enum(audiences).optional(),
-      requiresReview: z.boolean().optional(),
-    })
-    .strict(),
-);
-const checkResultSchema = openApiRegistry.register(
-  "CheckResult",
-  z
-    .object({
-      sourceId: z.uuid(),
-      outcome: z.enum(checkOutcomes),
-      versionId: z.uuid().nullable(),
-      reason: z.string().nullable(),
-    })
-    .strict(),
-);
-const sourceIdParamsSchema = z.object({ sourceId: z.uuid() }).strict();
-const versionIdParamsSchema = z.object({ versionId: z.uuid() }).strict();
-const versionWarningSchema = z
-  .object({
-    code: z.enum([
-      "IMAGE_ONLY_SECTION",
-      "NO_SECTIONS",
-      "TEXT_SHRANK",
-      "ACADEMIC_YEAR_MISMATCH",
-      "REVIEW_REQUIRED",
-    ]),
-    message: z.string(),
-    section: z.string().nullable(),
-  })
-  .strict();
-const versionSummarySchema = openApiRegistry.register(
-  "VersionSummary",
-  z
-    .object({
-      versionId: z.uuid(),
-      state: z.enum(documentVersionStates),
-      academicYear: z.string(),
-      contentHash: z.string(),
-      textLength: z.number().int().nonnegative(),
-      warnings: z.array(versionWarningSchema),
-      createdAt: z.iso.datetime(),
-    })
-    .strict(),
-);
-const chunkViewSchema = openApiRegistry.register(
-  "ChunkView",
-  z
-    .object({
-      chunkIndex: z.number().int().nonnegative(),
-      section: z.string(),
-      sectionPath: z.array(z.string()),
-      characters: z.number().int().nonnegative(),
-      text: z.string(),
-      links: z.array(relatedLinkSchema),
-    })
-    .strict(),
-);
-const changedChunkSchema = z
-  .object({ before: chunkViewSchema, after: chunkViewSchema })
-  .strict();
-const versionDiffSchema = openApiRegistry.register(
-  "VersionDiff",
-  z
-    .object({
-      againstVersionId: z.uuid().nullable(),
-      added: z.array(chunkViewSchema),
-      removed: z.array(chunkViewSchema),
-      changed: z.array(changedChunkSchema),
-      unchangedCount: z.number().int().nonnegative(),
-    })
-    .strict(),
-);
-const versionStateChangeSchema = openApiRegistry.register(
-  "VersionStateChange",
-  z
-    .object({
-      documentId: z.uuid(),
-      versionId: z.uuid(),
-      state: z.enum(documentVersionStates),
-    })
-    .strict(),
-);
 
 openApiRegistry.registerPath({
   method: "get",

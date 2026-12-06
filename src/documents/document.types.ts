@@ -259,13 +259,16 @@ export interface BackgroundWorker {
 // ── Version activation ──────────────────────────────────────────────
 
 /** Non-fatal finding about a Source version that a reviewer should see. */
+export const versionWarningCodes = [
+  "IMAGE_ONLY_SECTION",
+  "NO_SECTIONS",
+  "TEXT_SHRANK",
+  "ACADEMIC_YEAR_MISMATCH",
+  "REVIEW_REQUIRED",
+] as const;
+
 export interface VersionWarning {
-  code:
-    | "IMAGE_ONLY_SECTION"
-    | "NO_SECTIONS"
-    | "TEXT_SHRANK"
-    | "ACADEMIC_YEAR_MISMATCH"
-    | "REVIEW_REQUIRED";
+  code: (typeof versionWarningCodes)[number];
   message: string;
   section: string | null;
 }

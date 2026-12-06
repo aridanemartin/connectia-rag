@@ -5,7 +5,6 @@ import type {
   ReadinessCheck,
   ReadinessResult,
   ReadinessTimer,
-  SqliteHealth,
 } from "./health.types.js";
 
 export type {
