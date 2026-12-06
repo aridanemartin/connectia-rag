@@ -485,8 +485,11 @@ export function createSwaggerUiHtml(
   <script>${swaggerUiBundle}</script>
   <script>${swaggerUiStandalonePreset}</script>
   <script>
+    const spec = ${serializedDocument};
+    const apiBase = window.location.pathname.replace(/\\/docs\\/?$/, "") || "/";
+    spec.servers = [{ url: apiBase }];
     window.ui = SwaggerUIBundle({
-      spec: ${serializedDocument},
+      spec,
       dom_id: "#swagger-ui",
       deepLinking: true,
       validatorUrl: null,

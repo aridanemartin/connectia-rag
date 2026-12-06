@@ -106,6 +106,26 @@ describe("HTTP boundary", () => {
     expect(subresourceUrls).toEqual([]);
   });
 
+  it("points Swagger UI requests at the path prefix it is served under", async () => {
+    const response = await request(buildApp())
+      .get("/docs/")
+      .set("Authorization", `Bearer ${AUTH_TOKEN}`);
+    const derive = response.text.match(
+      /const apiBase = (window\.location\.pathname[^;]+);/,
+    )?.[1];
+
+    expect(
+      derive,
+      "Swagger UI must derive apiBase from its path",
+    ).toBeDefined();
+    const apiBaseFor = (pathname: string) =>
+      new Function("window", `return ${derive};`)({ location: { pathname } });
+    expect(apiBaseFor("/rag/docs/")).toBe("/rag");
+    expect(apiBaseFor("/rag/docs")).toBe("/rag");
+    expect(apiBaseFor("/docs/")).toBe("/");
+    expect(response.text).toContain("spec.servers = [{ url: apiBase }]");
+  });
+
   it("POST /api/v1/indexing/jobs returns 404", async () => {
     const response = await request(buildApp())
       .post("/api/v1/indexing/jobs")

@@ -283,7 +283,7 @@ Backups retain environment configuration and source history, not just vectors; a
 
 ## 14. Ubuntu backup/restore
 
-See [docs/operations/backup-restore.md](docs/operations/backup-restore.md) for online SQLite backup, Qdrant snapshots, environment backup, automated cron backups, point-in-time restore, and disaster recovery. Register restored Sources or run existing Comprobaciones afterwards to validate content and, if required, accumulate new Versions. See [docs/operations/ubuntu-server.md](docs/operations/ubuntu-server.md) for deployment and update procedures.
+See [docs/operations/backup-restore.md](docs/operations/backup-restore.md) for online SQLite backup, Qdrant snapshots, environment backup, automated cron backups, point-in-time restore, and disaster recovery. Register restored Sources or run existing Comprobaciones afterwards to validate content and, if required, accumulate new Versions. See [docs/operations/ubuntu-server.md](docs/operations/ubuntu-server.md) for deployment and update procedures. For the IsardVDI host with an NVIDIA GPU (`compose.gpu.yaml`, the API served under `/rag`), see [docs/operations/isardvdi-gpu.md](docs/operations/isardvdi-gpu.md).
 
 ---
 

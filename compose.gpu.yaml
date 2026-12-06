@@ -1,0 +1,29 @@
+# ──────────────────────────────────────────────────────────────────────────
+# compose.gpu.yaml  —  Override for hosts with an NVIDIA GPU
+#
+# Usage (requires the NVIDIA driver and nvidia-container-toolkit on the host):
+#   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build
+#
+# Ollama gets the GPU and serves up to 4 generations at once; the API's
+# generation limit matches so requests queue in the API instead of in Ollama.
+# Sized for one NVIDIA L40S (46 GB VRAM) with gemma3:12b plus the embedding
+# model kept loaded. See docs/operations/isardvdi-gpu.md.
+# ──────────────────────────────────────────────────────────────────────────
+
+services:
+  api:
+    environment:
+      MAX_ACTIVE_GENERATIONS: "4"
+
+  ollama:
+    environment:
+      OLLAMA_NUM_PARALLEL: "4"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: "24h"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

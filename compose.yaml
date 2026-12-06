@@ -107,8 +107,13 @@ services:
       - "443:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      RAG_PATH_PREFIX: ${RAG_PATH_PREFIX:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # TLS certificates and ACME account: without this volume every
+      # recreation asks Let's Encrypt again and can hit its rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
       api:
         condition: service_healthy
@@ -122,3 +127,5 @@ volumes:
   api_data:
   ollama_models:
   qdrant_data:
+  caddy_data:
+  caddy_config:

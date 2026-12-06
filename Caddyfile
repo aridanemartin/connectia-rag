@@ -7,6 +7,10 @@
 #   SITE_ADDRESS=:80                    # local / plain HTTP
 #   SITE_ADDRESS=rag.example.com        # production with auto-TLS
 #
+# Optionally set RAG_PATH_PREFIX to serve the API under a path (e.g. /rag) so
+# other apps can share the hostname. The prefix is stripped before proxying,
+# so the API keeps its own routes. Leave it empty to serve from the root.
+#
 # The generic 25 MB request body limit is applied at ingress.
 # X-Request-Id is forwarded from the client so the API can correlate it across
 # the stack.
@@ -19,15 +23,19 @@
 		max_size 25MB
 	}
 
-	# Block internal metrics from external access
-	@internal {
-		path /internal/*
-	}
-	respond @internal 403 {
-		body "Acceso denegado a rutas internas."
+	handle_path {$RAG_PATH_PREFIX}/* {
+		# Block internal metrics from external access
+		@internal {
+			path /internal/*
+		}
+		respond @internal 403 {
+			body "Acceso denegado a rutas internas."
+		}
+
+		reverse_proxy api:3000 {
+			header_up X-Request-Id {http.request.header.X-Request-Id}
+		}
 	}
 
-	reverse_proxy api:3000 {
-		header_up X-Request-Id {http.request.header.X-Request-Id}
-	}
+	respond 404
 }
