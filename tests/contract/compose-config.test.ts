@@ -10,6 +10,7 @@ const execFileAsync = promisify(execFile);
 const PROJECT_ROOT = resolve(process.cwd());
 const COMPOSE_FILE = resolve(PROJECT_ROOT, "compose.yaml");
 const COMPOSE_DEV_FILE = resolve(PROJECT_ROOT, "compose.dev.yaml");
+const COMPOSE_GPU_FILE = resolve(PROJECT_ROOT, "compose.gpu.yaml");
 const CADDY_FILE = resolve(PROJECT_ROOT, "Caddyfile");
 const DOCKERFILE_PATH = resolve(PROJECT_ROOT, "Dockerfile");
 const scriptsDir = resolve(PROJECT_ROOT, "scripts");
@@ -37,6 +38,13 @@ interface ComposeService {
   depends_on?: Record<string, { condition: string } | string>;
   volumes?: Array<string | Record<string, unknown>>;
   environment?: Record<string, string> | string[];
+  deploy?: {
+    resources?: {
+      reservations?: {
+        devices?: Array<{ driver?: string; capabilities?: string[] }>;
+      };
+    };
+  };
   command?: string | string[];
   entrypoint?: string | string[];
   restart?: string;
@@ -174,7 +182,12 @@ async function loadComposeConfig(): Promise<{
 
 const REQUIRED_SERVICES = ["api", "ollama", "model-init", "qdrant", "caddy"];
 
-const REQUIRED_VOLUMES = ["api_data", "ollama_models", "qdrant_data"];
+const REQUIRED_VOLUMES = [
+  "api_data",
+  "ollama_models",
+  "qdrant_data",
+  "caddy_data",
+];
 
 describe("Docker Compose production config", () => {
   let config: ComposeConfig;
@@ -350,6 +363,15 @@ describe("Docker Compose production config", () => {
       expect(found?.target ?? "").toBe("/root/.ollama");
     });
 
+    it('volume "caddy_data" is mounted at /data on caddy so TLS certificates survive recreation', () => {
+      const mounts = (
+        config.services.caddy?.volumes ??
+        ([] as Array<string | Record<string, unknown>>)
+      ).map(normalizeMount);
+      const found = mounts.find((m) => m.source === "caddy_data");
+      expect(found?.target ?? "").toBe("/data");
+    });
+
     it('volume "qdrant_data" is mounted at /qdrant/storage', () => {
       const mounts = (
         config.services.qdrant?.volumes ??
@@ -393,6 +415,46 @@ describe("Docker Compose dev override", () => {
   });
 });
 
+describe("Docker Compose GPU override", () => {
+  let gpu: ComposeConfig;
+
+  beforeAll(() => {
+    expect(
+      existsSync(COMPOSE_GPU_FILE),
+      `compose.gpu.yaml expected at ${COMPOSE_GPU_FILE}`,
+    ).toBe(true);
+    gpu = parseYaml(readFileSync(COMPOSE_GPU_FILE, "utf8")) as ComposeConfig;
+  });
+
+  function environmentOf(service: string): Record<string, string> {
+    const env = gpu.services[service]?.environment ?? {};
+    if (Array.isArray(env)) {
+      return Object.fromEntries(env.map((entry) => entry.split("=", 2)));
+    }
+    return env;
+  }
+
+  it("reserves the NVIDIA GPU for ollama", () => {
+    const devices =
+      gpu.services.ollama?.deploy?.resources?.reservations?.devices ?? [];
+    expect(devices).toContainEqual(
+      expect.objectContaining({ driver: "nvidia", capabilities: ["gpu"] }),
+    );
+  });
+
+  it("matches the API generation limit to the parallel slots of ollama", () => {
+    const parallel = environmentOf("ollama").OLLAMA_NUM_PARALLEL;
+    expect(parallel).toBe("4");
+    expect(environmentOf("api").MAX_ACTIVE_GENERATIONS).toBe(parallel);
+  });
+
+  it("publishes no extra ports", () => {
+    for (const service of Object.values(gpu.services)) {
+      expect(service.ports ?? []).toHaveLength(0);
+    }
+  });
+});
+
 describe("Caddyfile", () => {
   it("exists and is readable", () => {
     expect(existsSync(CADDY_FILE), `Caddyfile expected at ${CADDY_FILE}`).toBe(
@@ -409,6 +471,11 @@ describe("Caddyfile", () => {
     const content = readFileSync(CADDY_FILE, "utf8");
     expect(content).toContain("25MB");
     expect(content).not.toContain("MAX_PDF_BYTES");
+  });
+
+  it("serves the API under an optional RAG_PATH_PREFIX that is stripped before proxying", () => {
+    const content = readFileSync(CADDY_FILE, "utf8");
+    expect(content).toMatch(/handle_path \{\$RAG_PATH_PREFIX\}\/\*/);
   });
 
   it("references SITE_ADDRESS environment variable", () => {
