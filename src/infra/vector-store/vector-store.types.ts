@@ -65,3 +65,14 @@ export interface VectorConfiguration {
   size: number;
   distance: string;
 }
+
+/**
+ * Thrown by a VectorStore when an operation fails (invalid payload, dimension mismatch,
+ * or store unavailability). The code identifies the specific failure.
+ */
+export class VectorStoreError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = "VectorStoreError";
+  }
+}

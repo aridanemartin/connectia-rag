@@ -1,6 +1,6 @@
 import { setTimeout as setTimeoutPromise } from "node:timers/promises";
-import { VectorStoreError } from "../infra/vector-store/qdrant-vector-store.js";
 import type { ChunkPayload } from "../infra/vector-store/vector-store.types.js";
+import { VectorStoreError } from "../infra/vector-store/vector-store.types.js";
 import { normalizedDocumentText } from "../sources/content-hash.js";
 import type { ExtractedDocument } from "../sources/sources.types.js";
 import { detectAcademicYear } from "./academic-year.js";

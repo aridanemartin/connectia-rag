@@ -1,30 +1,20 @@
 import { QdrantClient } from "@qdrant/js-client-rest";
 import type { AppConfig } from "../../config/config.types.js";
-import type {
-  ChunkPayload,
-  QdrantClientLike,
-  SearchHit,
-  VectorConfiguration,
-  VectorPoint,
-  VectorStore,
-  VectorStoreHealth,
+import {
+  type ChunkPayload,
+  type QdrantClientLike,
+  type SearchHit,
+  type VectorConfiguration,
+  type VectorPoint,
+  type VectorStore,
+  VectorStoreError,
+  type VectorStoreHealth,
 } from "./vector-store.types.js";
 
 export type {
   QdrantClientLike,
   VectorConfiguration,
 } from "./vector-store.types.js";
-
-/**
- * Thrown when a Qdrant operation fails (invalid payload, dimension mismatch,
- * or store unavailability). The code identifies the specific failure.
- */
-export class VectorStoreError extends Error {
-  constructor(readonly code: string) {
-    super(code);
-    this.name = "VectorStoreError";
-  }
-}
 
 function readUnnamedVectorConfiguration(
   value: unknown,
