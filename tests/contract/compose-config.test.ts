@@ -220,6 +220,10 @@ describe("Docker Compose production config", () => {
     }
   });
 
+  it('service "api" builds the production runner stage, not the last (dev) stage', () => {
+    expect(config.services.api?.build?.target).toBe("runner");
+  });
+
   describe("port exposure — production publishes only Caddy", () => {
     for (const svc of ["api", "ollama", "qdrant"] as const) {
       it(`service "${svc}" has no published ports`, () => {
