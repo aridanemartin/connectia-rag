@@ -1,17 +1,18 @@
 import { randomUUID } from "node:crypto";
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
+import { PersistenceNotFoundError } from "../shared/errors.js";
+import type { Clock } from "../shared/shared.types.js";
 import type {
   CleanupJob,
   CleanupJobRow,
-  DatabaseConnection,
-} from "../infra/persistence/persistence.types.js";
-import type { Clock } from "../shared/shared.types.js";
-import { PersistenceNotFoundError } from "./document.types.js";
+  CleanupJobStore,
+} from "./document.types.js";
 
 export type {
   CleanupJob,
   CleanupJobRow,
   CleanupJobStatus,
-} from "../infra/persistence/persistence.types.js";
+} from "./document.types.js";
 
 function toCleanupJob(row: CleanupJobRow): CleanupJob {
   return {
@@ -49,7 +50,7 @@ function safeErrorMessage(message: string): string {
  * recovers expired leases. Key methods: enqueue, leaseNext, retry, complete,
  * recoverExpired.
  */
-export class CleanupRepository {
+export class CleanupRepository implements CleanupJobStore {
   constructor(
     private readonly database: DatabaseConnection,
     private readonly clock: Clock,

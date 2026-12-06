@@ -2,7 +2,7 @@ import type {
   ActivationDecision,
   ActivationInput,
   VersionWarning,
-} from "../sources/sources.types.js";
+} from "./document.types.js";
 
 const SHRINK_RATIO = 0.5;
 

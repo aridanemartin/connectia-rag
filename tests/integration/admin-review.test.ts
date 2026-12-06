@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import pino from "pino";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Audience } from "../../src/access/access.types.js";
 import { createApp } from "../../src/api/app.js";
 import { loadConfig } from "../../src/config/env.js";
 import { DocumentRepository } from "../../src/documents/document.repository.js";
 import type {
   DocumentVersion,
   DocumentVersionState,
+  VersionWarning,
 } from "../../src/documents/document.types.js";
 import { LifecycleService } from "../../src/documents/lifecycle.service.js";
 import {
@@ -16,16 +18,11 @@ import {
   openDatabase,
 } from "../../src/infra/persistence/database.js";
 import { migrate } from "../../src/infra/persistence/migrate.js";
-import type { ChunkPayload } from "../../src/infra/vector-store/vector-store.js";
+import type { ChunkPayload } from "../../src/infra/vector-store/vector-store.types.js";
 import { ActivityTracker } from "../../src/shared/activity-tracker.js";
-import type { Clock } from "../../src/shared/clock.js";
+import type { Clock } from "../../src/shared/shared.types.js";
 import { SourceRepository } from "../../src/sources/source.repository.js";
-import type {
-  Audience,
-  ExtractedLink,
-  Source,
-  VersionWarning,
-} from "../../src/sources/sources.types.js";
+import type { ExtractedLink, Source } from "../../src/sources/sources.types.js";
 import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";

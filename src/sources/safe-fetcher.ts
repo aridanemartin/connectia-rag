@@ -6,6 +6,7 @@ import type {
   LookupFn,
   PersistentFetchReason,
   SafeFetcherConfig,
+  SourceFetcher,
 } from "./sources.types.js";
 
 const MAX_REDIRECTS = 3;
@@ -113,7 +114,7 @@ export function isHostAllowed(
  * size. Failures are classified as transient or persistent, never thrown,
  * except an abort of the caller's own signal. Key method: fetch(url, signal).
  */
-export class SafeFetcher {
+export class SafeFetcher implements SourceFetcher {
   private readonly agent: Agent;
 
   /**

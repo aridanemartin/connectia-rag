@@ -1,5 +1,6 @@
+import type { SearchHit } from "../infra/vector-store/vector-store.types.js";
 import type { SourceCitationContext } from "../sources/sources.types.js";
-import type { Citation, SearchHit } from "./questions.types.js";
+import type { Citation } from "./questions.types.js";
 
 export type { Citation } from "./questions.types.js";
 

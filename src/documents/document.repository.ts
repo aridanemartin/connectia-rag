@@ -1,20 +1,23 @@
 import { randomUUID } from "node:crypto";
-import type {
-  DatabaseConnection,
-  DocumentVersionRow,
-  NewIndexingVersion,
-} from "../infra/persistence/persistence.types.js";
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
+import {
+  PersistenceConflictError,
+  PersistenceNotFoundError,
+} from "../shared/errors.js";
 import type { Clock } from "../shared/shared.types.js";
-import type { VersionWarning } from "../sources/sources.types.js";
+import type { NewIndexingVersion } from "../sources/sources.types.js";
+import type {
+  DocumentStore,
+  DocumentVersionRow,
+  VersionWarning,
+} from "./document.types.js";
 import {
   type DocumentVersion,
   type IndexingDocumentInput,
   InvalidStateTransitionError,
-  PersistenceConflictError,
-  PersistenceNotFoundError,
 } from "./document.types.js";
 
-export type { DocumentVersionRow } from "../infra/persistence/persistence.types.js";
+export type { DocumentVersionRow } from "./document.types.js";
 
 const versionSelect = `
   SELECT
@@ -64,7 +67,7 @@ function toDocumentVersion(row: DocumentVersionRow): DocumentVersion {
  * active/preview versions. Key methods: createIndexingVersion, markReady,
  * markFailed, activate, archive, archiveDocumentVersions.
  */
-export class DocumentRepository {
+export class DocumentRepository implements DocumentStore {
   constructor(
     private readonly database: DatabaseConnection,
     private readonly clock: Clock,

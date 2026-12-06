@@ -8,12 +8,12 @@ import type {
   VectorPoint,
   VectorStore,
   VectorStoreHealth,
-} from "../../questions/questions.types.js";
+} from "./vector-store.types.js";
 
 export type {
   QdrantClientLike,
   VectorConfiguration,
-} from "../../questions/questions.types.js";
+} from "./vector-store.types.js";
 
 /**
  * Thrown when a Qdrant operation fails (invalid payload, dimension mismatch,

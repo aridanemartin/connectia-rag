@@ -1,16 +1,17 @@
 import { setTimeout as setTimeoutPromise } from "node:timers/promises";
 import { VectorStoreError } from "../infra/vector-store/qdrant-vector-store.js";
-import type { ChunkPayload } from "../questions/questions.types.js";
+import type { ChunkPayload } from "../infra/vector-store/vector-store.types.js";
 import { normalizedDocumentText } from "../sources/content-hash.js";
 import type { ExtractedDocument } from "../sources/sources.types.js";
 import { detectAcademicYear } from "./academic-year.js";
 import { evaluateActivation } from "./activation-policy.js";
-import type { Chunk } from "./document.types.js";
-import { type IndexingJob, LeaseLostError } from "./indexing-job.repository.js";
 import type {
+  BackgroundWorker,
+  Chunk,
   IndexingWorkerDependencies,
   ProcessingStage,
-} from "./workers.types.js";
+} from "./document.types.js";
+import { type IndexingJob, LeaseLostError } from "./indexing-job.repository.js";
 
 export const INDEXING_STAGES = {
   chunking: 35,
@@ -123,7 +124,7 @@ function chunkPayload(chunk: Chunk): ChunkPayload {
  * Source's extracted document — through read, chunk, embed, and store stages, updating progress and safely releasing or
  * failing jobs on shutdown or errors. Key methods: runOnce(), start(signal).
  */
-export class IndexingWorker {
+export class IndexingWorker implements BackgroundWorker {
   private signal: AbortSignal = new AbortController().signal;
 
   constructor(private readonly deps: IndexingWorkerDependencies) {}

@@ -1,30 +1,27 @@
 import type { NextFunction, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
+import { audiences } from "../../access/access.types.js";
 import { visibleAudiences } from "../../access/audience.js";
 import type {
+  ChunkView,
   DocumentVersion,
   LifecycleReader,
+  VersionDiff,
 } from "../../documents/document.types.js";
+import { InvalidStateTransitionError } from "../../documents/document.types.js";
+import type { ChunkPayload } from "../../infra/vector-store/vector-store.types.js";
+import type { QuestionAnswerer } from "../../questions/questions.types.js";
+import { ActivityNotAcceptedError } from "../../shared/activity-tracker.js";
 import {
-  InvalidStateTransitionError,
   PersistenceConflictError,
   PersistenceNotFoundError,
-} from "../../documents/document.types.js";
-import type { QuestionService } from "../../questions/question.service.js";
-import type { ChunkPayload } from "../../questions/questions.types.js";
-import type { ActivityTracker } from "../../shared/activity-tracker.js";
-import { ActivityNotAcceptedError } from "../../shared/activity-tracker.js";
+} from "../../shared/errors.js";
+import type { ActivityTracking } from "../../shared/shared.types.js";
 import { isHostAllowed } from "../../sources/safe-fetcher.js";
 import { detectSourceKind, toFetchUrl } from "../../sources/source-url.js";
 import type { Source, SourcePatch } from "../../sources/sources.types.js";
-import { audiences } from "../../sources/sources.types.js";
-import type {
-  AdminRouteDependencies,
-  ChunkView,
-  VersionDiff,
-  VersionSummary,
-} from "../api.types.js";
+import type { AdminRouteDependencies, VersionSummary } from "../api.types.js";
 import { AppError } from "../errors.js";
 import {
   mapQuestionError,
@@ -144,7 +141,7 @@ function runSynchronously(operation: () => void): void {
 
 function checkSource(
   deps: AdminRouteDependencies,
-  activity: ActivityTracker | undefined,
+  activity: ActivityTracking | undefined,
   sourceId: string,
   response: Response,
   next: NextFunction,
@@ -215,7 +212,7 @@ function mapVersionError(error: unknown, preview = false): never {
 }
 
 function runVersionActivity(
-  activity: ActivityTracker | undefined,
+  activity: ActivityTracking | undefined,
   execute: () => Promise<void>,
   next: NextFunction,
   response: Response,
@@ -344,9 +341,9 @@ function buildVersionDiff(
 /** Registers Source administration, review and synchronous check routes. */
 export function createAdminRouter(
   deps: AdminRouteDependencies,
-  activity: ActivityTracker | undefined,
+  activity: ActivityTracking | undefined,
   lifecycle: LifecycleReader,
-  questionService: Pick<QuestionService, "ask">,
+  questionService: QuestionAnswerer,
 ): Router {
   const router = Router();
 

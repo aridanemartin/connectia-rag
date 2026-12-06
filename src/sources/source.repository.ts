@@ -1,20 +1,19 @@
 import { randomUUID } from "node:crypto";
+import type { Audience } from "../access/access.types.js";
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
 import {
   PersistenceConflictError,
   PersistenceNotFoundError,
-} from "../documents/document.types.js";
-import type {
-  CitationContextRow,
-  DatabaseConnection,
-  SourceRow,
-} from "../infra/persistence/persistence.types.js";
+} from "../shared/errors.js";
 import type { Clock } from "../shared/shared.types.js";
 import type {
-  Audience,
+  CitationContextRow,
   NewSource,
   Source,
   SourceCitationContext,
   SourcePatch,
+  SourceRow,
+  SourceStore,
 } from "./sources.types.js";
 
 const sourceSelect = `
@@ -82,7 +81,7 @@ function isUniqueViolation(error: unknown): boolean {
  * recordTransientFailure,
  * activeVersionIdsForAudiences, citationContext.
  */
-export class SourceRepository {
+export class SourceRepository implements SourceStore {
   constructor(
     private readonly database: DatabaseConnection,
     private readonly clock: Clock,

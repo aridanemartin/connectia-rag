@@ -1,7 +1,4 @@
 import type { AppConfig } from "../config/config.types.js";
-import { OllamaProvider } from "../infra/models/ollama-provider.js";
-import { closeDatabase, openDatabase } from "../infra/persistence/database.js";
-import { QdrantVectorStore } from "../infra/vector-store/qdrant-vector-store.js";
 import type {
   DependencyStatus,
   Readiness,
@@ -104,30 +101,4 @@ export class ReadinessService implements Readiness {
         );
     });
   }
-}
-
-/**
- * Sqlite health probe that runs a quick_check pragma against the database
- * file at the configured path. Key method: health().
- */
-class SqliteFileHealth implements SqliteHealth {
-  constructor(private readonly path: string) {}
-
-  health(): boolean {
-    const database = openDatabase(this.path);
-    try {
-      const result = database.pragma("quick_check", { simple: true });
-      return result === "ok";
-    } finally {
-      closeDatabase(database);
-    }
-  }
-}
-
-export function createDefaultReadiness(config: AppConfig): ReadinessService {
-  return new ReadinessService(config, {
-    sqlite: new SqliteFileHealth(config.DATABASE_PATH),
-    vectorStore: new QdrantVectorStore(config),
-    modelProvider: new OllamaProvider(config),
-  });
 }

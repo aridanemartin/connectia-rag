@@ -1,16 +1,17 @@
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
+import type { Clock } from "../shared/shared.types.js";
 import type {
-  DatabaseConnection,
   DiagnosticEntry,
   DiagnosticInput,
   DiagnosticRow,
-} from "../infra/persistence/persistence.types.js";
-import type { Clock } from "../shared/shared.types.js";
+  DiagnosticsStore,
+} from "./diagnostics.types.js";
 
 export type {
   DiagnosticEntry,
   DiagnosticInput,
   DiagnosticRow,
-} from "../infra/persistence/persistence.types.js";
+} from "./diagnostics.types.js";
 
 function toDiagnosticEntry(row: DiagnosticRow): DiagnosticEntry {
   const chunkIds: unknown = JSON.parse(row.retrieved_chunk_ids);
@@ -44,7 +45,7 @@ function toIsoString(value: string | Date): string {
  * recent entries, counts, and purges expired records. Key methods: insert,
  * find, listRecent, count, purgeExpired.
  */
-export class DiagnosticsRepository {
+export class DiagnosticsRepository implements DiagnosticsStore {
   constructor(
     private readonly database: DatabaseConnection,
     private readonly clock: Clock,

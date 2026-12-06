@@ -1,16 +1,9 @@
-import type { DocumentRepository } from "../documents/document.repository.js";
-import type { IndexingJobRepository } from "../documents/indexing-job.repository.js";
+import type { Audience } from "../access/access.types.js";
 import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
 import type { Clock } from "../shared/shared.types.js";
-import type { SafeFetcher } from "./safe-fetcher.js";
-import type { SourceRepository } from "./source.repository.js";
-import type { SourceCheckService } from "./source-check.service.js";
 
 export const sourceKinds = ["google_sites", "google_doc"] as const;
 export type SourceKind = (typeof sourceKinds)[number];
-
-export const audiences = ["guest", "teacher"] as const;
-export type Audience = (typeof audiences)[number];
 
 /** Entry of fixtures/sources/manifest.json: one recorded real Source. */
 export interface FixtureSource {
@@ -55,34 +48,6 @@ export interface SourceExtractor {
 export interface Segment {
   text: string;
   links: ExtractedLink[];
-}
-
-/** Non-fatal finding about a Source version that a reviewer should see. */
-export interface VersionWarning {
-  code:
-    | "IMAGE_ONLY_SECTION"
-    | "NO_SECTIONS"
-    | "TEXT_SHRANK"
-    | "ACADEMIC_YEAR_MISMATCH"
-    | "REVIEW_REQUIRED";
-  message: string;
-  section: string | null;
-}
-
-/** Facts about a freshly indexed candidate Version used to decide activation. */
-export interface ActivationInput {
-  requiresReview: boolean;
-  sectionCount: number;
-  textLength: number;
-  activeTextLength: number | null;
-  configuredAcademicYear: string;
-  detectedAcademicYear: string | null;
-}
-
-/** Outcome of the activation policy: activate or hold for review, with warnings. */
-export interface ActivationDecision {
-  activate: boolean;
-  warnings: VersionWarning[];
 }
 
 /** Settings of the SafeFetcher, a subset of AppConfig. */
@@ -185,12 +150,115 @@ export interface CheckResult {
   reason: string | null;
 }
 
+// ── Persistence of Fuentes ──────────────────────────────────────────
+
+/** Stores Fuentes and their Comprobación state; implemented by SourceRepository. */
+export interface SourceStore {
+  create(input: NewSource): Source;
+  find(id: string): Source | null;
+  list(): Source[];
+  update(id: string, patch: SourcePatch): Source;
+  delete(id: string): void;
+  recordSuccess(id: string, at: string): Source;
+  recordFailure(id: string, reason: string, at: string): Source;
+  recordTransientFailure(id: string, reason: string, at: string): Source;
+  markError(id: string): Source;
+  citationContext(
+    versionIds: readonly string[],
+  ): Map<string, SourceCitationContext>;
+  activeVersionIdsForAudiences(audiences: readonly Audience[]): string[];
+}
+
+export interface SourceRow {
+  id: string;
+  document_id: string;
+  url: string;
+  fetch_url: string;
+  kind: SourceKind;
+  title: string;
+  academic_year: string;
+  audience: Audience;
+  requires_review: number;
+  status: SourceStatus;
+  consecutive_failures: number;
+  last_failure_reason: string | null;
+  last_checked_at: string | null;
+  last_success_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CitationContextRow {
+  version_id: string;
+  url: string;
+  last_success_at: string;
+}
+
+// ── Ports towards documents/ (implemented by its repositories) ──────
+
+/** What a Comprobación needs to know about the latest Versión of a Documento. */
+export interface ComparableVersion {
+  id: string;
+  contentHash: string;
+  state: string;
+}
+
+/** A new Versión created by a Comprobación that detected changed text. */
+export interface NewIndexingVersion {
+  documentId: string;
+  versionId: string;
+  academicYear: string;
+  contentHash: string;
+  textLength: number;
+}
+
+/** Versiones of the Documento behind a Fuente, as seen by a Comprobación. */
+export interface VersionRegistry {
+  latestComparableVersion(documentId: string): ComparableVersion | null;
+  createIndexingVersion(input: NewIndexingVersion): unknown;
+  archiveDocumentVersions(documentId: string): unknown;
+}
+
+/** Extracted text handed over to documents/ for indexing. */
+export interface EnqueueIndexingJobInput {
+  id: string;
+  documentId: string;
+  versionId: string;
+  sourceId: string;
+  /** `JSON.stringify` of the ExtractedDocument to index. */
+  extractedJson: string;
+}
+
+/** Queue that receives the extracted text of a new Versión. */
+export interface IndexingQueue {
+  enqueue(input: EnqueueIndexingJobInput): unknown;
+}
+
+// ── Comprobaciones ──────────────────────────────────────────────────
+
+/** Fetches a Source URL safely; implemented by SafeFetcher. */
+export interface SourceFetcher {
+  fetch(url: URL, signal?: AbortSignal): Promise<FetchOutcome>;
+}
+
+/** Runs Comprobaciones; implemented by SourceCheckService. */
+export interface SourceChecker {
+  check(sourceId: string, signal?: AbortSignal): Promise<CheckResult>;
+  checkAll(signal?: AbortSignal): Promise<CheckResult[]>;
+}
+
+/** Hourly and on-demand Comprobaciones; implemented by SourceScheduler. */
+export interface SourceSchedule {
+  start(signal: AbortSignal): Promise<void>;
+  trigger(sourceId: string): void;
+}
+
 /** Collaborators of the SourceCheckService. */
 export interface SourceCheckDependencies {
   /** Used to run version creation and job enqueue in one transaction. */
   database: DatabaseConnection;
   sources: Pick<
-    SourceRepository,
+    SourceStore,
     | "find"
     | "list"
     | "recordSuccess"
@@ -198,14 +266,9 @@ export interface SourceCheckDependencies {
     | "recordTransientFailure"
     | "markError"
   >;
-  documents: Pick<
-    DocumentRepository,
-    | "createIndexingVersion"
-    | "latestComparableVersion"
-    | "archiveDocumentVersions"
-  >;
-  jobs: Pick<IndexingJobRepository, "enqueue">;
-  fetcher: Pick<SafeFetcher, "fetch">;
+  documents: VersionRegistry;
+  jobs: IndexingQueue;
+  fetcher: SourceFetcher;
   clock: Clock;
   /** Consecutive persistent failures that archive the Source's versions. */
   failureArchiveThreshold: number;
@@ -213,7 +276,7 @@ export interface SourceCheckDependencies {
 
 /** Collaborators of the hourly and on-demand Source scheduler. */
 export interface SourceSchedulerDependencies {
-  checks: Pick<SourceCheckService, "check" | "checkAll">;
+  checks: SourceChecker;
   intervalMs: number;
   clock: Clock;
 }

@@ -1,3 +1,5 @@
+import type { ActivityTracking } from "./shared.types.js";
+
 /**
  * Thrown when new activity is registered after the tracker has stopped
  * accepting work (e.g. during shutdown).
@@ -14,7 +16,7 @@ export class ActivityNotAcceptedError extends Error {
  * before closing dependencies. Exposes a shared abort signal and lets callers
  * begin/end work or run operations until idle.
  */
-export class ActivityTracker {
+export class ActivityTracker implements ActivityTracking {
   private readonly controller = new AbortController();
   private readonly idleWaiters = new Set<() => void>();
   private accepting = true;

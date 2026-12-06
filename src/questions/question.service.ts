@@ -4,6 +4,7 @@ import { buildCitations, deduplicateHits } from "./citation.service.js";
 import { buildGroundingPrompt } from "./prompt.js";
 import type {
   AnswerDecision,
+  QuestionAnswerer,
   QuestionResponse,
   QuestionServiceDependencies,
 } from "./questions.types.js";
@@ -93,7 +94,7 @@ function mapGateError(error: unknown): never {
  * over allowed versions, has the model decide an answer, validates citations
  * with one repair attempt, and records diagnostics. Key method: ask(...).
  */
-export class QuestionService {
+export class QuestionService implements QuestionAnswerer {
   private readonly model: QuestionServiceDependencies["model"];
   private readonly vectorStore: QuestionServiceDependencies["vectorStore"];
   private readonly gate: QuestionServiceDependencies["gate"];

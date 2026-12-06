@@ -1,4 +1,4 @@
-import type { Audience } from "../../src/sources/sources.types.js";
+import type { Audience } from "../../src/access/access.types.js";
 
 export interface EvaluationQuestion {
   id: string;

@@ -1,5 +1,5 @@
-import type { Audience } from "../sources/sources.types.js";
-import { audiences } from "../sources/sources.types.js";
+import type { Audience } from "./access.types.js";
+import { audiences } from "./access.types.js";
 
 /**
  * Returns the audiences visible to a caller, from most public to the declared

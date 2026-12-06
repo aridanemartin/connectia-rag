@@ -1,11 +1,11 @@
 import type { Server } from "node:http";
 import type { Express } from "express";
 import type { AppDependencies } from "./api/api.types.js";
+import type { Composition } from "./composition/composition.types.js";
 import type { AppConfig } from "./config/config.types.js";
-import type { IndexingComposition } from "./documents/document.types.js";
-import type { ActivityTracker } from "./shared/activity-tracker.js";
+import type { ActivityTracking } from "./shared/shared.types.js";
 
-export type CompositionFactory = (config: AppConfig) => IndexingComposition;
+export type CompositionFactory = (config: AppConfig) => Composition;
 
 export type ApplicationFactory = (
   dependencies: Partial<AppDependencies>,
@@ -22,8 +22,8 @@ export interface StartServerOptions {
 
 export interface RunningServer {
   server: Server;
-  composition: IndexingComposition;
-  activity: ActivityTracker;
+  composition: Composition;
+  activity: ActivityTracking;
   shutdown(): Promise<void>;
 }
 

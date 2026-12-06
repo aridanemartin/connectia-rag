@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { PersistenceNotFoundError } from "../documents/document.types.js";
+import { PersistenceNotFoundError } from "../shared/errors.js";
 import { contentHashOf, normalizedDocumentText } from "./content-hash.js";
 import { extractorFor } from "./extractors.js";
 import type {
@@ -8,6 +8,7 @@ import type {
   FetchOutcome,
   Source,
   SourceCheckDependencies,
+  SourceChecker,
 } from "./sources.types.js";
 
 /**
@@ -19,7 +20,7 @@ import type {
  * Source's versions and marks it `error`. Calls for the same Source are
  * serialized by an in-memory lock. Key methods: check, checkAll.
  */
-export class SourceCheckService {
+export class SourceCheckService implements SourceChecker {
   private readonly locks = new Map<string, Promise<CheckResult>>();
 
   constructor(private readonly deps: SourceCheckDependencies) {}

@@ -15,7 +15,7 @@ import {
 } from "../../src/infra/persistence/database.js";
 import { migrate } from "../../src/infra/persistence/migrate.js";
 import { ActivityTracker } from "../../src/shared/activity-tracker.js";
-import type { Clock } from "../../src/shared/clock.js";
+import type { Clock } from "../../src/shared/shared.types.js";
 import type { SafeFetcher } from "../../src/sources/safe-fetcher.js";
 import { SourceRepository } from "../../src/sources/source.repository.js";
 import { SourceCheckService } from "../../src/sources/source-check.service.js";

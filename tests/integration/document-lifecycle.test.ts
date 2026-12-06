@@ -2,14 +2,12 @@ import { randomUUID } from "node:crypto";
 import pino from "pino";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
+import type { Audience } from "../../src/access/access.types.js";
 import { createApp } from "../../src/api/app.js";
 import { CleanupRepository } from "../../src/documents/cleanup.repository.js";
 import { CleanupWorker } from "../../src/documents/cleanup.worker.js";
 import { DocumentRepository } from "../../src/documents/document.repository.js";
-import {
-  InvalidStateTransitionError,
-  PersistenceNotFoundError,
-} from "../../src/documents/document.types.js";
+import { InvalidStateTransitionError } from "../../src/documents/document.types.js";
 import { LifecycleService } from "../../src/documents/lifecycle.service.js";
 import {
   closeDatabase,
@@ -17,9 +15,9 @@ import {
   openDatabase,
 } from "../../src/infra/persistence/database.js";
 import { migrate } from "../../src/infra/persistence/migrate.js";
-import type { Clock } from "../../src/shared/clock.js";
+import { PersistenceNotFoundError } from "../../src/shared/errors.js";
+import type { Clock } from "../../src/shared/shared.types.js";
 import { SourceRepository } from "../../src/sources/source.repository.js";
-import type { Audience } from "../../src/sources/sources.types.js";
 import { consumerTokenEnv } from "../support/consumer-tokens.js";
 
 class MutableClock implements Clock {

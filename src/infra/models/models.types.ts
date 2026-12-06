@@ -52,3 +52,23 @@ export interface ResolvedOllamaDependencies {
   chat: ChatBoundary;
   embeddings: EmbeddingsBoundary;
 }
+
+// ── generation-gate.ts ──────────────────────────────────────────────
+
+export interface GenerationGateConfig {
+  concurrency: number;
+  maxQueued: number;
+  timeoutMs: number;
+}
+
+export interface GenerationGateStats {
+  active: number;
+  queued: number;
+  capacity: number;
+}
+
+/** Bounds concurrent model generation; implemented by GenerationGate. */
+export interface GenerationLimiter {
+  run<T>(operation: () => Promise<T>): Promise<T>;
+  stats(): GenerationGateStats;
+}

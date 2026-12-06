@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Clock } from "../../shared/clock.js";
 import { systemClock } from "../../shared/clock.js";
+import type { Clock } from "../../shared/shared.types.js";
 import type {
   AppliedMigrationRow,
   DatabaseConnection,

@@ -8,7 +8,7 @@ import {
   openDatabase,
 } from "../../src/infra/persistence/database.js";
 import { migrate } from "../../src/infra/persistence/migrate.js";
-import type { Clock } from "../../src/shared/clock.js";
+import type { Clock } from "../../src/shared/shared.types.js";
 import { contentHashOf } from "../../src/sources/content-hash.js";
 import { extractorFor } from "../../src/sources/extractors.js";
 import { SafeFetcher } from "../../src/sources/safe-fetcher.js";

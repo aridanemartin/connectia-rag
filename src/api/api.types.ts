@@ -1,22 +1,18 @@
 import type { Logger } from "pino";
+import type { Audience } from "../access/access.types.js";
 import type { AppConfig } from "../config/config.types.js";
-import type { DocumentRepository } from "../documents/document.repository.js";
 import type {
+  DocumentStore,
   DocumentVersionState,
   LifecycleReader,
+  VersionWarning,
 } from "../documents/document.types.js";
 import type { Readiness } from "../health/health.types.js";
 import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
-import type { QuestionService } from "../questions/question.service.js";
-import type { VectorStore } from "../questions/questions.types.js";
-import type { ActivityTracker } from "../shared/activity-tracker.js";
-import type { SourceRepository } from "../sources/source.repository.js";
-import type { SourceCheckService } from "../sources/source-check.service.js";
-import type {
-  Audience,
-  ExtractedLink,
-  VersionWarning,
-} from "../sources/sources.types.js";
+import type { VectorStore } from "../infra/vector-store/vector-store.types.js";
+import type { QuestionAnswerer } from "../questions/questions.types.js";
+import type { ActivityTracking } from "../shared/shared.types.js";
+import type { SourceChecker, SourceStore } from "../sources/sources.types.js";
 
 // ── app.ts ──────────────────────────────────────────────────────────
 
@@ -25,8 +21,8 @@ export interface AppDependencies {
   logger: Logger;
   readiness: Readiness;
   lifecycle: LifecycleReader;
-  questionService: Pick<QuestionService, "ask">;
-  activity: ActivityTracker;
+  questionService: QuestionAnswerer;
+  activity: ActivityTracking;
   admin: AdminRouteDependencies;
 }
 
@@ -34,7 +30,7 @@ export interface AppDependencies {
 
 export interface AdminRouteDependencies {
   sources: Pick<
-    SourceRepository,
+    SourceStore,
     | "create"
     | "find"
     | "list"
@@ -43,11 +39,11 @@ export interface AdminRouteDependencies {
     | "activeVersionIdsForAudiences"
   >;
   documents: Pick<
-    DocumentRepository,
+    DocumentStore,
     "archiveDocumentVersions" | "findVersion" | "listVersions"
   >;
   vectorStore: Pick<VectorStore, "listVersion">;
-  sourceChecks: Pick<SourceCheckService, "check">;
+  sourceChecks: Pick<SourceChecker, "check">;
   database: DatabaseConnection;
   allowedHosts: readonly string[];
   onSourceChanged(sourceId: string): void;
@@ -61,35 +57,6 @@ export interface VersionSummary {
   textLength: number;
   warnings: VersionWarning[];
   createdAt: string;
-}
-
-export interface ChunkView {
-  chunkIndex: number;
-  section: string;
-  sectionPath: string[];
-  characters: number;
-  text: string;
-  links: ExtractedLink[];
-}
-
-export interface ChangedChunk {
-  before: ChunkView;
-  after: ChunkView;
-}
-
-export interface VersionDiff {
-  againstVersionId: string | null;
-  added: ChunkView[];
-  removed: ChunkView[];
-  changed: ChangedChunk[];
-  unchangedCount: number;
-}
-
-// ── middleware/authenticate.ts ──────────────────────────────────────
-
-export interface ConsumerToken {
-  token: Buffer;
-  maxAudience: Audience;
 }
 
 // ── middleware/error-handler.ts ─────────────────────────────────────
@@ -112,7 +79,7 @@ declare module "express-serve-static-core" {
 // ── routes/questions.ts ─────────────────────────────────────────────
 
 export interface QuestionRouteDependencies {
-  questionService: Pick<QuestionService, "ask">;
+  questionService: QuestionAnswerer;
   lifecycle: LifecycleReader;
-  activity?: ActivityTracker;
+  activity?: ActivityTracking;
 }

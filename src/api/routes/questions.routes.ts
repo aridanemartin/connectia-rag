@@ -1,14 +1,12 @@
 import type { Request, RequestHandler, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
+import { audiences } from "../../access/access.types.js";
 import { isAudienceAllowed } from "../../access/audience.js";
 import type { LifecycleReader } from "../../documents/document.types.js";
-import type { QuestionService } from "../../questions/question.service.js";
-import {
-  ActivityNotAcceptedError,
-  type ActivityTracker,
-} from "../../shared/activity-tracker.js";
-import { audiences } from "../../sources/sources.types.js";
+import type { QuestionAnswerer } from "../../questions/questions.types.js";
+import { ActivityNotAcceptedError } from "../../shared/activity-tracker.js";
+import type { ActivityTracking } from "../../shared/shared.types.js";
 import type { QuestionRouteDependencies } from "../api.types.js";
 import { AppError } from "../errors.js";
 
@@ -146,9 +144,9 @@ function canonicalHandler(deps: QuestionRouteDependencies): RequestHandler {
 }
 
 export function createQuestionsRouter(
-  questionService: Pick<QuestionService, "ask">,
+  questionService: QuestionAnswerer,
   lifecycle: LifecycleReader,
-  activity?: ActivityTracker,
+  activity?: ActivityTracking,
 ): Router {
   const router = Router();
   router.post("/", canonicalHandler({ questionService, lifecycle, activity }));

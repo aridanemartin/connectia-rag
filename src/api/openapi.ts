@@ -5,9 +5,9 @@ import {
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
+import { audiences } from "../access/access.types.js";
 import { documentVersionStates } from "../documents/document.types.js";
 import {
-  audiences,
   checkOutcomes,
   sourceKinds,
   sourceStatuses,

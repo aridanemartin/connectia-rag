@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { detectAcademicYear } from "../../../src/documents/academic-year.js";
 import { evaluateActivation } from "../../../src/documents/activation-policy.js";
-import type { ActivationInput } from "../../../src/sources/sources.types.js";
+import type { ActivationInput } from "../../../src/documents/document.types.js";
 
 const base: ActivationInput = {
   requiresReview: false,

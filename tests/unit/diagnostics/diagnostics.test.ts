@@ -11,7 +11,7 @@ import {
   openDatabase,
 } from "../../../src/infra/persistence/database.js";
 import { migrate } from "../../../src/infra/persistence/migrate.js";
-import type { Clock } from "../../../src/shared/clock.js";
+import type { Clock } from "../../../src/shared/shared.types.js";
 import { consumerTokenEnv } from "../../support/consumer-tokens.js";
 
 class MutableClock implements Clock {

@@ -13,9 +13,9 @@ import {
   openDatabase,
 } from "../../src/infra/persistence/database.js";
 import { migrate } from "../../src/infra/persistence/migrate.js";
-import type { SearchHit } from "../../src/infra/vector-store/vector-store.js";
+import type { SearchHit } from "../../src/infra/vector-store/vector-store.types.js";
 import { QuestionService } from "../../src/questions/question.service.js";
-import type { Clock } from "../../src/shared/clock.js";
+import type { Clock } from "../../src/shared/shared.types.js";
 import { SourceRepository } from "../../src/sources/source.repository.js";
 import type {
   ExtractedLink,

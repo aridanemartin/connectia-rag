@@ -31,7 +31,7 @@ const fakeServer = {
 };
 
 vi.mock("../../../src/composition/composition.js", () => ({
-  createIndexingComposition: vi.fn(() => compositionInstance),
+  createComposition: vi.fn(() => compositionInstance),
 }));
 
 vi.mock("../../../src/api/app.js", () => ({

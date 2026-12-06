@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { Audience } from "../../../src/access/access.types.js";
 import { normalizeExtractedText } from "../../../src/sources/content-hash.js";
 import { extractorFor } from "../../../src/sources/extractors.js";
-import type {
-  Audience,
-  FixtureSource,
-} from "../../../src/sources/sources.types.js";
+import type { FixtureSource } from "../../../src/sources/sources.types.js";
 import type { EvaluationQuestionsFile } from "../../evaluations/evaluations.types.js";
 
 const sources = JSON.parse(

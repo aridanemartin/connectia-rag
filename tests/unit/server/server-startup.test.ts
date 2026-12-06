@@ -5,7 +5,7 @@ const serverMocks = vi.hoisted(() => ({
   createApp: vi.fn(() => ({
     listen: vi.fn(),
   })),
-  createIndexingComposition: vi.fn(),
+  createComposition: vi.fn(),
 }));
 
 vi.mock("../../../src/api/app.js", () => ({
@@ -13,7 +13,7 @@ vi.mock("../../../src/api/app.js", () => ({
 }));
 
 vi.mock("../../../src/composition/composition.js", () => ({
-  createIndexingComposition: serverMocks.createIndexingComposition,
+  createComposition: serverMocks.createComposition,
 }));
 
 describe("server startup", () => {
@@ -33,7 +33,7 @@ describe("server startup", () => {
     const serverModule = await import("../../../src/server.js");
 
     expect(serverModule.startServer).toBeTypeOf("function");
-    expect(serverMocks.createIndexingComposition).not.toHaveBeenCalled();
+    expect(serverMocks.createComposition).not.toHaveBeenCalled();
     expect(serverMocks.createApp).not.toHaveBeenCalled();
   });
 });

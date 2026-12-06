@@ -4,8 +4,8 @@ import { pinoHttp } from "pino-http";
 import { loadConfig } from "../config/env.js";
 import { collectRuntimeMetrics } from "../diagnostics/runtime-metrics.js";
 import type { LifecycleReader } from "../documents/document.types.js";
-import { createDefaultReadiness } from "../health/readiness.service.js";
-import type { QuestionService } from "../questions/question.service.js";
+import type { Readiness } from "../health/health.types.js";
+import type { QuestionAnswerer } from "../questions/questions.types.js";
 import { ActivityTracker } from "../shared/activity-tracker.js";
 import type { AppDependencies } from "./api.types.js";
 import { AppError } from "./errors.js";
@@ -42,7 +42,24 @@ function unavailableLifecycle(): LifecycleReader {
   };
 }
 
-function unavailableQuestionService(): Pick<QuestionService, "ask"> {
+function unavailableReadiness(): Readiness {
+  return {
+    check: async () => ({
+      status: "not_ready",
+      dependencies: {
+        sqlite: "not_ready",
+        qdrant: "not_ready",
+        collection: "not_ready",
+        ollama: "not_ready",
+        chatModel: "not_ready",
+        embeddingModel: "not_ready",
+        embeddingDimensions: "not_ready",
+      },
+    }),
+  };
+}
+
+function unavailableQuestionService(): QuestionAnswerer {
   return {
     ask: async () => {
       throw new AppError(
@@ -57,7 +74,7 @@ function unavailableQuestionService(): Pick<QuestionService, "ask"> {
 export function createApp(deps: Partial<AppDependencies> = {}): Express {
   const config = deps.config ?? loadConfig(process.env);
   const logger = deps.logger ?? pino({ level: config.LOG_LEVEL });
-  const readiness = deps.readiness ?? createDefaultReadiness(config);
+  const readiness = deps.readiness ?? unavailableReadiness();
   const lifecycle = deps.lifecycle ?? unavailableLifecycle();
   const questionService = deps.questionService ?? unavailableQuestionService();
   const activity = deps.activity ?? new ActivityTracker();

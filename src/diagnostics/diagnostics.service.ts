@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { Clock } from "../shared/clock.js";
-import type { DiagnosticsRecorder } from "../shared/shared.types.js";
-import type { DiagnosticsRepository } from "./diagnostics.repository.js";
+import type { Clock, DiagnosticsRecorder } from "../shared/shared.types.js";
+
 import type {
   DiagnosticEntry,
   DiagnosticRecordInput,
   DiagnosticsServiceOptions,
+  DiagnosticsStore,
 } from "./diagnostics.types.js";
 
 /**
@@ -14,7 +14,7 @@ import type {
  * Key methods: record, purgeExpired, listRecent.
  */
 export class DiagnosticsService implements DiagnosticsRecorder {
-  private readonly repository: DiagnosticsRepository;
+  private readonly repository: DiagnosticsStore;
   private readonly enabled: boolean;
   private readonly ttlMs: number;
   private readonly clock: Clock;

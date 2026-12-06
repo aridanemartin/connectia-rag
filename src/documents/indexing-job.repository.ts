@@ -1,22 +1,23 @@
-import type {
-  DatabaseConnection,
-  EnqueueIndexingJobInput,
-  IndexingJob,
-  IndexingJobRow,
-} from "../infra/persistence/persistence.types.js";
-import type { Clock } from "../shared/shared.types.js";
+import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
 import {
   PersistenceConflictError,
   PersistenceNotFoundError,
+} from "../shared/errors.js";
+import type { Clock } from "../shared/shared.types.js";
+import type { EnqueueIndexingJobInput } from "../sources/sources.types.js";
+import type {
+  IndexingJob,
+  IndexingJobRow,
+  IndexingJobStore,
 } from "./document.types.js";
 
+export type { EnqueueIndexingJobInput } from "../sources/sources.types.js";
 export type {
-  EnqueueIndexingJobInput,
   IndexingJob,
   IndexingJobRow,
   IndexingJobStatus,
-} from "../infra/persistence/persistence.types.js";
-export { indexingJobStatuses } from "../infra/persistence/persistence.types.js";
+} from "./document.types.js";
+export { indexingJobStatuses } from "./document.types.js";
 
 function toIndexingJob(row: IndexingJobRow): IndexingJob {
   return {
@@ -59,7 +60,7 @@ function safeErrorMessage(message: string): string {
  * progress, completes/fails/releases jobs, and recovers expired leases. Key methods: enqueue, leaseNext, progress,
  * complete, fail, release, recoverExpired.
  */
-export class IndexingJobRepository {
+export class IndexingJobRepository implements IndexingJobStore {
   constructor(
     private readonly database: DatabaseConnection,
     private readonly clock: Clock,

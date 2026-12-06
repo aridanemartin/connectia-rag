@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GroundedPrompt } from "../../../src/infra/models/models.types.js";
-import type { SearchHit } from "../../../src/infra/vector-store/vector-store.js";
+import type { SearchHit } from "../../../src/infra/vector-store/vector-store.types.js";
 import { QuestionService } from "../../../src/questions/question.service.js";
-import type { Clock } from "../../../src/shared/clock.js";
+import type { Clock } from "../../../src/shared/shared.types.js";
 
 function fakeModel() {
   return {

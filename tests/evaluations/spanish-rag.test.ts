@@ -13,8 +13,8 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import {
-  createIndexingComposition,
-  type IndexingComposition,
+  type Composition,
+  createComposition,
 } from "../../src/composition/composition.js";
 import { loadConfig } from "../../src/config/env.js";
 import type { Clock } from "../../src/shared/shared.types.js";
@@ -54,7 +54,7 @@ const manifestByKey = new Map(manifest.map((source) => [source.key, source]));
 const sourceKeyByVersionId = new Map<string, string>();
 const fixedClock: Clock = { now: () => new Date(CHECKED_AT) };
 
-let composition: IndexingComposition | undefined;
+let composition: Composition | undefined;
 let fakeOllama: FakeOllamaServer | undefined;
 let fixtureServer: FixtureSourceServer | undefined;
 let qdrantCtx: QdrantTestContext | undefined;
@@ -121,7 +121,7 @@ beforeAll(async () => {
       INDEXING_EMBED_BATCH_SIZE: "16",
       INDEXING_LEASE_MS: "60000",
     });
-    composition = createIndexingComposition(config, fixedClock);
+    composition = createComposition(config, fixedClock);
 
     const keyBySourceId = new Map<string, string>();
     for (const entry of manifest) {

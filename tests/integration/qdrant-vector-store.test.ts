@@ -11,7 +11,7 @@
 
 import { describe, expect, it, onTestFinished } from "vitest";
 import { QdrantVectorStore } from "../../src/infra/vector-store/qdrant-vector-store.js";
-import type { VectorPoint } from "../../src/infra/vector-store/vector-store.js";
+import type { VectorPoint } from "../../src/infra/vector-store/vector-store.types.js";
 import { consumerTokenEnv } from "../support/consumer-tokens.js";
 import {
   type QdrantTestContext,

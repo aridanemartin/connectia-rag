@@ -3,7 +3,6 @@ import { normalizeExtractedText } from "../sources/content-hash.js";
 import type {
   ExtractedBlock,
   ExtractedLink,
-  VersionWarning,
 } from "../sources/sources.types.js";
 import type {
   Chunk,
@@ -11,6 +10,7 @@ import type {
   RenderedBlock,
   SectionChunkInput,
   SectionChunkResult,
+  VersionWarning,
 } from "./document.types.js";
 
 export const CHUNK_POINT_NAMESPACE = "1f588a94-853c-5fd6-a703-bd57aaf65a5a";

@@ -7,7 +7,6 @@ import { DiagnosticsService } from "../diagnostics/diagnostics.service.js";
 import { CleanupRepository } from "../documents/cleanup.repository.js";
 import { CleanupWorker } from "../documents/cleanup.worker.js";
 import { DocumentRepository } from "../documents/document.repository.js";
-import type { IndexingComposition } from "../documents/document.types.js";
 import { IndexingWorker } from "../documents/indexing.worker.js";
 import { IndexingJobRepository } from "../documents/indexing-job.repository.js";
 import { LifecycleService } from "../documents/lifecycle.service.js";
@@ -18,18 +17,20 @@ import { closeDatabase, openDatabase } from "../infra/persistence/database.js";
 import { migrate } from "../infra/persistence/migrate.js";
 import { QdrantVectorStore } from "../infra/vector-store/qdrant-vector-store.js";
 import { QuestionService } from "../questions/question.service.js";
-import { type Clock, systemClock } from "../shared/clock.js";
+import { systemClock } from "../shared/clock.js";
+import type { Clock } from "../shared/shared.types.js";
 import { SafeFetcher } from "../sources/safe-fetcher.js";
 import { SourceRepository } from "../sources/source.repository.js";
 import { SourceCheckService } from "../sources/source-check.service.js";
 import { SourceScheduler } from "../sources/source-scheduler.js";
+import type { Composition } from "./composition.types.js";
 
-export type { IndexingComposition } from "../documents/document.types.js";
+export type { Composition } from "./composition.types.js";
 
-export function createIndexingComposition(
+export function createComposition(
   config: AppConfig,
   clock: Clock = systemClock,
-): IndexingComposition {
+): Composition {
   if (config.DATABASE_PATH !== ":memory:") {
     mkdirSync(dirname(resolve(config.DATABASE_PATH)), {
       recursive: true,

@@ -2,7 +2,8 @@ import { realpathSync } from "node:fs";
 import type { Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import { type AppDependencies, createApp } from "./api/app.js";
-import { createIndexingComposition } from "./composition/composition.js";
+import { createComposition } from "./composition/composition.js";
+import { createReadiness } from "./composition/readiness.js";
 import { loadConfig } from "./config/env.js";
 import type {
   ApplicationFactory,
@@ -93,8 +94,7 @@ export async function startServer(
   options: StartServerOptions = {},
 ): Promise<RunningServer> {
   const config = options.config ?? loadConfig(process.env);
-  const compositionFactory =
-    options.createComposition ?? createIndexingComposition;
+  const compositionFactory = options.createComposition ?? createComposition;
   const applicationFactory = options.createApplication ?? createApp;
   const shutdownTimeoutMs =
     options.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
@@ -118,6 +118,7 @@ export async function startServer(
     const dependencies: Partial<AppDependencies> = {
       activity,
       config,
+      readiness: createReadiness(config),
       lifecycle: composition.lifecycle,
       questionService: composition.questionService,
       admin: {

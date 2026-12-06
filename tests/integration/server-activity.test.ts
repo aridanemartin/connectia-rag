@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/api/app.js";
 import { AppError } from "../../src/api/errors.js";
 import {
-  createIndexingComposition,
-  type IndexingComposition,
+  type Composition,
+  createComposition,
 } from "../../src/composition/composition.js";
 import { loadConfig } from "../../src/config/env.js";
 import { startServer } from "../../src/server.js";
@@ -47,7 +47,7 @@ async function startActivityServer(
   options: {
     shutdownTimeoutMs: number;
     shutdownAbortGraceMs: number;
-    customize?: (composition: IndexingComposition) => void;
+    customize?: (composition: Composition) => void;
   },
 ) {
   const root = await mkdtemp(join(tmpdir(), "connectia-server-activity-"));
@@ -59,15 +59,15 @@ async function startActivityServer(
     }),
     PORT: 0,
   };
-  const owned = createIndexingComposition(config);
+  const owned = createComposition(config);
   let closeCalls = 0;
   const closed = deferred<void>();
   let activitySignal: AbortSignal | undefined;
-  const composition: IndexingComposition = {
+  const composition: Composition = {
     ...owned,
     questionService: {
       ask: () => ask(activitySignal ?? new AbortController().signal),
-    } as unknown as IndexingComposition["questionService"],
+    } as unknown as Composition["questionService"],
     close: () => {
       closeCalls += 1;
       owned.close();
@@ -226,7 +226,7 @@ describe("production route activity shutdown", () => {
                 );
               }),
             trigger: vi.fn(),
-          } as unknown as IndexingComposition["scheduler"];
+          } as unknown as Composition["scheduler"];
           const previousClose = composition.close;
           composition.close = () => {
             if (!schedulerSettled) {
@@ -272,7 +272,7 @@ describe("production route activity shutdown", () => {
       }),
       PORT: 0,
     };
-    const owned = createIndexingComposition(config);
+    const owned = createComposition(config);
     const workerRelease = deferred<void>();
     const schedulerRelease = deferred<void>();
     let workerSettled = false;
@@ -280,7 +280,7 @@ describe("production route activity shutdown", () => {
     let closedBeforeWorkerSettled = false;
     let closedBeforeSchedulerSettled = false;
     let closeCalls = 0;
-    const composition: IndexingComposition = {
+    const composition: Composition = {
       ...owned,
       worker: {
         start: (signal: AbortSignal) =>
@@ -296,7 +296,7 @@ describe("production route activity shutdown", () => {
               { once: true },
             );
           }),
-      } as IndexingComposition["worker"],
+      } as Composition["worker"],
       scheduler: {
         start: (signal: AbortSignal) =>
           new Promise<void>((resolveStart) => {
@@ -312,7 +312,7 @@ describe("production route activity shutdown", () => {
             );
           }),
         trigger: vi.fn(),
-      } as unknown as IndexingComposition["scheduler"],
+      } as unknown as Composition["scheduler"],
       close: () => {
         if (!schedulerSettled) {
           closedBeforeSchedulerSettled = true;

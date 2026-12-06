@@ -1,13 +1,16 @@
 import { setTimeout as setTimeoutPromise } from "node:timers/promises";
-import type { CleanupJob } from "../infra/persistence/persistence.types.js";
+import type {
+  BackgroundWorker,
+  CleanupJob,
+  CleanupWorkerDependencies,
+} from "./document.types.js";
 import { isTransientDependencyError } from "./indexing.worker.js";
-import type { CleanupWorkerDependencies } from "./workers.types.js";
 
 export type {
   CleanupJobLeaseRepository,
   CleanupVectorStore,
   CleanupWorkerDependencies,
-} from "./workers.types.js";
+} from "./document.types.js";
 
 export const CLEANUP_RETRY_DELAYS_MS = [250, 500, 1000] as const;
 
@@ -16,7 +19,7 @@ export const CLEANUP_RETRY_DELAYS_MS = [250, 500, 1000] as const;
  * corresponding vectors with bounded retries, and completes or requeues the
  * job. Key methods: runOnce(), start(signal).
  */
-export class CleanupWorker {
+export class CleanupWorker implements BackgroundWorker {
   private signal: AbortSignal = new AbortController().signal;
 
   constructor(private readonly deps: CleanupWorkerDependencies) {}

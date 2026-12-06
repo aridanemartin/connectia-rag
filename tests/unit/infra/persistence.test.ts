@@ -7,10 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DiagnosticsRepository } from "../../../src/diagnostics/diagnostics.repository.js";
 import { CleanupRepository } from "../../../src/documents/cleanup.repository.js";
 import { DocumentRepository } from "../../../src/documents/document.repository.js";
-import {
-  InvalidStateTransitionError,
-  PersistenceConflictError,
-} from "../../../src/documents/document.types.js";
+import { InvalidStateTransitionError } from "../../../src/documents/document.types.js";
 import { IndexingJobRepository } from "../../../src/documents/indexing-job.repository.js";
 import {
   closeDatabase,
@@ -21,7 +18,8 @@ import {
   type Migration,
   migrate,
 } from "../../../src/infra/persistence/migrate.js";
-import type { Clock } from "../../../src/shared/clock.js";
+import { PersistenceConflictError } from "../../../src/shared/errors.js";
+import type { Clock } from "../../../src/shared/shared.types.js";
 
 class MutableClock implements Clock {
   constructor(private current: Date) {}

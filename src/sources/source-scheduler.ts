@@ -1,4 +1,7 @@
-import type { SourceSchedulerDependencies } from "./sources.types.js";
+import type {
+  SourceSchedule,
+  SourceSchedulerDependencies,
+} from "./sources.types.js";
 
 function abortAwareDelay(
   milliseconds: number,
@@ -24,7 +27,7 @@ function abortAwareDelay(
  * runs never overlap; triggered checks are contained and fully settled before
  * an aborted start() resolves, allowing SQLite to close safely afterwards.
  */
-export class SourceScheduler {
+export class SourceScheduler implements SourceSchedule {
   private readonly triggered = new Set<Promise<unknown>>();
   private stopped = false;
   private currentSignal: AbortSignal | undefined;

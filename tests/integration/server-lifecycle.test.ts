@@ -8,8 +8,8 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AppDependencies, createApp } from "../../src/api/app.js";
 import {
-  createIndexingComposition,
-  type IndexingComposition,
+  type Composition,
+  createComposition,
 } from "../../src/composition/composition.js";
 import { loadConfig } from "../../src/config/env.js";
 import { startServer } from "../../src/server.js";
@@ -39,11 +39,11 @@ describe("production server lifecycle", () => {
     };
     let factoryCalls = 0;
     let closeCalls = 0;
-    let composition: IndexingComposition | undefined;
+    let composition: Composition | undefined;
     let appDependencies: Partial<AppDependencies> | undefined;
-    const createComposition = (productionConfig: typeof config) => {
+    const trackedComposition = (productionConfig: typeof config) => {
       factoryCalls += 1;
-      const owned = createIndexingComposition(productionConfig);
+      const owned = createComposition(productionConfig);
       const close = owned.close.bind(owned);
       composition = {
         ...owned,
@@ -74,7 +74,7 @@ describe("production server lifecycle", () => {
 
     const runtime = await startServer({
       config,
-      createComposition,
+      createComposition: trackedComposition,
       createApplication,
       registerSignalHandlers: true,
       shutdownTimeoutMs: 250,
@@ -144,7 +144,7 @@ describe("production server lifecycle", () => {
       }),
       PORT: 0,
     };
-    const owned = createIndexingComposition(config);
+    const owned = createComposition(config);
     const checkAll = vi
       .spyOn(owned.sourceChecks, "checkAll")
       .mockResolvedValue([]);
@@ -222,9 +222,9 @@ describe("production server lifecycle", () => {
       }),
       PORT: 0,
     };
-    const owned = createIndexingComposition(config);
+    const owned = createComposition(config);
     let closeCalls = 0;
-    const composition: IndexingComposition = {
+    const composition: Composition = {
       ...owned,
       recoverExpiredJobs: () => {
         throw new Error("private startup recovery failure");

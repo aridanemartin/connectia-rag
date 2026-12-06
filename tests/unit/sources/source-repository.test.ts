@@ -1,19 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import type { Audience } from "../../../src/access/access.types.js";
 import { DocumentRepository } from "../../../src/documents/document.repository.js";
-import { PersistenceConflictError } from "../../../src/documents/document.types.js";
 import {
   closeDatabase,
   type DatabaseConnection,
   openDatabase,
 } from "../../../src/infra/persistence/database.js";
 import { migrate } from "../../../src/infra/persistence/migrate.js";
-import type { Clock } from "../../../src/shared/clock.js";
+import { PersistenceConflictError } from "../../../src/shared/errors.js";
+import type { Clock } from "../../../src/shared/shared.types.js";
 import { SourceRepository } from "../../../src/sources/source.repository.js";
-import type {
-  Audience,
-  NewSource,
-} from "../../../src/sources/sources.types.js";
+import type { NewSource } from "../../../src/sources/sources.types.js";
 
 class MutableClock implements Clock {
   constructor(private current: Date) {}

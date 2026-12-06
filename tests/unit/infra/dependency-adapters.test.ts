@@ -5,7 +5,7 @@ import {
   type QdrantClientLike,
   QdrantVectorStore,
 } from "../../../src/infra/vector-store/qdrant-vector-store.js";
-import type { ChunkPayload } from "../../../src/infra/vector-store/vector-store.js";
+import type { ChunkPayload } from "../../../src/infra/vector-store/vector-store.types.js";
 import { consumerTokenEnv } from "../../support/consumer-tokens.js";
 
 const qdrantConstructor = vi.hoisted(() => vi.fn());

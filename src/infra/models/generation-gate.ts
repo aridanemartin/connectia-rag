@@ -2,19 +2,20 @@ import PQueue from "p-queue";
 import type {
   GenerationGateConfig,
   GenerationGateStats,
-} from "../../questions/questions.types.js";
+  GenerationLimiter,
+} from "./models.types.js";
 
 export type {
   GenerationGateConfig,
   GenerationGateStats,
-} from "../../questions/questions.types.js";
+} from "./models.types.js";
 
 /**
  * Concurrency limiter for model generation: bounds active operations and
  * queue depth, rejects when saturated, and times out operations that wait
  * too long for a slot. Key methods: run(operation), stats().
  */
-export class GenerationGate {
+export class GenerationGate implements GenerationLimiter {
   private readonly queue: PQueue;
   private readonly concurrency: number;
   private readonly maxQueued: number;

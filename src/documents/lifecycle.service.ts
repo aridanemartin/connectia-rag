@@ -1,5 +1,5 @@
+import type { Audience } from "../access/access.types.js";
 import { visibleAudiences } from "../access/audience.js";
-import type { Audience } from "../sources/sources.types.js";
 import type {
   DocumentVersion,
   LifecycleReader,

@@ -1,10 +1,10 @@
 import pino from "pino";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
+import type { Audience } from "../../../src/access/access.types.js";
 import { createApp } from "../../../src/api/app.js";
 import { loadConfig } from "../../../src/config/env.js";
 import type { LifecycleReader } from "../../../src/documents/document.types.js";
-import type { Audience } from "../../../src/sources/sources.types.js";
 
 const GUEST_AUTH_TOKEN = "test-guest-token-with-at-least-32-characters";
 const TEACHER_AUTH_TOKEN = "test-teacher-token-with-at-least-32-characters";
