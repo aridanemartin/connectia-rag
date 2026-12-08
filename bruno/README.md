@@ -1,33 +1,92 @@
 # ConnectIA — Bruno collection
 
-Full collection of calls against the Connectia RAG API (Express, port 3000).
+Collection for the Connectia RAG API, generated from the route registrations in
+`src/api/` and the OpenAPI document. It covers **all 18 externally routed
+operations** in the documented IsardVDI deployment (counting `/docs` and
+`/docs/` separately), plus a local-only internal metrics request.
 
-## How to use
+## Environments and credentials
 
-1. Open [Bruno](https://www.usebruno.com/) → **Open Collection** → select this folder (`bruno/`).
-2. Activate the **Local** environment.
-3. `{{baseUrl}}` defaults to `http://localhost:3000`.
-4. Set `{{authToken}}` to `TEACHER_AUTH_TOKEN`, `{{guestToken}}` to `GUEST_AUTH_TOKEN` and `{{adminToken}}` to the independent `ADMIN_AUTH_TOKEN` from `.env`. All three need at least 32 characters and must be different. The consumer token sets the maximum audience: the guest token asking with `"audience": "teacher"` gets `403 AUDIENCE_NOT_ALLOWED` (see *Questions › 03*).
-5. `/api/v1/admin` exists only when `ADMIN_AUTH_TOKEN` is configured; otherwise every admin URL returns 404. `AUTH_DISABLED=true` never disables admin authentication. Consumer tokens are not accepted there.
-6. After changing source URLs, titles, or audiences, use a new `sourceId` from the actual registration response instead of assuming IDs are stable across environments.
+| Environment | `baseUrl` | Purpose |
+|---|---|---|
+| `local` | `http://localhost:3000` | Local development and optional internal metrics |
+| `isardvdi` | `https://95729e86-5ee4-49d1-90c9.943d52c5059d.sites.escritorios.ieselrincon.es/rag` | Public deployment; keep the `/rag` prefix |
 
-## Working with Sources
+Open the collection at `bruno/` in Bruno and activate the appropriate
+environment. Set these variables locally, using values from the corresponding
+server's secret configuration:
 
-- **Seed** runs one POST per real institutional Google Site or Google Doc. Run each request once to register the eight Sources for `2026-2027`; repeated registration of the same normalized URL is a harmless reviewable 409 in development rather than a required operation.
-- **Sources** lists, creates, inspects, updates, deletes, and checks Sources. A URL change triggers a new Comprobación only when its normalized `fetchUrl` changes; audience-only changes apply immediately without re-indexing.
-- **Check now** waits synchronously for the current Comprobación result. Use it after registration or after editing an institutional Source.
-- **Versions** lists each Source's Versions, inspects chunks, compares a candidate with ACTIVE, activates, archives, or previews it.
+| Variable | Value |
+|---|---|
+| `authToken` | `TEACHER_AUTH_TOKEN`; permits questions as `guest` or `teacher` |
+| `guestToken` | `GUEST_AUTH_TOKEN`; its maximum audience is `guest` |
+| `adminToken` | Independent `ADMIN_AUTH_TOKEN`; consumer tokens are not valid for admin endpoints |
 
-## Copying IDs
+All tokens require at least 32 characters and must be different. The collection
+contains placeholders only: **never commit real tokens or paste them into
+`collection.bru`**.
 
-1. Run `GET /api/v1/admin/sources` after creating Sources and copy `id` into `{{sourceId}}`.
-2. Run `GET /api/v1/admin/sources/:sourceId/versions` and copy `versionId` into `{{versionId}}`.
-3. Use that Version's chunks and diff before approving it with **Activate Version**, or answer through **Preview Version** without changing state.
+`sourceId` and `versionId` are intentional placeholders too. Copy the IDs
+returned by the target environment rather than assuming local and deployed IDs
+match.
 
-Keep `{{sourceId}}` and `{{versionId}}` as environment overrides where needed; they are named placeholders, not persistent fixture IDs.
+## Endpoint coverage
 
-## Other folders
+| Folder | Operations | Authentication |
+|---|---|---|
+| **Health** | `GET /health/live`, `GET /health/ready` | None |
+| **Questions** | `POST /api/v1/questions` (answered, no coverage, and guest-as-teacher 403 scenarios) | Consumer bearer |
+| **Tools** | `GET /openapi.json`, `GET /docs`, `GET /docs/` | None (public) |
+| **Admin › Sources** | `POST/GET /api/v1/admin/sources`; `GET/PATCH/DELETE /api/v1/admin/sources/:sourceId`; `POST /api/v1/admin/sources/:sourceId/check`; `GET /api/v1/admin/sources/:sourceId/versions` | Admin bearer |
+| **Admin › Versions** | `GET /api/v1/admin/versions/:versionId/chunks`, `GET /diff`, `POST /activate`, `POST /archive`, `POST /preview` | Admin bearer |
 
-- **Questions** demonstrates real institutional questions with explicit `audience` (`guest` or `teacher`). Omitting audience defaults to `guest`.
-- **Health** checks liveness and readiness without bearer authentication.
-- **Tools** documents OpenAPI, Swagger UI, and optional internal metrics.
+`/api/v1/admin` is exposed only when `ADMIN_AUTH_TOKEN` is configured. Without
+it, admin URLs return `404`. `AUTH_DISABLED=true` does not disable admin
+authentication.
+
+### Deployment exception: internal metrics
+
+**Tools › Internal metrics** calls `GET /internal/metrics`, which is mounted
+only when `ENABLE_INTERNAL_METRICS=true`. The production `Caddyfile` blocks
+`/internal/*` externally, so this operation is for local development only; the
+IsardVDI proxy returns `403`. Keep it out of deployed smoke runs.
+
+## Safe validation against the deployed service
+
+From the collection root (`bruno/`), this runs **only** the two unauthenticated
+health requests:
+
+```bash
+npx @usebruno/cli run Health --env isardvdi
+```
+
+Do **not** run the entire collection unattended against the deployment:
+
+- question and preview requests consume model capacity;
+- source checks and registrations can start indexing work;
+- update/delete, activation and archive operations change deployed state;
+- internal metrics is intentionally blocked by the reverse proxy.
+
+For authenticated operations, select requests individually in the Bruno UI
+after configuring the environment. Use a known Source/Version and understand
+the side effects first.
+
+## Working with Sources and Versions
+
+- **Seed** contains one `POST` per real institutional Source. Run each only
+  when registration is intended; a repeated normalized URL can produce `409`.
+- **Check now** waits synchronously for the current source check result.
+- After creating a Source, run **List Sources** and copy its actual `id` to
+  `sourceId`.
+- Run **List Source Versions** and copy the required `versionId`.
+- Inspect chunks and diff before activation. Preview answers with a candidate
+  without changing its lifecycle state.
+
+## Contract notes
+
+- Question requests accept an explicit `audience` of `guest` or `teacher`;
+  omission defaults to `guest`.
+- A guest token asking as teacher returns `403 AUDIENCE_NOT_ALLOWED`.
+- The deployed reverse proxy removes `/rag` before forwarding requests, so all
+  request paths in this collection must be appended to the environment's full
+  base URL, including that prefix.

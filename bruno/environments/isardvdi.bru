@@ -1,0 +1,19 @@
+vars {
+  @description('''Public IsardVDI deployment. Keep the /rag prefix; Caddy removes it before proxying to Express.''')
+  baseUrl: https://95729e86-5ee4-49d1-90c9.943d52c5059d.sites.escritorios.ieselrincon.es/rag
+
+  @description('''Deployed TEACHER_AUTH_TOKEN (minimum 32 characters). Never commit the real value.''')
+  authToken: replace-with-the-deployed-teacher-token
+
+  @description('''Deployed GUEST_AUTH_TOKEN (minimum 32 characters). Never commit the real value.''')
+  guestToken: replace-with-the-deployed-guest-token
+
+  @description('''Deployed ADMIN_AUTH_TOKEN, independent of both consumer tokens. Never commit the real value.''')
+  adminToken: replace-with-the-deployed-admin-token
+
+  @description('''Paste a deployed Source id returned by GET /api/v1/admin/sources.''')
+  sourceId: replace-after-listing-deployed-sources
+
+  @description('''Paste a deployed Version id returned by GET sources/:sourceId/versions.''')
+  versionId: replace-after-listing-deployed-versions
+}

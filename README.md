@@ -320,7 +320,7 @@ Scheduler hourly/trigger → SourceCheckService → IndexingWorker → activatio
 | `POST` | `/api/v1/admin/versions/:versionId/archive` | Admin Bearer | Archive and clean up |
 | `POST` | `/api/v1/admin/versions/:versionId/preview` | Admin Bearer | Question through a candidate |
 | `POST` | `/api/v1/questions` | Public Bearer | Audience-filtered grounded response |
-| `GET` | `/openapi.json`, `/docs` | Public Bearer | Generated API documentation |
+| `GET` | `/openapi.json`, `/docs` | None | Generated API documentation (public; the operations it lists still need their token) |
 
 Legacy PDF uploads and document-based lifecycle routes have been removed.
 

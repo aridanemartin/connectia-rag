@@ -38,7 +38,7 @@ describe("HTTP boundary", () => {
 
     const response = await request(
       createApp({ config: authDisabledConfig, logger: silentLogger }),
-    ).get("/openapi.json");
+    ).get("/api/v1/test-protected");
 
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("UNAUTHORIZED");
@@ -46,28 +46,39 @@ describe("HTTP boundary", () => {
 
   it("accepts the configured bearer token and rejects a wrong token", async () => {
     const wrongResponse = await request(buildApp())
-      .get("/openapi.json")
+      .get("/api/v1/test-protected")
       .set("Authorization", `Bearer ${"x".repeat(AUTH_TOKEN.length)}`);
     const validResponse = await request(buildApp())
-      .get("/openapi.json")
+      .get("/api/v1/test-protected")
       .set("Authorization", `Bearer ${AUTH_TOKEN}`);
 
     expect(wrongResponse.status).toBe(401);
     expect(wrongResponse.body.error.code).toBe("UNAUTHORIZED");
-    expect(validResponse.status).toBe(200);
+    expect(validResponse.status).toBe(404);
   });
 
-  it("keeps liveness public while protecting documentation", async () => {
+  it("serves liveness and documentation without a bearer token", async () => {
     const healthResponse = await request(buildApp()).get("/health/live");
     const documentResponse = await request(buildApp()).get("/openapi.json");
     const docsResponse = await request(buildApp()).get("/docs/");
+    const bareDocsResponse = await request(buildApp()).get("/docs");
 
     expect(healthResponse.status).toBe(200);
-    expect(documentResponse.status).toBe(401);
-    expect(docsResponse.status).toBe(401);
+    expect(documentResponse.status).toBe(200);
+    expect(docsResponse.status).toBe(200);
+    expect(bareDocsResponse.status).toBe(200);
   });
 
-  it("publishes the canonical OpenAPI document to authenticated callers", async () => {
+  it("still protects the operations the public documentation describes", async () => {
+    const response = await request(buildApp())
+      .post("/api/v1/questions")
+      .send({ question: "¿Cuándo es la matrícula?" });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
+
+  it("publishes the canonical OpenAPI document", async () => {
     const response = await request(buildApp())
       .get("/openapi.json")
       .set("Authorization", `Bearer ${AUTH_TOKEN}`);
@@ -80,7 +91,7 @@ describe("HTTP boundary", () => {
     });
   });
 
-  it("serves authenticated Swagger UI", async () => {
+  it("serves Swagger UI", async () => {
     const response = await request(buildApp())
       .get("/docs/")
       .set("Authorization", `Bearer ${AUTH_TOKEN}`);

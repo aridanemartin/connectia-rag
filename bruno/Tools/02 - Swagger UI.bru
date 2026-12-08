@@ -7,13 +7,9 @@ meta {
 get {
   url: {{baseUrl}}/docs
   body: none
-  auth: bearer
+  auth: none
 }
 
 headers {
   Accept: text/html
-}
-
-auth:bearer {
-  token: {{authToken}}
 }

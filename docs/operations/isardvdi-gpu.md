@@ -152,8 +152,9 @@ The same request with `"audience":"teacher"` and the guest token returns
 `403 AUDIENCE_NOT_ALLOWED`.
 
 Remember the prefix in every client: Bruno's `baseUrl` is
-`$BASE`, not the bare hostname. Swagger UI lives at `$BASE/docs/` and sends
-its requests under `/rag` too.
+`$BASE`, not the bare hostname. Swagger UI is public (no token needed to
+open it) at `$BASE/docs/` and sends its requests under `/rag` too; students
+press **Authorize** and paste the guest token to try `POST /api/v1/questions`.
 
 ## 5. Update
 

@@ -99,6 +99,14 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
     }),
   );
   app.use("/health", createHealthRouter(readiness));
+  // API documentation is public so students can browse it; every operation
+  // it describes still requires its bearer token.
+  app.get("/openapi.json", (_request, response) => {
+    response.status(200).json(openApiDocument);
+  });
+  app.get(["/docs", "/docs/"], (_request, response) => {
+    response.status(200).type("html").send(swaggerUiHtml);
+  });
   if (config.ADMIN_AUTH_TOKEN) {
     app.use("/api/v1/admin", authenticateAdmin(config.ADMIN_AUTH_TOKEN));
     if (deps.admin) {
@@ -139,12 +147,6 @@ export function createApp(deps: Partial<AppDependencies> = {}): Express {
     "/api/v1/questions",
     createQuestionsRouter(questionService, lifecycle, activity),
   );
-  app.get("/openapi.json", (_request, response) => {
-    response.status(200).json(openApiDocument);
-  });
-  app.get(["/docs", "/docs/"], (_request, response) => {
-    response.status(200).type("html").send(swaggerUiHtml);
-  });
   app.use((_request, _response, next) => {
     next(new AppError(404, "NOT_FOUND", "Recurso no encontrado."));
   });

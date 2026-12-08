@@ -7,13 +7,9 @@ meta {
 get {
   url: {{baseUrl}}/openapi.json
   body: none
-  auth: bearer
+  auth: none
 }
 
 headers {
   Accept: application/json
-}
-
-auth:bearer {
-  token: {{authToken}}
 }
