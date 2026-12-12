@@ -4,7 +4,10 @@ import type {
   ChunkPayload,
   VectorPoint,
 } from "../../src/infra/vector-store/vector-store.types.js";
-import type { FixtureSource } from "../../src/sources/sources.types.js";
+import type {
+  FetchOutcome,
+  FixtureSource,
+} from "../../src/sources/sources.types.js";
 
 // ── snapshot.ts ─────────────────────────────────────────────────────
 
@@ -98,4 +101,36 @@ export interface SnapshotDriftInput {
   fixtures: FixtureSource[];
   questions: EvaluationQuestion[];
   chunkOf(source: FixtureSource): ChunkedFixture;
+}
+
+// ── audit.ts ────────────────────────────────────────────────────────
+
+/** Outcome of re-fetching one fixture Source from its real URL. */
+export interface AuditSourceResult {
+  key: string;
+  url: string;
+  status: "unchanged" | "changed" | "unreachable";
+  detail: string | null;
+}
+
+/** Drift of the fixtures against the live Sources and production inventory. */
+export interface AuditReport {
+  manifestSources: number;
+  /** Sources registered in production; null when the Admin API was not queried. */
+  productionSources: number | null;
+  changed: string[];
+  missing: string[];
+  addedInProduction: string[];
+  recordedAt: string;
+  ageDays: number;
+  sources: AuditSourceResult[];
+}
+
+export interface AuditInput {
+  manifest: FixtureSource[];
+  snapshot: SnapshotManifest;
+  fetchPage(source: FixtureSource): Promise<FetchOutcome>;
+  /** Lists production Source URLs; null skips the inventory comparison. */
+  listProductionUrls: (() => Promise<string[]>) | null;
+  now: Date;
 }
