@@ -19,8 +19,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      # The Dockerfile's last stage is "dev"; without a target Compose would
-      # build it and run `npm run dev` without the sources.
+      # The Dockerfile's last stage is "gate"; without a target Compose would
+      # build it and run the evaluation gate instead of the API.
       target: runner
     restart: unless-stopped
     env_file:

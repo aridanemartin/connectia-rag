@@ -85,3 +85,22 @@ USER node
 EXPOSE 3000
 
 CMD ["npm", "run", "dev"]
+# ──────────────────────────────────────────────────────────────────────────
+# Gate – release gate of the generation evaluation (npm run eval:gate)
+#
+# Runs the candidate's own code against the production chat model before
+# `up -d` (see scripts/deploy.sh). Writes its report to /app/reports, which
+# compose.gpu.yaml bind-mounts to ./reports on the host. Needs EVAL_GIT_SHA:
+# the image has no .git.
+# ──────────────────────────────────────────────────────────────────────────
+FROM dev AS gate
+
+COPY src ./src
+COPY scripts ./scripts
+COPY fixtures ./fixtures
+
+USER root
+RUN mkdir -p /app/reports/evaluations && chown -R node:node /app/reports
+USER node
+
+CMD ["npm", "run", "eval:gate"]

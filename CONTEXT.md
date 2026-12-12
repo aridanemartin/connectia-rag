@@ -95,7 +95,7 @@ Whether the answer is factually right, judged as a whole by a model rather than 
 _Avoid_: precision, correctness (unqualified)
 
 **Judge** (Juez):
-Model, always different from the one being evaluated, that scores an answer from its question, the retrieved chunks and the answer alone, never from the expected answer; it measures faithfulness and answer relevancy, so it reports invention and evasion but cannot judge factual correctness.
+Model, always different from the one being evaluated, that scores an answer from its question, the retrieved chunks, the date the evaluated model was given and the answer alone, never from the expected answer; it measures faithfulness and answer relevancy, so it reports invention and evasion but cannot judge factual correctness.
 _Avoid_: grader, evaluator, critic
 
 **Repetition** (Repetición):

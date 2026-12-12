@@ -8,6 +8,11 @@
 # generation limit matches so requests queue in the API instead of in Ollama.
 # Sized for one NVIDIA L40S (46 GB VRAM) with gemma3:12b plus the embedding
 # model kept loaded. See docs/operations/isardvdi-gpu.md.
+#
+# The "gate" profile adds the release gate of the evaluation (ADR 0004). It
+# never starts with `up`; scripts/deploy.sh runs it once per deploy:
+#   docker compose -f compose.yaml -f compose.gpu.yaml --profile gate \
+#     run --rm -e EVAL_GIT_SHA=<sha> gate
 # ──────────────────────────────────────────────────────────────────────────
 
 services:
@@ -27,3 +32,20 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  gate:
+    profiles: ["gate"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gate
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - ./reports:/app/reports
+    depends_on:
+      ollama:
+        condition: service_healthy

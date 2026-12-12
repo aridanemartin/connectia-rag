@@ -8,7 +8,7 @@
 #   4. Contract tests (API shape, compose config)
 #   5. Integration tests (Qdrant testcontainers, fake Ollama)
 #   6. E2E tests (full stack with fake Ollama + Qdrant)
-#   7. Evaluation tests (Spanish RAG quality)
+#   7. Evaluation tests (retrieval layer: recorded real vectors + Qdrant)
 #   8. Docker build (production image)
 #
 # Secrets: none — consumer tokens in tests are test-only values.
@@ -111,7 +111,7 @@ jobs:
       - run: npm ci
       - run: npx vitest run tests/e2e/ --reporter=verbose
 
-  # ── Evaluation tests (Spanish RAG quality) ──────────────────────────────
+  # ── Evaluation tests (retrieval layer: recorded real vectors + Qdrant) ──
   evaluation:
     name: Evaluation tests
     runs-on: ubuntu-24.04

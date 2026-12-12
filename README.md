@@ -218,18 +218,38 @@ npx vitest run tests/e2e/
 # All default tests (evaluations and Docker-only Qdrant excluded)
 npm test
 
-# Recorded real Sources: local HTML + deterministic fake Ollama + disposable Qdrant
+# Retrieval layer (capa R): recorded real vectors replayed against a disposable Qdrant
 npm run test:evaluations
 ```
 
-Recorded evaluations bundle one shared corpus of all eight Sources and require Docker/Testcontainers, but never call public websites. Optional real content and real-model evaluation uses:
+The evaluation has two layers with different guarantees (`docs/adr/0004-evaluacion-en-dos-capas-con-juez-sin-referencia.md`). The fake Ollama server is only used by unit and E2E tests to inject failures; it never takes part in the evaluation.
+
+**Retrieval layer (capa R, in CI).** `npm run test:evaluations` loads `fixtures/evaluations/embeddings/` (a readable `manifest.json` plus `vectors.bin`, recorded once with `qwen3-embedding:0.6b`), inserts the chunks into a Testcontainers Qdrant and requires each `found` question of `fixtures/evaluations/questions.json` to rank its expected Source and section within the top 3 (topK 8, threshold 0). It needs Docker but never calls Ollama, so it is deterministic. Before searching, drift guards recompute the chunks from `fixtures/sources/` and fail naming the re-record command when the fixtures, the chunker, the questions or the manifest changed:
 
 ```bash
-# Requires Docker and the configured real Ollama models
+# Re-record the snapshot (needs Ollama with qwen3-embedding:0.6b)
+npm run fixtures:record-eval-vectors
+```
+
+**Generation layer (capa G, outside CI).** It needs real models, takes minutes and is not deterministic, so it cannot block a pull request; it blocks the deploy instead. Each question runs 3 times with the context pinned to the recorded chunks (so only generation can fail) and passes with 2 of 3. Every repetition must state the question's `requiredFacts`, invent no number, cite only injected chunks and contain no URL (dictamen A), and a reference-free judge (`JUDGE_MODEL`, `phi4:14b` by default) that never sees an expected answer must give faithfulness and relevancy of at least 0.8 (dictamen B).
+
+```bash
+# Every model of the 2x2 matrix (EVAL_CHAT_MODELS); writes reports/evaluations/<date>-<sha7>.{json,md}
+npm run eval:matrix
+
+# Release gate: only OLLAMA_CHAT_MODEL (production); exits 1 if any question is below 2/3
+npm run eval:gate
+
+# Per-question deltas between two reports; refuses (exit 2) if judge, prompts or reference set differ
+npm run eval:compare -- reports/evaluations/<base>.json reports/evaluations/<head>.json
+
+# Retrieval layer plus one question against the production model through the generation harness (no report)
 npm run eval:live
 ```
 
-`eval:live` is optional and intentionally outside default CI: it uses real manifest URLs and reports content drift. It is not an offline test and is never a required default test.
+The matrix needs `gemma3:4b`, `gemma3:12b`, `qwen3:8b`, `qwen3:14b` and `phi4:14b` pulled in Ollama; it stops before generating anything if one is missing. Only the production model can block a deploy; the other models are a comparison.
+
+**Fixtures against production.** `npm run eval:audit` re-fetches every fixture Source from its real URL and reports which ones changed or disappeared, and with `ADMIN_BASE_URL` and `ADMIN_AUTH_TOKEN` also which Sources production has that the fixtures lack (`--check` exits 1 on drift). When a Source is added or removed: update `fixtures/sources/manifest.json`, run `npm run fixtures:record` and `npm run fixtures:record-eval-vectors`, and review by hand the questions that touch it.
 
 ---
 
@@ -344,10 +364,15 @@ Legacy PDF uploads and document-based lifecycle routes have been removed.
 │   └── health/ diagnostics/ config/ shared/
 ├── scripts/
 │   ├── record-fixtures.ts          # Refresh real institutional HTML
+│   ├── record-evaluation-vectors.ts # Record the retrieval-layer embedding snapshot
+│   ├── eval-matrix.ts / eval-compare.ts / eval-audit.ts # Generation layer, reports, drift
+│   ├── evaluation/                 # Snapshot, checks, judge, harness, reports
+│   ├── deploy.sh                   # build -> eval:gate -> up -d on the GPU host
 │   └── wait-for-models.ts
 ├── fixtures/
 │   ├── sources/                    # manifest.json + eight real HTML pages
-│   └── evaluations/                # Real-source evaluation questions
+│   └── evaluations/                # Reference set (questions.json) + embeddings/ snapshot
+├── reports/evaluations/            # Committed generation reports (JSON + generated markdown)
 ├── tests/                          # Unit, integration, contract, E2E, evaluation
 ├── bruno/Admin/{Sources,Versions,Seed}
 └── docs/
