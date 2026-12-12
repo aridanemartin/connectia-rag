@@ -526,6 +526,56 @@ describe("OllamaProvider", () => {
     expect(JSON.stringify(health)).not.toContain("secret");
   });
 
+  it("reports the chat model and the token usage of a decision", async () => {
+    const provider = new OllamaProvider(config, {
+      fetch: vi.fn(),
+      chat: {
+        invoke: vi.fn().mockResolvedValue({
+          content: '{"status":"not_found","answer":null,"citedChunkIds":[]}',
+          usage_metadata: {
+            input_tokens: 1800,
+            output_tokens: 90,
+            total_tokens: 1890,
+          },
+        }),
+      },
+      embeddings: { embedDocuments: vi.fn(), embedQuery: vi.fn() },
+    });
+
+    const decision = await provider.decide({
+      system: "system prompt",
+      question: "¿Cuál es el plazo?",
+      context: [],
+    });
+
+    expect(decision).toMatchObject({
+      model: "gemma3:12b",
+      inputTokens: 1800,
+      outputTokens: 90,
+    });
+  });
+
+  it("reports unknown token usage when the chat model omits it", async () => {
+    const provider = new OllamaProvider(config, {
+      fetch: vi.fn(),
+      chat: {
+        invoke: vi.fn().mockResolvedValue({
+          content: '{"status":"not_found","answer":null,"citedChunkIds":[]}',
+        }),
+      },
+      embeddings: { embedDocuments: vi.fn(), embedQuery: vi.fn() },
+    });
+
+    const decision = await provider.decide({
+      system: "system prompt",
+      question: "¿Cuál es el plazo?",
+      context: [],
+    });
+
+    expect(decision.inputTokens).toBeNull();
+    expect(decision.outputTokens).toBeNull();
+  });
+
   it("parses a clean JSON decision returned as chat message text", async () => {
     const provider = new OllamaProvider(config, {
       fetch: vi.fn(),
@@ -544,7 +594,7 @@ describe("OllamaProvider", () => {
       context: [],
     });
 
-    expect(decision).toEqual({
+    expect(decision.output).toEqual({
       status: "found",
       answer: "Del 1 al 15 de septiembre.",
       citedChunkIds: ["chunk-1"],
@@ -569,7 +619,7 @@ describe("OllamaProvider", () => {
       context: [],
     });
 
-    expect(decision).toEqual({
+    expect(decision.output).toEqual({
       status: "not_found",
       answer: null,
       citedChunkIds: [],
@@ -594,7 +644,7 @@ describe("OllamaProvider", () => {
       context: [],
     });
 
-    expect(decision).toEqual({
+    expect(decision.output).toEqual({
       status: "ambiguous",
       answer: null,
       citedChunkIds: [],
@@ -618,6 +668,8 @@ describe("OllamaProvider", () => {
       context: [],
     });
 
-    expect(decision).toBe("Lo siento, no puedo responder a esa pregunta.");
+    expect(decision.output).toBe(
+      "Lo siento, no puedo responder a esa pregunta.",
+    );
   });
 });

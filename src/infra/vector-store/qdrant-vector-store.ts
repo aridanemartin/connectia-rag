@@ -1,5 +1,6 @@
 import { QdrantClient } from "@qdrant/js-client-rest";
 import type { AppConfig } from "../../config/config.types.js";
+import { isRecord } from "../../shared/guards.js";
 import {
   type ChunkPayload,
   type QdrantClientLike,
@@ -20,11 +21,8 @@ function readUnnamedVectorConfiguration(
   value: unknown,
 ): VectorConfiguration | null {
   if (
-    typeof value !== "object" ||
-    value === null ||
-    !("size" in value) ||
+    !isRecord(value) ||
     typeof value.size !== "number" ||
-    !("distance" in value) ||
     typeof value.distance !== "string"
   ) {
     return null;
@@ -40,41 +38,27 @@ function isExtractedLink(
   value: unknown,
 ): value is ChunkPayload["links"][number] {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    "text" in value &&
+    isRecord(value) &&
     typeof value.text === "string" &&
-    "url" in value &&
     isNonEmptyString(value.url)
   );
 }
 
 function parseChunkPayload(value: unknown): ChunkPayload {
   if (
-    typeof value !== "object" ||
-    value === null ||
-    !("documentId" in value) ||
+    !isRecord(value) ||
     !isNonEmptyString(value.documentId) ||
-    !("versionId" in value) ||
     !isNonEmptyString(value.versionId) ||
-    !("documentTitle" in value) ||
     !isNonEmptyString(value.documentTitle) ||
-    !("academicYear" in value) ||
     !isNonEmptyString(value.academicYear) ||
-    !("sectionPath" in value) ||
     !Array.isArray(value.sectionPath) ||
     !value.sectionPath.every(isNonEmptyString) ||
-    !("section" in value) ||
     !isNonEmptyString(value.section) ||
-    !("chunkIndex" in value) ||
     !Number.isInteger(value.chunkIndex) ||
     typeof value.chunkIndex !== "number" ||
     value.chunkIndex < 0 ||
-    !("contentHash" in value) ||
     !isNonEmptyString(value.contentHash) ||
-    !("text" in value) ||
     !isNonEmptyString(value.text) ||
-    !("links" in value) ||
     !Array.isArray(value.links) ||
     !value.links.every(isExtractedLink)
   ) {

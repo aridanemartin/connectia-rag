@@ -4,6 +4,7 @@ import { isAudienceAllowed } from "../../access/audience.js";
 import type { LifecycleReader } from "../../documents/document.types.js";
 import type { QuestionAnswerer } from "../../questions/questions.types.js";
 import { ActivityNotAcceptedError } from "../../shared/activity-tracker.js";
+import { readErrorCode } from "../../shared/errors.js";
 import type { ActivityTracking } from "../../shared/shared.types.js";
 import type { QuestionRouteDependencies } from "../api.types.js";
 import { AppError } from "../errors.js";
@@ -12,10 +13,10 @@ import { questionRequestSchema } from "../schemas/questions.schemas.js";
 export type { QuestionRouteDependencies } from "../api.types.js";
 
 export function mapQuestionError(error: unknown): never {
-  if (typeof error !== "object" || error === null || !("code" in error)) {
+  const code = readErrorCode(error);
+  if (code === null) {
     throw error;
   }
-  const code = (error as { code: string }).code;
   switch (code) {
     case "QUESTION_INVALID":
       throw new AppError(

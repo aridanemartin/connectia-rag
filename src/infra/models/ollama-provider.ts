@@ -1,9 +1,11 @@
 import { ChatOllama, OllamaEmbeddings } from "@langchain/ollama";
 import type { AppConfig } from "../../config/config.types.js";
+import { isRecord } from "../../shared/guards.js";
 import type {
   ChatBoundary,
   EmbeddingsBoundary,
   GroundedPrompt,
+  ModelGeneration,
   ModelHealth,
   ModelProvider,
   OllamaProviderDependencies,
@@ -29,6 +31,35 @@ function parseModelJson(content: string): unknown {
   } catch {
     return content;
   }
+}
+
+function readModelOutput(result: unknown): unknown {
+  // A record without `content` must be returned untouched, so the presence
+  // check stays even though `isRecord` already allows reading the property.
+  if (!isRecord(result) || !("content" in result)) {
+    return result;
+  }
+  const { content } = result;
+  return typeof content === "string" ? parseModelJson(content) : content;
+}
+
+function tokenCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** Reads LangChain's `usage_metadata`; counts are null when absent. */
+function readTokenUsage(result: unknown): {
+  inputTokens: number | null;
+  outputTokens: number | null;
+} {
+  const usage = isRecord(result) ? result.usage_metadata : undefined;
+  if (!isRecord(usage)) {
+    return { inputTokens: null, outputTokens: null };
+  }
+  return {
+    inputTokens: tokenCount(usage.input_tokens),
+    outputTokens: tokenCount(usage.output_tokens),
+  };
 }
 
 function unavailableHealth(): ModelHealth {
@@ -108,24 +139,19 @@ function withTimeout(baseFetch: typeof fetch, timeoutMs: number): typeof fetch {
 }
 
 function readModelTags(value: unknown): Set<string> | undefined {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    !("models" in value) ||
-    !Array.isArray(value.models)
-  ) {
+  if (!isRecord(value) || !Array.isArray(value.models)) {
     return undefined;
   }
 
   const tags = new Set<string>();
   for (const model of value.models) {
-    if (typeof model !== "object" || model === null) {
+    if (!isRecord(model)) {
       return undefined;
     }
-    if ("name" in model && typeof model.name === "string") {
+    if (typeof model.name === "string") {
       tags.add(model.name);
     }
-    if ("model" in model && typeof model.model === "string") {
+    if (typeof model.model === "string") {
       tags.add(model.model);
     }
   }
@@ -183,7 +209,7 @@ export class OllamaProvider implements ModelProvider {
     return this.deps.embeddings.embedQuery(text);
   }
 
-  async decide(input: GroundedPrompt): Promise<unknown> {
+  async decide(input: GroundedPrompt): Promise<ModelGeneration> {
     const result = await this.deps.chat.invoke([
       ["system", input.system],
       [
@@ -192,11 +218,13 @@ export class OllamaProvider implements ModelProvider {
       ],
     ]);
 
-    if (typeof result === "object" && result !== null && "content" in result) {
-      const { content } = result;
-      return typeof content === "string" ? parseModelJson(content) : content;
-    }
-    return result;
+    const usage = readTokenUsage(result);
+    return {
+      output: readModelOutput(result),
+      model: this.config.OLLAMA_CHAT_MODEL,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+    };
   }
 
   async health(): Promise<ModelHealth> {

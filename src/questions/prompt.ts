@@ -1,3 +1,15 @@
+import { createHash } from "node:crypto";
+import type { PromptIdentity } from "./questions.types.js";
+
+/**
+ * Human-readable version of the grounding prompt. Bump it whenever the
+ * template changes; tests/unit/questions/prompt.test.ts pins it to the
+ * template hash so a change without a bump fails.
+ */
+export const GROUNDING_PROMPT_VERSION = "v1";
+
+const TODAY_PLACEHOLDER = "{{today}}";
+
 export function buildGroundingPrompt(today: string): string {
   return `Eres un asistente de una institución educativa española. Respondes ÚNICAMENTE en español.
 
@@ -17,4 +29,13 @@ Devuelve un objeto JSON con:
 - "status": "found", "not_found", o "ambiguous"
 - "answer": string o null (null para not_found y ambiguous)
 - "citedChunkIds": array de IDs de chunks citados (vacío para not_found y ambiguous)`;
+}
+
+/** Version and template hash of the grounding prompt, stamped on every Trace. */
+export function groundingPromptIdentity(): PromptIdentity {
+  const template = buildGroundingPrompt(TODAY_PLACEHOLDER);
+  return {
+    version: GROUNDING_PROMPT_VERSION,
+    hash: createHash("sha256").update(template).digest("hex").slice(0, 12),
+  };
 }

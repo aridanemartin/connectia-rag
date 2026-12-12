@@ -189,7 +189,12 @@ describe("E2E: Document question flow", () => {
           message?: { content?: string };
         };
         const content = data?.message?.content ?? "{}";
-        return JSON.parse(content);
+        return {
+          output: JSON.parse(content),
+          model: "fake-chat-model",
+          inputTokens: null,
+          outputTokens: null,
+        };
       },
     };
 

@@ -18,10 +18,21 @@ export interface ModelHealth {
   dimensions: number;
 }
 
+/**
+ * One chat generation: the parsed model output plus what is needed to
+ * attribute and price it. Token counts are null when the model omits them.
+ */
+export interface ModelGeneration {
+  output: unknown;
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+
 export interface ModelProvider {
   embedDocuments(texts: string[]): Promise<number[][]>;
   embedQuery(text: string): Promise<number[]>;
-  decide(input: GroundedPrompt): Promise<unknown>;
+  decide(input: GroundedPrompt): Promise<ModelGeneration>;
   health(): Promise<ModelHealth>;
 }
 

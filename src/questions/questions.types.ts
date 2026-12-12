@@ -39,6 +39,94 @@ export interface QuestionServiceDependencies {
   topK: number;
   scoreThreshold: number;
   diagnostics?: DiagnosticsRecorder;
+  /** Receives one Trace per answered or failed question. */
+  traces?: TraceRecorder;
+  /** Name of the embedding model, stamped on the embed Phase. */
+  embeddingModel?: string;
+  /** Monotonic milliseconds; defaults to performance.now. */
+  stopwatch?: () => number;
+}
+
+// ── traces ──────────────────────────────────────────────────────────
+
+export type TracePhaseName = "embed" | "retrieve" | "generate";
+
+/** What one Phase used and cost; never any question or answer text. */
+export interface TracePhase {
+  name: TracePhaseName;
+  /** 1 for the first generation, 2 for its retry; always 1 otherwise. */
+  attempt: number;
+  model: string | null;
+  /** Wait in the generation gate before the GPU work; null outside it. */
+  queueMs: number | null;
+  durationMs: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+
+export type TraceOutcome = QuestionResponse["status"] | "error";
+
+/** How one question was answered: attribution, outcome and Phase costs. */
+export interface QuestionTrace {
+  requestId: string;
+  outcome: TraceOutcome;
+  errorCode: string | null;
+  promptVersion: string;
+  promptHash: string;
+  retrievedCount: number;
+  citedCount: number;
+  topScore: number | null;
+  phases: TracePhase[];
+}
+
+/** Mutable accumulator filled while a question is being answered. */
+export interface TraceRun {
+  phases: TracePhase[];
+  retrievedCount: number;
+  citedCount: number;
+  topScore: number | null;
+}
+
+/** A stored Trace with the moment it was recorded. */
+export interface RecordedTrace extends QuestionTrace {
+  recordedAt: string;
+}
+
+// ── trace.repository.ts ─────────────────────────────────────────────
+
+export interface QuestionTraceRow {
+  id: string;
+  request_id: string;
+  outcome: TraceOutcome;
+  error_code: string | null;
+  prompt_version: string;
+  prompt_hash: string;
+  retrieved_count: number;
+  cited_count: number;
+  top_score: number | null;
+  recorded_at: string;
+}
+
+export interface TracePhaseRow {
+  trace_id: string;
+  position: number;
+  name: TracePhaseName;
+  attempt: number;
+  model: string | null;
+  queue_ms: number | null;
+  duration_ms: number;
+  input_tokens: number | null;
+  output_tokens: number | null;
+}
+
+/** Stores Traces; implemented by TraceRepository. */
+export interface TraceRecorder {
+  record(trace: QuestionTrace): void | Promise<void>;
+}
+
+/** Stores and reads back Traces; implemented by TraceRepository. */
+export interface TraceStore extends TraceRecorder {
+  listRecent(limit: number): RecordedTrace[];
 }
 
 /** Answers grounded questions; implemented by QuestionService. */
@@ -48,6 +136,13 @@ export interface QuestionAnswerer {
     allowedVersionIds: string[],
     requestId?: string,
   ): Promise<QuestionResponse>;
+}
+
+// ── prompt.ts ───────────────────────────────────────────────────────
+
+export interface PromptIdentity {
+  version: string;
+  hash: string;
 }
 
 // ── answer.schema.ts ────────────────────────────────────────────────

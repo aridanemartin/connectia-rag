@@ -17,6 +17,7 @@ import { closeDatabase, openDatabase } from "../infra/persistence/database.js";
 import { migrate } from "../infra/persistence/migrate.js";
 import { QdrantVectorStore } from "../infra/vector-store/qdrant-vector-store.js";
 import { QuestionService } from "../questions/question.service.js";
+import { TraceRepository } from "../questions/trace.repository.js";
 import { systemClock } from "../shared/clock.js";
 import type { Clock } from "../shared/shared.types.js";
 import { SafeFetcher } from "../sources/safe-fetcher.js";
@@ -78,6 +79,7 @@ export function createComposition(
       ttlHours: config.DIAGNOSTICS_TTL_HOURS,
       clock,
     });
+    const traces = new TraceRepository(database, clock);
     const questionService = new QuestionService({
       model: models,
       vectorStore,
@@ -91,6 +93,8 @@ export function createComposition(
       sources,
       clock,
       diagnostics,
+      traces,
+      embeddingModel: config.OLLAMA_EMBEDDING_MODEL,
     });
     const sourceChecks = new SourceCheckService({
       database,
@@ -123,6 +127,7 @@ export function createComposition(
       scheduler,
       vectorStore,
       diagnostics,
+      traces,
       database,
       recoverExpiredJobs: () => jobs.recoverExpired(),
       recoverExpiredCleanupJobs: () => cleanups.recoverExpired(),

@@ -2,16 +2,20 @@ import { describe, expect, it, vi } from "vitest";
 import type { GroundedPrompt } from "../../../src/infra/models/models.types.js";
 import type { SearchHit } from "../../../src/infra/vector-store/vector-store.types.js";
 import { QuestionService } from "../../../src/questions/question.service.js";
+import type { QuestionTrace } from "../../../src/questions/questions.types.js";
 import type { Clock } from "../../../src/shared/shared.types.js";
+import { generation } from "../../support/model-generation.js";
 
 function fakeModel() {
   return {
     embedQuery: vi.fn(async () => [0.1, 0.2, 0.3]),
-    decide: vi.fn(async (_input: GroundedPrompt) => ({
-      status: "found",
-      answer: "El plazo es el 15 de julio.",
-      citedChunkIds: ["chunk-1"],
-    })),
+    decide: vi.fn(async (_input: GroundedPrompt) =>
+      generation({
+        status: "found",
+        answer: "El plazo es el 15 de julio.",
+        citedChunkIds: ["chunk-1"],
+      }),
+    ),
     embedDocuments: vi.fn(async () => []),
     health: vi.fn(async () => ({
       ollama: true,
@@ -167,11 +171,13 @@ describe("QuestionService", () => {
   it("returns not_found when the model says not_found", async () => {
     const hit = makeHit("chunk-1");
     const model = fakeModel();
-    (model.decide as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      status: "not_found",
-      answer: null,
-      citedChunkIds: [],
-    });
+    (model.decide as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      generation({
+        status: "not_found",
+        answer: null,
+        citedChunkIds: [],
+      }),
+    );
     const vectorStore = fakeVectorStore([hit]);
     const gate = fakeGate();
     const service = new QuestionService({
@@ -196,11 +202,13 @@ describe("QuestionService", () => {
   it("returns ambiguous when the model says ambiguous", async () => {
     const hit = makeHit("chunk-1");
     const model = fakeModel();
-    (model.decide as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      status: "ambiguous",
-      answer: null,
-      citedChunkIds: [],
-    });
+    (model.decide as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      generation({
+        status: "ambiguous",
+        answer: null,
+        citedChunkIds: [],
+      }),
+    );
     const vectorStore = fakeVectorStore([hit]);
     const gate = fakeGate();
     const service = new QuestionService({
@@ -226,17 +234,21 @@ describe("QuestionService", () => {
     const hit = makeHit("chunk-1");
     const model = fakeModel();
     // First call: cites a chunk that wasn't retrieved
-    model.decide.mockResolvedValueOnce({
-      status: "found",
-      answer: "Texto",
-      citedChunkIds: ["invented"],
-    });
+    model.decide.mockResolvedValueOnce(
+      generation({
+        status: "found",
+        answer: "Texto",
+        citedChunkIds: ["invented"],
+      }),
+    );
     // Repair call: also cites invalid chunk
-    model.decide.mockResolvedValueOnce({
-      status: "found",
-      answer: "Texto again",
-      citedChunkIds: ["invented"],
-    });
+    model.decide.mockResolvedValueOnce(
+      generation({
+        status: "found",
+        answer: "Texto again",
+        citedChunkIds: ["invented"],
+      }),
+    );
     const vectorStore = fakeVectorStore([hit]);
     const gate = fakeGate();
     const service = new QuestionService({
@@ -260,16 +272,20 @@ describe("QuestionService", () => {
     const model = fakeModel();
     // First call: invalid output (empty citedChunkIds for found)
     model.decide
-      .mockResolvedValueOnce({
-        status: "found",
-        answer: "Texto",
-        citedChunkIds: [],
-      })
-      .mockResolvedValueOnce({
-        status: "found",
-        answer: "Texto again",
-        citedChunkIds: ["invented"],
-      });
+      .mockResolvedValueOnce(
+        generation({
+          status: "found",
+          answer: "Texto",
+          citedChunkIds: [],
+        }),
+      )
+      .mockResolvedValueOnce(
+        generation({
+          status: "found",
+          answer: "Texto again",
+          citedChunkIds: ["invented"],
+        }),
+      );
     const vectorStore = fakeVectorStore([hit]);
     const gate = fakeGate();
     const service = new QuestionService({
@@ -293,11 +309,13 @@ describe("QuestionService", () => {
     const hit2 = makeHit("chunk-1", { score: 0.7 }); // duplicate
     const hit3 = makeHit("chunk-2", { score: 0.6 });
     const model = fakeModel();
-    model.decide.mockResolvedValueOnce({
-      status: "found",
-      answer: "Respuesta",
-      citedChunkIds: ["chunk-1", "chunk-2"],
-    });
+    model.decide.mockResolvedValueOnce(
+      generation({
+        status: "found",
+        answer: "Respuesta",
+        citedChunkIds: ["chunk-1", "chunk-2"],
+      }),
+    );
     const vectorStore = fakeVectorStore([hit1, hit2, hit3]);
     const gate = fakeGate();
     const service = new QuestionService({
@@ -323,11 +341,13 @@ describe("QuestionService", () => {
       payload: { ...makeHit("chunk-1").payload, text: longText },
     });
     const model = fakeModel();
-    model.decide.mockResolvedValueOnce({
-      status: "found",
-      answer: "Respuesta",
-      citedChunkIds: ["chunk-1"],
-    });
+    model.decide.mockResolvedValueOnce(
+      generation({
+        status: "found",
+        answer: "Respuesta",
+        citedChunkIds: ["chunk-1"],
+      }),
+    );
     const vectorStore = fakeVectorStore([hit]);
     const gate = fakeGate();
     const service = new QuestionService({
@@ -467,16 +487,20 @@ describe("QuestionService", () => {
   it("repairs a found answer containing a URL and reuses the same prompt", async () => {
     const model = fakeModel();
     model.decide
-      .mockResolvedValueOnce({
-        status: "found",
-        answer: "Consulta https://example.com/matricula",
-        citedChunkIds: ["chunk-1"],
-      })
-      .mockResolvedValueOnce({
-        status: "found",
-        answer: "El plazo terminó el 15 de julio.",
-        citedChunkIds: ["chunk-1"],
-      });
+      .mockResolvedValueOnce(
+        generation({
+          status: "found",
+          answer: "Consulta https://example.com/matricula",
+          citedChunkIds: ["chunk-1"],
+        }),
+      )
+      .mockResolvedValueOnce(
+        generation({
+          status: "found",
+          answer: "El plazo terminó el 15 de julio.",
+          citedChunkIds: ["chunk-1"],
+        }),
+      );
     const service = new QuestionService({
       model,
       vectorStore: fakeVectorStore([makeHit("chunk-1")]),
@@ -499,16 +523,20 @@ describe("QuestionService", () => {
   it("rejects a found answer when the repair still contains a URL", async () => {
     const model = fakeModel();
     model.decide
-      .mockResolvedValueOnce({
-        status: "found",
-        answer: "Consulta https://example.com/primero",
-        citedChunkIds: ["chunk-1"],
-      })
-      .mockResolvedValueOnce({
-        status: "found",
-        answer: "Consulta http://example.com/segundo",
-        citedChunkIds: ["chunk-1"],
-      });
+      .mockResolvedValueOnce(
+        generation({
+          status: "found",
+          answer: "Consulta https://example.com/primero",
+          citedChunkIds: ["chunk-1"],
+        }),
+      )
+      .mockResolvedValueOnce(
+        generation({
+          status: "found",
+          answer: "Consulta http://example.com/segundo",
+          citedChunkIds: ["chunk-1"],
+        }),
+      );
     const service = new QuestionService({
       model,
       vectorStore: fakeVectorStore([makeHit("chunk-1")]),
@@ -538,6 +566,197 @@ describe("QuestionService", () => {
 
     await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
       code: "CITATION_CONTEXT_MISSING",
+    });
+  });
+});
+
+describe("QuestionService traces", () => {
+  /** Manual monotonic clock: tests advance it to simulate elapsed time. */
+  function fakeStopwatch() {
+    let now = 0;
+    return {
+      read: () => now,
+      advance: (ms: number) => {
+        now += ms;
+      },
+    };
+  }
+
+  function tracedService(
+    overrides: Partial<ConstructorParameters<typeof QuestionService>[0]> = {},
+  ) {
+    const traces: QuestionTrace[] = [];
+    const stopwatch = fakeStopwatch();
+    const service = new QuestionService({
+      model: fakeModel(),
+      vectorStore: fakeVectorStore([makeHit("chunk-1", { score: 0.82 })]),
+      gate: fakeGate(),
+      topK: 6,
+      scoreThreshold: 0.35,
+      sources: fakeSources(),
+      clock: fixedClock,
+      embeddingModel: "fake-embedding-model",
+      stopwatch: stopwatch.read,
+      traces: { record: (trace) => void traces.push(trace) },
+      ...overrides,
+    });
+    return { service, traces, stopwatch };
+  }
+
+  it("records a found answer with its prompt, counts and phases", async () => {
+    const model = fakeModel();
+    model.decide.mockResolvedValueOnce(
+      generation(
+        {
+          status: "found",
+          answer: "El plazo es el 15 de julio.",
+          citedChunkIds: ["chunk-1"],
+        },
+        { model: "gemma3:12b", inputTokens: 1800, outputTokens: 90 },
+      ),
+    );
+    const { service, traces } = tracedService({ model });
+
+    await service.ask("¿Cuál es el plazo?", ["v1"], "req-1");
+
+    expect(traces).toHaveLength(1);
+    expect(traces[0]).toMatchObject({
+      requestId: "req-1",
+      outcome: "found",
+      errorCode: null,
+      promptVersion: "v1",
+      retrievedCount: 1,
+      citedCount: 1,
+      topScore: 0.82,
+    });
+    expect(traces[0]?.promptHash).toMatch(/^[0-9a-f]{12}$/);
+    expect(traces[0]?.phases.map((phase) => phase.name)).toEqual([
+      "embed",
+      "retrieve",
+      "generate",
+    ]);
+    expect(traces[0]?.phases[0]).toMatchObject({
+      model: "fake-embedding-model",
+    });
+    expect(traces[0]?.phases[2]).toMatchObject({
+      attempt: 1,
+      model: "gemma3:12b",
+      inputTokens: 1800,
+      outputTokens: 90,
+    });
+  });
+
+  it("separates queue wait from generation time", async () => {
+    const stopwatch = fakeStopwatch();
+    const model = fakeModel();
+    model.decide.mockImplementationOnce(async () => {
+      stopwatch.advance(200);
+      return generation({
+        status: "found",
+        answer: "Respuesta",
+        citedChunkIds: ["chunk-1"],
+      });
+    });
+    const gate = {
+      run: async <T>(operation: () => Promise<T>) => {
+        stopwatch.advance(30);
+        return operation();
+      },
+    };
+    const { service, traces } = tracedService({
+      model,
+      gate,
+      stopwatch: stopwatch.read,
+    });
+
+    await service.ask("Pregunta", ["v1"]);
+
+    expect(traces[0]?.phases[2]).toMatchObject({
+      queueMs: 30,
+      durationMs: 200,
+    });
+  });
+
+  it("records the retry as a second generate phase", async () => {
+    const model = fakeModel();
+    model.decide
+      .mockResolvedValueOnce(
+        generation({ status: "found", answer: "Texto", citedChunkIds: [] }),
+      )
+      .mockResolvedValueOnce(
+        generation({
+          status: "found",
+          answer: "Texto",
+          citedChunkIds: ["chunk-1"],
+        }),
+      );
+    const { service, traces } = tracedService({ model });
+
+    await service.ask("Pregunta", ["v1"]);
+
+    const generations = traces[0]?.phases.filter(
+      (phase) => phase.name === "generate",
+    );
+    expect(generations?.map((phase) => phase.attempt)).toEqual([1, 2]);
+  });
+
+  it("records a failed answer and still rejects the question", async () => {
+    const model = fakeModel();
+    model.decide.mockResolvedValue(
+      generation({ status: "found", answer: "Texto", citedChunkIds: [] }),
+    );
+    const { service, traces } = tracedService({ model });
+
+    await expect(service.ask("Pregunta", ["v1"])).rejects.toMatchObject({
+      code: "MODEL_OUTPUT_INVALID",
+    });
+
+    expect(traces[0]).toMatchObject({
+      outcome: "error",
+      errorCode: "MODEL_OUTPUT_INVALID",
+    });
+  });
+
+  it("records only embed and retrieve when nothing is retrieved", async () => {
+    const { service, traces } = tracedService({
+      vectorStore: fakeVectorStore([]),
+    });
+
+    await service.ask("Pregunta", ["v1"]);
+
+    expect(traces[0]).toMatchObject({
+      outcome: "not_found",
+      retrievedCount: 0,
+      topScore: null,
+    });
+    expect(traces[0]?.phases.map((phase) => phase.name)).toEqual([
+      "embed",
+      "retrieve",
+    ]);
+  });
+
+  it("never stores the question or the answer text", async () => {
+    const { service, traces } = tracedService();
+
+    await service.ask("¿Cuál es el plazo de matrícula?", ["v1"]);
+
+    const stored = JSON.stringify(traces[0]);
+    expect(stored).not.toContain("plazo de matrícula");
+    expect(stored).not.toContain("El plazo es el 15 de julio.");
+    expect(stored).not.toContain("chunk-1");
+  });
+
+  it("answers even when recording the trace fails", async () => {
+    const { service } = tracedService({
+      traces: {
+        record: () => {
+          throw new Error("disk full");
+        },
+      },
+    });
+
+    await expect(service.ask("Pregunta", ["v1"])).resolves.toMatchObject({
+      status: "found",
     });
   });
 });

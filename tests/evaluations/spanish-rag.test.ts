@@ -203,6 +203,18 @@ for (const question of questionFile.questions) {
         `evaluation-${question.id}`,
       );
 
+      const trace = composition.traces
+        .listRecent(1000)
+        .find((entry) => entry.requestId === `evaluation-${question.id}`);
+      expect(trace).toMatchObject({
+        outcome: response.status,
+        promptVersion: expect.any(String),
+      });
+      expect(trace?.phases.map((phase) => phase.name).slice(0, 2)).toEqual([
+        "embed",
+        "retrieve",
+      ]);
+
       if (question.expectedStatus === "not_found") {
         expect(response).toEqual({
           status: "not_found",

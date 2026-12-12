@@ -1,12 +1,18 @@
+import type { GroundedPrompt } from "../infra/models/models.types.js";
+import { readErrorCode } from "../shared/errors.js";
+import { isRecord } from "../shared/guards.js";
 import type { Clock } from "../shared/shared.types.js";
 import { answerDecisionSchema } from "./answer.schema.js";
 import { buildCitations, deduplicateHits } from "./citation.service.js";
-import { buildGroundingPrompt } from "./prompt.js";
+import { buildGroundingPrompt, groundingPromptIdentity } from "./prompt.js";
 import type {
   AnswerDecision,
   QuestionAnswerer,
   QuestionResponse,
   QuestionServiceDependencies,
+  QuestionTrace,
+  TraceOutcome,
+  TraceRun,
 } from "./questions.types.js";
 
 export type {
@@ -71,28 +77,35 @@ function formatCanaryDate(clock: Clock): string {
 }
 
 function mapGateError(error: unknown): never {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = (error as { code: string }).code;
-    if (code === "QUEUE_TIMEOUT") {
-      throw Object.assign(new Error("La cola de generación ha expirado."), {
-        code: "QUESTION_QUEUE_TIMEOUT",
-      });
-    }
-    if (code === "QUEUE_SATURATED") {
-      throw Object.assign(new Error("La cola de generación está saturada."), {
-        code: "QUESTION_QUEUE_SATURATED",
-        retryAfterSeconds:
-          (error as { retryAfterSeconds?: number }).retryAfterSeconds ?? 1,
-      });
-    }
+  const code = readErrorCode(error);
+  if (code === "QUEUE_TIMEOUT") {
+    throw Object.assign(new Error("La cola de generación ha expirado."), {
+      code: "QUESTION_QUEUE_TIMEOUT",
+    });
+  }
+  if (code === "QUEUE_SATURATED") {
+    throw Object.assign(new Error("La cola de generación está saturada."), {
+      code: "QUESTION_QUEUE_SATURATED",
+      retryAfterSeconds:
+        isRecord(error) && typeof error.retryAfterSeconds === "number"
+          ? error.retryAfterSeconds
+          : 1,
+    });
   }
   throw error;
+}
+
+function errorCodeOf(error: unknown): string {
+  return readErrorCode(error) ?? "INTERNAL_ERROR";
 }
 
 /**
  * Answers grounded questions: embeds the query, searches the vector store
  * over allowed versions, has the model decide an answer, validates citations
- * with one repair attempt, and records diagnostics. Key method: ask(...).
+ * with one blind retry, and records diagnostics. Every question that passes
+ * validation also leaves a Trace (prompt version, outcome, per-Phase time and
+ * tokens, never any text); a failing trace store never breaks the answer.
+ * Key method: ask(...).
  */
 export class QuestionService implements QuestionAnswerer {
   private readonly model: QuestionServiceDependencies["model"];
@@ -103,6 +116,9 @@ export class QuestionService implements QuestionAnswerer {
   private readonly sources: QuestionServiceDependencies["sources"];
   private readonly clock: QuestionServiceDependencies["clock"];
   private readonly diagnostics: QuestionServiceDependencies["diagnostics"];
+  private readonly traces: QuestionServiceDependencies["traces"];
+  private readonly embeddingModel: string | null;
+  private readonly stopwatch: () => number;
 
   constructor(deps: QuestionServiceDependencies) {
     this.model = deps.model;
@@ -113,6 +129,9 @@ export class QuestionService implements QuestionAnswerer {
     this.sources = deps.sources;
     this.clock = deps.clock;
     this.diagnostics = deps.diagnostics;
+    this.traces = deps.traces;
+    this.embeddingModel = deps.embeddingModel ?? null;
+    this.stopwatch = deps.stopwatch ?? (() => performance.now());
   }
 
   async ask(
@@ -121,75 +140,118 @@ export class QuestionService implements QuestionAnswerer {
     requestId?: string,
   ): Promise<QuestionResponse> {
     const validatedQuestion = validateQuestion(question);
+    const run: TraceRun = {
+      phases: [],
+      retrievedCount: 0,
+      citedCount: 0,
+      topScore: null,
+    };
+    let outcome: TraceOutcome = "error";
+    let errorCode: string | null = null;
+    try {
+      const result = await this.answer(
+        validatedQuestion,
+        allowedVersionIds,
+        requestId ?? "auto",
+        run,
+      );
+      outcome = result.status;
+      return result;
+    } catch (error) {
+      errorCode = errorCodeOf(error);
+      throw error;
+    } finally {
+      const prompt = groundingPromptIdentity();
+      await this.recordTrace({
+        requestId: requestId ?? "auto",
+        outcome,
+        errorCode,
+        promptVersion: prompt.version,
+        promptHash: prompt.hash,
+        retrievedCount: run.retrievedCount,
+        citedCount: run.citedCount,
+        topScore: run.topScore,
+        phases: run.phases,
+      });
+    }
+  }
 
+  private async answer(
+    validatedQuestion: string,
+    allowedVersionIds: string[],
+    requestId: string,
+    run: TraceRun,
+  ): Promise<QuestionResponse> {
+    const embedStartedAt = this.stopwatch();
     const vector = await this.model.embedQuery(validatedQuestion);
+    run.phases.push({
+      name: "embed",
+      attempt: 1,
+      model: this.embeddingModel,
+      queueMs: null,
+      durationMs: this.stopwatch() - embedStartedAt,
+      inputTokens: null,
+      outputTokens: null,
+    });
 
+    const retrieveStartedAt = this.stopwatch();
     const hits = await this.vectorStore.search(
       vector,
       allowedVersionIds,
       this.topK,
       this.scoreThreshold,
     );
+    run.phases.push({
+      name: "retrieve",
+      attempt: 1,
+      model: null,
+      queueMs: null,
+      durationMs: this.stopwatch() - retrieveStartedAt,
+      inputTokens: null,
+      outputTokens: null,
+    });
 
     const uniqueHits = hits.length === 0 ? [] : deduplicateHits(hits);
     const retrievedChunkIds = uniqueHits.map((hit) => hit.id);
+    run.retrievedCount = uniqueHits.length;
+    run.topScore =
+      hits.length === 0 ? null : Math.max(...hits.map((hit) => hit.score));
 
     let result: QuestionResponse;
     if (hits.length === 0) {
       result = { status: "not_found", answer: null, citations: [] };
     } else {
-      const context = uniqueHits.map((hit) => ({
-        chunkId: hit.id,
-        text: hit.payload.text,
-        documentTitle: hit.payload.documentTitle,
-        section: hit.payload.section,
-      }));
+      const prompt: GroundedPrompt = {
+        system: buildGroundingPrompt(formatCanaryDate(this.clock)),
+        question: validatedQuestion,
+        context: uniqueHits.map((hit) => ({
+          chunkId: hit.id,
+          text: hit.payload.text,
+          documentTitle: hit.payload.documentTitle,
+          section: hit.payload.section,
+        })),
+      };
 
-      const system = buildGroundingPrompt(formatCanaryDate(this.clock));
-      let rawDecision: unknown;
-      try {
-        rawDecision = await this.gate.run(async () => {
-          return this.model.decide({
-            system,
-            question: validatedQuestion,
-            context,
-          });
-        });
-      } catch (error) {
-        mapGateError(error);
-      }
-
-      const retrievedIds = new Set(uniqueHits.map((h) => h.id));
+      const retrievedIds = new Set(retrievedChunkIds);
       let decision: AnswerDecision;
       try {
-        decision = parseAndValidate(rawDecision, retrievedIds);
+        decision = parseAndValidate(
+          await this.generate(prompt, 1, run),
+          retrievedIds,
+        );
       } catch (error) {
-        if (
-          typeof error === "object" &&
-          error !== null &&
-          "code" in error &&
-          (error as { code: string }).code === "MODEL_OUTPUT_INVALID"
-        ) {
-          // One repair attempt
-          let retryDecision: unknown;
-          try {
-            retryDecision = await this.gate.run(async () => {
-              return this.model.decide({
-                system,
-                question: validatedQuestion,
-                context,
-              });
-            });
-          } catch (gateError) {
-            mapGateError(gateError);
-          }
-          decision = parseAndValidate(retryDecision, retrievedIds);
-        } else {
+        if (errorCodeOf(error) !== "MODEL_OUTPUT_INVALID") {
           throw error;
         }
+        // One blind retry: the same prompt again, relying on sampling.
+        decision = parseAndValidate(
+          await this.generate(prompt, 2, run),
+          retrievedIds,
+        );
       }
 
       if (decision.status === "found") {
+        run.citedCount = decision.citedChunkIds.length;
         const citationContext = this.sources.citationContext([
           ...new Set(uniqueHits.map((hit) => hit.payload.versionId)),
         ]);
@@ -213,7 +275,7 @@ export class QuestionService implements QuestionAnswerer {
 
     await this.diagnostics
       ?.record({
-        requestId: requestId ?? "auto",
+        requestId,
         question: validatedQuestion,
         answer: result.answer,
         retrievedChunkIds,
@@ -223,5 +285,47 @@ export class QuestionService implements QuestionAnswerer {
       });
 
     return result;
+  }
+
+  /**
+   * Runs one generation through the gate and records it as a generate Phase,
+   * splitting the wait in the gate (queueMs) from the model work (durationMs).
+   */
+  private async generate(
+    prompt: GroundedPrompt,
+    attempt: number,
+    run: TraceRun,
+  ): Promise<unknown> {
+    const queuedAt = this.stopwatch();
+    let startedAt = queuedAt;
+    let finishedAt = queuedAt;
+    try {
+      const generation = await this.gate.run(async () => {
+        startedAt = this.stopwatch();
+        const result = await this.model.decide(prompt);
+        finishedAt = this.stopwatch();
+        return result;
+      });
+      run.phases.push({
+        name: "generate",
+        attempt,
+        model: generation.model,
+        queueMs: startedAt - queuedAt,
+        durationMs: finishedAt - startedAt,
+        inputTokens: generation.inputTokens,
+        outputTokens: generation.outputTokens,
+      });
+      return generation.output;
+    } catch (error) {
+      mapGateError(error);
+    }
+  }
+
+  private async recordTrace(trace: QuestionTrace): Promise<void> {
+    try {
+      await this.traces?.record(trace);
+    } catch {
+      // Traces must never break question answering
+    }
   }
 }

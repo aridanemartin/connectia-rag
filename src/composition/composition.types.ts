@@ -7,7 +7,10 @@ import type {
 } from "../documents/document.types.js";
 import type { DatabaseConnection } from "../infra/persistence/persistence.types.js";
 import type { VectorStore } from "../infra/vector-store/vector-store.types.js";
-import type { QuestionAnswerer } from "../questions/questions.types.js";
+import type {
+  QuestionAnswerer,
+  TraceStore,
+} from "../questions/questions.types.js";
 import type {
   SourceChecker,
   SourceSchedule,
@@ -27,6 +30,7 @@ export interface Composition {
   scheduler: SourceSchedule;
   vectorStore: VectorStore;
   diagnostics: Diagnostics;
+  traces: TraceStore;
   database: DatabaseConnection;
   recoverExpiredJobs(): number;
   recoverExpiredCleanupJobs(): number;

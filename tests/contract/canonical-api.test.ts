@@ -22,6 +22,7 @@ import type {
   NewSource,
 } from "../../src/sources/sources.types.js";
 import { consumerTokenEnv } from "../support/consumer-tokens.js";
+import { generation } from "../support/model-generation.js";
 
 const AUTH_TOKEN = "test-auth-token-with-at-least-32-characters";
 const ADMIN_AUTH_TOKEN = "test-admin-token-with-at-least-32-characters";
@@ -48,11 +49,13 @@ function indexingVersion(documentId = randomUUID(), versionId = randomUUID()) {
 function fakeModel() {
   return {
     embedQuery: vi.fn(async () => [0.1, 0.2, 0.3]),
-    decide: vi.fn(async () => ({
-      status: "found",
-      answer: "El horario es de 9:00 a 14:00.",
-      citedChunkIds: ["chunk-1"],
-    })),
+    decide: vi.fn(async () =>
+      generation({
+        status: "found",
+        answer: "El horario es de 9:00 a 14:00.",
+        citedChunkIds: ["chunk-1"],
+      }),
+    ),
     embedDocuments: vi.fn(async () => []),
     health: vi.fn(async () => ({
       ollama: true,
@@ -350,16 +353,20 @@ describe("POST /api/v1/questions", () => {
       const version = createSourceVersion(context);
       mockRetrievedChunk(context, version);
       context.model.decide
-        .mockResolvedValueOnce({
-          status: "found",
-          answer: "Consulta https://example.com/primero",
-          citedChunkIds: ["chunk-1"],
-        })
-        .mockResolvedValueOnce({
-          status: "found",
-          answer: "Consulta https://example.com/segundo",
-          citedChunkIds: ["chunk-1"],
-        });
+        .mockResolvedValueOnce(
+          generation({
+            status: "found",
+            answer: "Consulta https://example.com/primero",
+            citedChunkIds: ["chunk-1"],
+          }),
+        )
+        .mockResolvedValueOnce(
+          generation({
+            status: "found",
+            answer: "Consulta https://example.com/segundo",
+            citedChunkIds: ["chunk-1"],
+          }),
+        );
 
       const response = await request(context.app)
         .post("/api/v1/questions")

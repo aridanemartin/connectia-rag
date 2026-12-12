@@ -1,6 +1,8 @@
 import { setTimeout as setTimeoutPromise } from "node:timers/promises";
 import type { ChunkPayload } from "../infra/vector-store/vector-store.types.js";
 import { VectorStoreError } from "../infra/vector-store/vector-store.types.js";
+import { readErrorCode } from "../shared/errors.js";
+import { isRecord } from "../shared/guards.js";
 import { normalizedDocumentText } from "../sources/content-hash.js";
 import type { ExtractedDocument } from "../sources/sources.types.js";
 import { detectAcademicYear } from "./academic-year.js";
@@ -40,18 +42,16 @@ export function isTransientDependencyError(error: unknown): boolean {
 }
 
 function classifyTransient(error: unknown, depth: number): boolean {
-  if (typeof error !== "object" || error === null) {
+  if (!isRecord(error)) {
     return false;
   }
-  const name =
-    "name" in error && typeof error.name === "string" ? error.name : undefined;
+  const name = typeof error.name === "string" ? error.name : undefined;
   if (name === "AbortError" || name === "TimeoutError") {
     return true;
   }
-  const code =
-    "code" in error && typeof error.code === "string" ? error.code : undefined;
+  const code = readErrorCode(error);
   if (
-    code !== undefined &&
+    code !== null &&
     (
       [
         "ECONNREFUSED",
@@ -66,20 +66,15 @@ function classifyTransient(error: unknown, depth: number): boolean {
     return true;
   }
   const status =
-    "status" in error && typeof error.status === "number"
+    typeof error.status === "number"
       ? error.status
-      : "statusCode" in error && typeof error.statusCode === "number"
+      : typeof error.statusCode === "number"
         ? error.statusCode
         : undefined;
   if (status !== undefined && (status === 429 || status >= 500)) {
     return true;
   }
-  if (
-    depth === 0 &&
-    "cause" in error &&
-    error.cause !== undefined &&
-    error.cause !== error
-  ) {
+  if (depth === 0 && error.cause !== undefined && error.cause !== error) {
     return classifyTransient(error.cause, depth + 1);
   }
   return false;
@@ -87,21 +82,23 @@ function classifyTransient(error: unknown, depth: number): boolean {
 
 /**
  * Parses the job's `extractedJson`. Only the outer shape is checked: the
- * document was produced by a Source extractor before being enqueued.
+ * document was produced by a Source extractor before being enqueued, so the
+ * individual blocks are trusted rather than re-validated block by block.
  */
 function parseExtractedDocument(json: string): ExtractedDocument {
   const value: unknown = JSON.parse(json);
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    !("title" in value) ||
-    typeof value.title !== "string" ||
-    !("blocks" in value) ||
-    !Array.isArray(value.blocks)
-  ) {
+  if (!isExtractedDocument(value)) {
     throw new Error("The extracted document of the job is malformed");
   }
-  return value as ExtractedDocument;
+  return value;
+}
+
+function isExtractedDocument(value: unknown): value is ExtractedDocument {
+  return (
+    isRecord(value) &&
+    typeof value.title === "string" &&
+    Array.isArray(value.blocks)
+  );
 }
 
 function chunkPayload(chunk: Chunk): ChunkPayload {
