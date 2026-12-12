@@ -6,7 +6,8 @@
       "!node_modules",
       "!dist",
       "!coverage",
-      "!fixtures/sources/*.html"
+      "!fixtures/sources/*.html",
+      "!fixtures/evaluations/embeddings"
     ]
   },
   "formatter": {

@@ -1,16 +1,27 @@
 import type { Audience } from "../../src/access/access.types.js";
 
-export interface EvaluationQuestion {
+export type {
+  EvaluationQuestion,
+  EvaluationQuestionsFile,
+  LoadedSnapshot,
+  SnapshotManifest,
+} from "../../scripts/evaluation/evaluation.types.js";
+
+/** What the retrieval layer checks for one reference question. */
+export interface RetrievalExpectation {
   id: string;
-  question: string;
   audience: Audience;
-  expectedStatus: "found" | "not_found";
   expectedSourceKeys: string[];
   expectedSections: string[];
+  maxRank?: number;
 }
 
-export interface EvaluationQuestionsFile {
-  schema: string;
-  academicYear: string;
-  questions: EvaluationQuestion[];
+/** Where the first acceptable hit landed for one question. */
+export interface RetrievalResult {
+  id: string;
+  expected: string;
+  rank: number | null;
+  section: string | null;
+  sourceKey: string | null;
+  topScore: number | null;
 }

@@ -1,0 +1,1070 @@
+{
+  "formatVersion": 1,
+  "embeddingModel": "qwen3-embedding:0.6b",
+  "dimensions": 1024,
+  "distance": "Cosine",
+  "recordedAt": "2026-12-12T18:52:44.046Z",
+  "sources": [
+    {
+      "key": "matricula-ciclos",
+      "url": "https://sites.google.com/ieselrincon.es/matrculaciclosformativos/inicio",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "9a49dd86-94f5-5cd0-b03b-b04165cf7f9c",
+      "versionId": "662489eb-3c84-5660-b79f-d12706326416",
+      "contentHash": "a88c6a659270ba7f89ee88dce368407ef40c23ac54da5b3a1e3b562637c87f80",
+      "chunks": [
+        {
+          "pointId": "564274ad-9093-5b40-9fd5-d414252d9011",
+          "payload": {
+            "documentId": "9a49dd86-94f5-5cd0-b03b-b04165cf7f9c",
+            "versionId": "662489eb-3c84-5660-b79f-d12706326416",
+            "documentTitle": "Matrícula Ciclos Formativos",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿A quién va dirigido?"
+            ],
+            "section": "¿A quién va dirigido?",
+            "chunkIndex": 0,
+            "contentHash": "a88c6a659270ba7f89ee88dce368407ef40c23ac54da5b3a1e3b562637c87f80",
+            "text": "Alumnado nuevo y de continuidad de:\nCiclos de Grado Básico\nCiclos de Grado Medio\nCiclos de Grado Superior\nCiclos de Grado Superior distancia (Semipresencial).\nFecha de matriculación\nPlazo de matrícula para el alumnado de continuidad y repetidor (1º curso): del 22 al 29 de junio de 2026.\nPlazo de matrícula de nuevo ingreso, de manera virtual preferentemente o presencial mediante el formulario de matrícula único: del 2 al 9 de julio de 2026.",
+            "links": []
+          },
+          "embeddingTextHash": "7d8e365038e300ebaabefdaea2f6edc8138ca56344750b86aef26db556a08bf3",
+          "offsetBytes": 0,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "1b0b5566-9176-5cb2-8259-7ef8504dd071",
+          "payload": {
+            "documentId": "9a49dd86-94f5-5cd0-b03b-b04165cf7f9c",
+            "versionId": "662489eb-3c84-5660-b79f-d12706326416",
+            "documentTitle": "Matrícula Ciclos Formativos",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 1: Preparación de documentación"
+            ],
+            "section": "Paso 1: Preparación de documentación",
+            "chunkIndex": 1,
+            "contentHash": "a88c6a659270ba7f89ee88dce368407ef40c23ac54da5b3a1e3b562637c87f80",
+            "text": "Todas las plazas que quedan son en turno de tarde o semipresencial. La unicas plazas disponibles en turno de mañana son 1ºDoble Grado de ciclos superior Desarrollo web y multiplataforma\nCertificación académica del centro de origen (Alumnado nuevo).\nContrato laboral y certificado de horario laboral\nFicha federativa o certificado de `predicción de ficha para la temporada 2026/2027\nTarjeta Sanitaria o cartilla de la seguridad social.\nDNI del alumno/a\nRevisar documentación extra en el Paso 3 y Paso 4.",
+            "links": []
+          },
+          "embeddingTextHash": "90cf1368df54ecdc26a48a41211a7467988d03a104599ed2bf3f49ad9e63ca6b",
+          "offsetBytes": 4096,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "3c15234a-a134-5ebf-9d65-9ff6e38ff7ed",
+          "payload": {
+            "documentId": "9a49dd86-94f5-5cd0-b03b-b04165cf7f9c",
+            "versionId": "662489eb-3c84-5660-b79f-d12706326416",
+            "documentTitle": "Matrícula Ciclos Formativos",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 2: Acceso al formulario unificado de matrícula · Paso 3: Acceso al formulario del centro"
+            ],
+            "section": "Paso 2: Acceso al formulario unificado de matrícula · Paso 3: Acceso al formulario del centro",
+            "chunkIndex": 2,
+            "contentHash": "a88c6a659270ba7f89ee88dce368407ef40c23ac54da5b3a1e3b562637c87f80",
+            "text": "Acceso al formulario del Gobierno de Canarias a través del siguiente enlace.\nAcceso al FORMULARIO\nAcceso al formulario del centro para elegir turno, gestión de autorizaciones y permisos y subir documentación extra\nFotografía Actual tipo carnet\nDocumentación seleccionada con el motivo del turno (mañana o tarde) seleccionado para los ciclos medios y superiores\nContrato laboral y certificado de horario laboral\nFicha federativa o certificado de `predicción de ficha para la temporada 2026/2027\nDocumentación que debe tener preparada. Ingresos: ES00 0000 0000 0000 0000 0000\nIngreso de 20 euros para gastos derivados de las enseñanzas, jornadas, movilidades, materiales adicionales. etc. (Voluntario)\nIngreso de 1,12 del seguro escolar. Si es mayor de 28 años, subir DNI con fecha de nacimiento. Si está trabajando, subir la última nómina\nACCESO AL FORMULARIO\nSolicitud de convalidaciones para el curso 26/27",
+            "links": [
+              {
+                "text": "Acceso al FORMULARIO",
+                "url": "https://www.gobiernodecanarias.org/educacion/7/general/formsgamatr/SolicServicios"
+              },
+              {
+                "text": "ACCESO AL FORMULARIO",
+                "url": "https://forms.gle/w5NuAfsQqHNVMMb47"
+              },
+              {
+                "text": "Solicitud de convalidaciones para el curso 26/27",
+                "url": "https://docs.google.com/document/d/1525uY-ETdxrCrMxt_5yAB0y8CtMTaX-38VJpI6SY7Hs/edit?usp=sharing"
+              }
+            ]
+          },
+          "embeddingTextHash": "9381d03f391788ffdcc41e6dad0b4fd35a866e5a1c691ae6bc037fd3d790187b",
+          "offsetBytes": 8192,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "e166e4b1-b394-58de-97ad-89321bd57632",
+          "payload": {
+            "documentId": "9a49dd86-94f5-5cd0-b03b-b04165cf7f9c",
+            "versionId": "662489eb-3c84-5660-b79f-d12706326416",
+            "documentTitle": "Matrícula Ciclos Formativos",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 4: Entrega de documentación en el centro"
+            ],
+            "section": "Paso 4: Entrega de documentación en el centro",
+            "chunkIndex": 3,
+            "contentHash": "a88c6a659270ba7f89ee88dce368407ef40c23ac54da5b3a1e3b562637c87f80",
+            "text": "La documentación se entrega en un sobre cerrado en Conserjería durante el mes de julio en horario de 9 a 13h.\nInforme médico para actuación correspondiente al PROTOCOLO DE ACTUACIÓN DE ASISTENCIA SANITARIA. Sólo lo debe subir el alumnado nuevo en el centro o el alumnado cuyo informe ha sido actualizado recientemente\nSi tuviera, fotocopia del certificado de minusvalía o/y informe psicopedagógico. Incluir sólo si ha cambiado con respecto al curso pasado, o es la 1ª vez que se matricula\nFotocopias ACTUALIZADAS de sentencias de separación, divorcio, custodia, u otras si procede.",
+            "links": [
+              {
+                "text": "PROTOCOLO DE ACTUACIÓN DE ASISTENCIA SANITARIA",
+                "url": "https://docs.google.com/document/d/1o-cbX1RoUYIJK7Ci3N2kbsnv633TAxGb8aA52MqZAKU/edit?usp=sharing"
+              }
+            ]
+          },
+          "embeddingTextHash": "9bcd170969898c3c67d857f8d56c69df096cc4a325d0e4acc3b34cda40581bc9",
+          "offsetBytes": 12288,
+          "lengthFloats": 1024
+        }
+      ]
+    },
+    {
+      "key": "matricula-eso-bachillerato",
+      "url": "https://sites.google.com/ieselrincon.es/matrcula-ciclos-formativos/inicio",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "9866b458-df9a-5b0c-a0a3-1ce7e3e03ab6",
+      "versionId": "ef5a1978-1f8b-5b62-9166-716cecc9e48b",
+      "contentHash": "7d1ecd86bda1573e856b2dd9824d5b429f182bb18c19a5667456bad20c1a6f5a",
+      "chunks": [
+        {
+          "pointId": "35b6ba07-8d1e-59dc-8fc8-405a36e89488",
+          "payload": {
+            "documentId": "9866b458-df9a-5b0c-a0a3-1ce7e3e03ab6",
+            "versionId": "ef5a1978-1f8b-5b62-9166-716cecc9e48b",
+            "documentTitle": "Matrícula ESO y Bachillerato",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿A quién va dirigido?"
+            ],
+            "section": "¿A quién va dirigido?",
+            "chunkIndex": 0,
+            "contentHash": "7d1ecd86bda1573e856b2dd9824d5b429f182bb18c19a5667456bad20c1a6f5a",
+            "text": "Alumnado nuevo y de continuidad de:\nESO.\nBachillerato\nAula Enclave\nFecha de matriculación\nPLAZO ORDINARIO DE MATRÍCULA para ALUMNADO DE CONTINUIDAD NO PARTICIPANTE en el procedimiento de admisión: del 19 de junio al 8 de julio de 2026.\nPLAZO ORDINARIO DE MATRÍCULA para el ALUMNADO PARTICIPANTE en el procedimiento de admisión: del 26 de junio al 8 de julio de 2026.",
+            "links": []
+          },
+          "embeddingTextHash": "c67ca5067bd8acec348196034db35d792e9b67a53ecd802c867a99bc128551e3",
+          "offsetBytes": 16384,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "abd8dc03-54d0-5f45-b4a1-d497dd50289d",
+          "payload": {
+            "documentId": "9866b458-df9a-5b0c-a0a3-1ce7e3e03ab6",
+            "versionId": "ef5a1978-1f8b-5b62-9166-716cecc9e48b",
+            "documentTitle": "Matrícula ESO y Bachillerato",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 1: Preparación de documentación"
+            ],
+            "section": "Paso 1: Preparación de documentación",
+            "chunkIndex": 1,
+            "contentHash": "7d1ecd86bda1573e856b2dd9824d5b429f182bb18c19a5667456bad20c1a6f5a",
+            "text": "Certificación académica del centro de origen (Alumnado nuevo).\nDNI del alumno/a.\nDNI madre/padre o tutores legales\nTarjeta Sanitaria o cartilla de la seguridad social.\nLibro de familia o partida de nacimiento o copia del registro digital.\nEn caso de familia monoparental\nRevisar documentación extra en el Paso 3 y Paso 4.",
+            "links": []
+          },
+          "embeddingTextHash": "8e2a0b3040e3bd495b7f7da5cba98d845a7d2225982972caf849364dc2d55289",
+          "offsetBytes": 20480,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "21b4c898-07aa-59db-a326-c464230f6c6a",
+          "payload": {
+            "documentId": "9866b458-df9a-5b0c-a0a3-1ce7e3e03ab6",
+            "versionId": "ef5a1978-1f8b-5b62-9166-716cecc9e48b",
+            "documentTitle": "Matrícula ESO y Bachillerato",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 2: Acceso al formulario unificado de matrícula"
+            ],
+            "section": "Paso 2: Acceso al formulario unificado de matrícula",
+            "chunkIndex": 2,
+            "contentHash": "7d1ecd86bda1573e856b2dd9824d5b429f182bb18c19a5667456bad20c1a6f5a",
+            "text": "Acceso al formulario del Gobierno de Canarias a través del siguiente enlace.\nEn este enlace debe solicitar la ayuda de libros y materias escolar y la ayuda de desayuno.\nAcceso al FORMULARIO",
+            "links": [
+              {
+                "text": "Acceso al FORMULARIO",
+                "url": "https://www.gobiernodecanarias.org/educacion/7/general/formsgamatr/SolicServicios"
+              }
+            ]
+          },
+          "embeddingTextHash": "f9de85c5806318c6e13e52bcd2a26d21b060e3ef883278749c6e8b57f462edb9",
+          "offsetBytes": 24576,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "c60ad941-ed69-515e-9667-f4b4358ffa15",
+          "payload": {
+            "documentId": "9866b458-df9a-5b0c-a0a3-1ce7e3e03ab6",
+            "versionId": "ef5a1978-1f8b-5b62-9166-716cecc9e48b",
+            "documentTitle": "Matrícula ESO y Bachillerato",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 3: Acceso al formulario del centro"
+            ],
+            "section": "Paso 3: Acceso al formulario del centro",
+            "chunkIndex": 3,
+            "contentHash": "7d1ecd86bda1573e856b2dd9824d5b429f182bb18c19a5667456bad20c1a6f5a",
+            "text": "Acceso al formulario del centro para elegir optativas finales y subir documentación extra.\nDocumentación que debe tener preparada. Ingresos: ES00 0000 0000 0000 0000 0000\nIngreso de 20 euros para gastos derivados de las enseñanzas, salidas del centro, actividades complementarias, materiales adicionales. etc. (Leer documentos de aportación voluntario)\nIngreso de 1,12 del seguro escolar. (Solo alumnado a partir de 3º ESO)\nAcceso al Formulario Paso 3",
+            "links": [
+              {
+                "text": "Leer documentos de aportación voluntario",
+                "url": "https://docs.google.com/document/d/1lwYpH8tXhW1cjFuCRxej1L2MGv12HyL-/edit?usp=sharing&ouid=113956070498268141686&rtpof=true&sd=true"
+              },
+              {
+                "text": "Acceso al Formulario Paso 3",
+                "url": "https://forms.gle/NmgGst8PDfsyRjmg9"
+              }
+            ]
+          },
+          "embeddingTextHash": "6396844c1f9712cf0c2863a3dab5a414e8a364c35d34c046dd7f0d7fcb5d4d57",
+          "offsetBytes": 28672,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "a1bfe140-8a5b-5f17-b96d-18e890726e09",
+          "payload": {
+            "documentId": "9866b458-df9a-5b0c-a0a3-1ce7e3e03ab6",
+            "versionId": "ef5a1978-1f8b-5b62-9166-716cecc9e48b",
+            "documentTitle": "Matrícula ESO y Bachillerato",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 4: Entrega de documentación el centro"
+            ],
+            "section": "Paso 4: Entrega de documentación el centro",
+            "chunkIndex": 4,
+            "contentHash": "7d1ecd86bda1573e856b2dd9824d5b429f182bb18c19a5667456bad20c1a6f5a",
+            "text": "La documentación se entrega en un sobre cerrado en Conserjería durante el mes de julio en horario de 9 a 13h.\nInforme médico para actuación correspondiente al PROTOCOLO DE ACTUACIÓN DE ASISTENCIA SANITARIA. Sólo lo debe subir el alumnado nuevo en el centro o el alumnado cuyo informe ha sido actualizado recientemente\nSi tuviera, fotocopia del certificado de minusvalía o/y informe psicopedagógico. Incluir sólo si ha cambiado con respecto al curso pasado, o es la 1ª vez que se matricula\nFotocopias ACTUALIZADAS de sentencias de separación, divorcio, custodia, u otras si procede.",
+            "links": [
+              {
+                "text": "PROTOCOLO DE ACTUACIÓN DE ASISTENCIA SANITARIA",
+                "url": "https://docs.google.com/document/d/1o-cbX1RoUYIJK7Ci3N2kbsnv633TAxGb8aA52MqZAKU/edit?usp=sharing"
+              }
+            ]
+          },
+          "embeddingTextHash": "b5e17f6bb88db0d0503e1c7b0df1a1d0529c21628b6480b884f46814a185bb63",
+          "offsetBytes": 32768,
+          "lengthFloats": 1024
+        }
+      ]
+    },
+    {
+      "key": "matricula-ib",
+      "url": "https://sites.google.com/ieselrincon.es/matrcula-ib/inicio",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "0afc9890-6646-599d-92ea-20d2d84cf054",
+      "versionId": "48f8a4cc-adc3-5537-80bf-d8a84635675a",
+      "contentHash": "dfc09f701409234013b4c944d3309bdbf48f9f46bab649c5e398e32b981d8122",
+      "chunks": [
+        {
+          "pointId": "e3eefffe-a9c2-5868-bb6d-c6c8f3185faa",
+          "payload": {
+            "documentId": "0afc9890-6646-599d-92ea-20d2d84cf054",
+            "versionId": "48f8a4cc-adc3-5537-80bf-d8a84635675a",
+            "documentTitle": "Matrícula IB",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿A quién va dirigido?"
+            ],
+            "section": "¿A quién va dirigido?",
+            "chunkIndex": 0,
+            "contentHash": "dfc09f701409234013b4c944d3309bdbf48f9f46bab649c5e398e32b981d8122",
+            "text": "Alumnado admitido en el Programa de Diploma del Bachillerato internacional\nFecha de matriculación\nPLAZO ORDINARIO DE MATRÍCULA para el ALUMNADO PARTICIPANTE en el procedimiento de admisión: hasta el 8 de julio de 2026.",
+            "links": []
+          },
+          "embeddingTextHash": "60c3c7a029ea9a8cd8a73ce1892f46ae0150ca4b62a4d18bf2b811250090ae20",
+          "offsetBytes": 36864,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "4fb4e6f2-feae-5976-adf6-e093307eaf4c",
+          "payload": {
+            "documentId": "0afc9890-6646-599d-92ea-20d2d84cf054",
+            "versionId": "48f8a4cc-adc3-5537-80bf-d8a84635675a",
+            "documentTitle": "Matrícula IB",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 1: Preparación de documentación"
+            ],
+            "section": "Paso 1: Preparación de documentación",
+            "chunkIndex": 1,
+            "contentHash": "dfc09f701409234013b4c944d3309bdbf48f9f46bab649c5e398e32b981d8122",
+            "text": "Certificación académica del centro de origen (Alumnado nuevo).\nDNI del alumno/a.\nDNI madre/padre o tutores legales\nTarjeta Sanitaria o cartilla de la seguridad social.\nLibro de familia o partida de nacimiento o copia del registro digital.\nEn caso de familia monoparental\nSi tiene plaza en bachillerato LOMLOE en un centro público distinto del IES EL Rincón. Debe enviar el siguiente documento firmado renunciado a la plaza indicada a admision@ieselrincon.es. Descargar documento.\nRevisar documentación extra en el Paso 3 y Paso 4.",
+            "links": [
+              {
+                "text": "admision@ieselrincon.es",
+                "url": "mailto:admision@ieselrincon.es"
+              },
+              {
+                "text": "Descargar documento.",
+                "url": "https://docs.google.com/document/d/1V9UIM8a5xSb0M7-qFUSA-5Tve4yDzoWD/copy"
+              }
+            ]
+          },
+          "embeddingTextHash": "161c4c532084ff8b7eebd237ac53ee53486cfc44d312d3439253b4ee7f36b481",
+          "offsetBytes": 40960,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "b1fb85f2-b321-5b08-b543-44298322da64",
+          "payload": {
+            "documentId": "0afc9890-6646-599d-92ea-20d2d84cf054",
+            "versionId": "48f8a4cc-adc3-5537-80bf-d8a84635675a",
+            "documentTitle": "Matrícula IB",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 2: Acceso al formulario unificado de matrícula"
+            ],
+            "section": "Paso 2: Acceso al formulario unificado de matrícula",
+            "chunkIndex": 2,
+            "contentHash": "dfc09f701409234013b4c944d3309bdbf48f9f46bab649c5e398e32b981d8122",
+            "text": "Acceso al formulario del Gobierno de Canarias a través del siguiente enlace.\nEl alumnado tenía plaza en otro centro de Bachillerato distinto al IES EL Rincón todavía no puede realizar este paso, desde el IES El Rincón se les enviará un correo cuando lo puedan realizar.\nEn este formulario debe escoger bachillerato LOMLOE de Humanidades y Ciencias Sociales o Ciencias y Tecnología.\nAcceso al FORMULARIO",
+            "links": [
+              {
+                "text": "Acceso al FORMULARIO",
+                "url": "https://www.gobiernodecanarias.org/educacion/7/general/formsgamatr/SolicServicios"
+              }
+            ]
+          },
+          "embeddingTextHash": "4bd0458ef2b906a6faf0185b988587c6a576fdc7d621bffd77a4a49f781934c1",
+          "offsetBytes": 45056,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "c49dc32f-d756-5e63-bf8b-b22c2400ec3b",
+          "payload": {
+            "documentId": "0afc9890-6646-599d-92ea-20d2d84cf054",
+            "versionId": "48f8a4cc-adc3-5537-80bf-d8a84635675a",
+            "documentTitle": "Matrícula IB",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 3: Acceso al formulario del centro"
+            ],
+            "section": "Paso 3: Acceso al formulario del centro",
+            "chunkIndex": 3,
+            "contentHash": "dfc09f701409234013b4c944d3309bdbf48f9f46bab649c5e398e32b981d8122",
+            "text": "Acceso al formulario del centro para elegir optativas finales y subir documentación extra.\nDocumentación que debe tener preparada. Ingresos: ES00 0000 0000 0000 0000 0000\nIngreso de 20 euros para gastos derivados de las enseñanzas, salidas del centro, actividades complementarias, materiales adicionales. etc. (Leer documentos de aportación voluntario)\nIngreso de 1,12 del seguro escolar.\nACCESO AL FORMULARIO",
+            "links": [
+              {
+                "text": "Leer documentos de aportación voluntario",
+                "url": "https://docs.google.com/document/d/1lwYpH8tXhW1cjFuCRxej1L2MGv12HyL-/edit?usp=sharing&ouid=113956070498268141686&rtpof=true&sd=true"
+              },
+              {
+                "text": "ACCESO AL FORMULARIO",
+                "url": "https://forms.gle/1mMo1oJoFBCDCERB6"
+              }
+            ]
+          },
+          "embeddingTextHash": "d1c261fff2e0247edef1db123aa345e655276666c617dff17ee9d38430285c2f",
+          "offsetBytes": 49152,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "9aada82d-79e3-54ed-afdc-98b35cd5d1ac",
+          "payload": {
+            "documentId": "0afc9890-6646-599d-92ea-20d2d84cf054",
+            "versionId": "48f8a4cc-adc3-5537-80bf-d8a84635675a",
+            "documentTitle": "Matrícula IB",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Paso 4: Entrega de documentación en el centro"
+            ],
+            "section": "Paso 4: Entrega de documentación en el centro",
+            "chunkIndex": 4,
+            "contentHash": "dfc09f701409234013b4c944d3309bdbf48f9f46bab649c5e398e32b981d8122",
+            "text": "La documentación se entrega en un sobre cerrado en Conserjería durante el mes de julio en horario de 9 a 13h.\nInforme médico para actuación correspondiente al PROTOCOLO DE ACTUACIÓN DE ASISTENCIA SANITARIA. Sólo lo debe subir el alumnado nuevo en el centro o el alumnado cuyo informe ha sido actualizado recientemente\nSi tuviera, fotocopia del certificado de minusvalía o/y informe psicopedagógico. Incluir sólo si ha cambiado con respecto al curso pasado, o es la 1ª vez que se matricula\nFotocopias ACTUALIZADAS de sentencias de separación, divorcio, custodia, u otras si procede.",
+            "links": [
+              {
+                "text": "PROTOCOLO DE ACTUACIÓN DE ASISTENCIA SANITARIA",
+                "url": "https://docs.google.com/document/d/1o-cbX1RoUYIJK7Ci3N2kbsnv633TAxGb8aA52MqZAKU/edit?usp=sharing"
+              }
+            ]
+          },
+          "embeddingTextHash": "3310a476dc57e97feff0b1269b0950c8135e91775381279863b11e10c9c48344",
+          "offsetBytes": 53248,
+          "lengthFloats": 1024
+        }
+      ]
+    },
+    {
+      "key": "curso-videojuegos",
+      "url": "https://sites.google.com/ieselrincon.es/desarrollodevideojuegosyrealid/inicio",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "579bb83f-2ad5-5edc-b58e-7a1594274422",
+      "versionId": "f4568db0-218f-5178-b379-dba5c1e2f80b",
+      "contentHash": "80f3ad4514005b3352890fbe46a874b011577cd4cdb8fb6ead302d33df4d8f2f",
+      "chunks": [
+        {
+          "pointId": "f47e8876-962d-54fe-80e6-0a951284102c",
+          "payload": {
+            "documentId": "579bb83f-2ad5-5edc-b58e-7a1594274422",
+            "versionId": "f4568db0-218f-5178-b379-dba5c1e2f80b",
+            "documentTitle": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿A quién va dirigido?"
+            ],
+            "section": "¿A quién va dirigido?",
+            "chunkIndex": 0,
+            "contentHash": "80f3ad4514005b3352890fbe46a874b011577cd4cdb8fb6ead302d33df4d8f2f",
+            "text": "Técnicos Superiores en Administración de Sistemas Informáticos y en Red.\nTécnicos Superiores en Desarrollo de Aplicaciones Multiplataforma.\nTécnicos Superiores en Desarrollo de Aplicaciones Web.\nTécnicos Superiores en Animación 3D, Juegos y Entornos Interactivos.\nProcedimiento de admisión\nInstrucciones del procedimiento",
+            "links": [
+              {
+                "text": "Instrucciones del procedimiento",
+                "url": "https://sede.gobiernodecanarias.org/boc/boc-a-2026-039-642.pdf"
+              }
+            ]
+          },
+          "embeddingTextHash": "fbe1f9a1d7e5855fb8345ab17fb48952e78955b0de4cbf5a52dccbd65a2653df",
+          "offsetBytes": 57344,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "123ec7df-8c16-581a-aeca-733f85aef874",
+          "payload": {
+            "documentId": "579bb83f-2ad5-5edc-b58e-7a1594274422",
+            "versionId": "f4568db0-218f-5178-b379-dba5c1e2f80b",
+            "documentTitle": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿Qué voy a aprender?"
+            ],
+            "section": "¿Qué voy a aprender?",
+            "chunkIndex": 1,
+            "contentHash": "80f3ad4514005b3352890fbe46a874b011577cd4cdb8fb6ead302d33df4d8f2f",
+            "text": "Programación y motores de videojuegos: aprendizaje de uno de los estándares de la industria: Unity. Conocimiento del entorno de trabajo para el desarrollo de videojuegos 2D y 3D. ¡Mucha programación!\nDiseño gráfico 2D y 3D: técnicas digitales para la creación de assets para videojuegos. Animación 2D y 3D. Pixel art, imagen vectorial, ilustración digital, modelado 3D, etc.\nProgramación en red e inteligencia artificial: creación de máquinas de estados, diagramas de procesos, machine learning, herramientas cálculo de rutas, etc. ¡También crearás juegos multijugador!\nRealidad virtual y realidad aumentada: desarrollo para las últimas plataformas de XR (Realidad Extendida) mediante el uso del estándar OpenXR en Unity.\nGestión, publicación y producción: aprenderás toda la planificación que debe seguir un videojuego para tener éxito en el mercado. Diseño del GDD (Game Design Document), estrategias de marketing, metodologías de desarrollo, perfiles profesionales, etc.",
+            "links": []
+          },
+          "embeddingTextHash": "95a8605e547f51b962332e81543e8d0d6963957d83e525a2fd5117520df481c1",
+          "offsetBytes": 61440,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "6d4ae0db-21ab-5f02-9158-d6e8c269aec0",
+          "payload": {
+            "documentId": "579bb83f-2ad5-5edc-b58e-7a1594274422",
+            "versionId": "f4568db0-218f-5178-b379-dba5c1e2f80b",
+            "documentTitle": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Estructura del curso"
+            ],
+            "section": "Estructura del curso",
+            "chunkIndex": 2,
+            "contentHash": "80f3ad4514005b3352890fbe46a874b011577cd4cdb8fb6ead302d33df4d8f2f",
+            "text": "En el curso 26-27 se impartirá en el turno de tarde-noche.\nPosibilidad de formación DUAL.\nEl curso contiene los siguientes módulos (asignaturas):\nProgramación y motores de videojuegos.\nDiseño gráfico 2D y 3D.\nProgramación en red e inteligencia artificial.\nRealidad virtual y realidad aumentada.\nGestión, publicación y producción\n¡Plazas muy limitadas!\nPulsa aquí para más información.\nAccede a la web específica del curso en la que encontrarás todo lo que se ha hecho durante los últimos años académicos (proyectos, colaboraciones con empresas, salidas complementarias, participación en eventos, etc.).",
+            "links": [
+              {
+                "text": "Pulsa aquí para más información.",
+                "url": "https://www.todofp.es/que-estudiar/familias-profesionales/informatica-comunicaciones/ce-desarrollo-videojuegos-realidad-virtual.html"
+              },
+              {
+                "text": "web específica del curso",
+                "url": "https://fpvideojuegos.ieselrincon.es/"
+              }
+            ]
+          },
+          "embeddingTextHash": "d0df70b3f20478d9f0ca573ced81a8e3e3cde5a52687a93299e43de6b4692df0",
+          "offsetBytes": 65536,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "af003cb6-5fbb-55fa-9467-68b78fa1f5a1",
+          "payload": {
+            "documentId": "579bb83f-2ad5-5edc-b58e-7a1594274422",
+            "versionId": "f4568db0-218f-5178-b379-dba5c1e2f80b",
+            "documentTitle": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Fechas importantes"
+            ],
+            "section": "Fechas importantes",
+            "chunkIndex": 3,
+            "contentHash": "80f3ad4514005b3352890fbe46a874b011577cd4cdb8fb6ead302d33df4d8f2f",
+            "text": "Solicitud de plazas hasta el 3 de julio de 2026.\nPublicación de listas provisionales de admitidos: 13 de julio.\nReclamaciones hasta el 15 de julio.\nPublicación de listas definitivas de admitidos, reserva y excluidos: 20 de julio.\nMatrícula del 20 de julio al 27 de julio.\nNota importante: si quedan vacantes disponibles se recogerán solicitudes en septiembre de 2026.",
+            "links": []
+          },
+          "embeddingTextHash": "d97905f07d980192bc852fdd940d21a95e5c822192795722b5552c82cc0f30a3",
+          "offsetBytes": 69632,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "27b2d832-5d14-5210-b50b-20ba2b6e0693",
+          "payload": {
+            "documentId": "579bb83f-2ad5-5edc-b58e-7a1594274422",
+            "versionId": "f4568db0-218f-5178-b379-dba5c1e2f80b",
+            "documentTitle": "Curso de Especialización en Desarrollo de Videojuegos y Realidad Virtual",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿Dónde inscribirte?"
+            ],
+            "section": "¿Dónde inscribirte?",
+            "chunkIndex": 4,
+            "contentHash": "80f3ad4514005b3352890fbe46a874b011577cd4cdb8fb6ead302d33df4d8f2f",
+            "text": "En www.ieselrincon.es o en esta misma sección a través de un generador de solicitudes que estará activo hasta el día 3 de julio de 2026 y durante septiembre hasta llenar plazas.\nSe requiere para la inscripción un certificado académico donde aparezca la nota media de los estudios que se aportan. En los casos en los que corresponda, se solicitará también un certificado de discapacidad otorgado por el organismo público competente y/o una certificación de deportista de alto nivel.\nMás información: admision@ieselrincon.es",
+            "links": [
+              {
+                "text": "www.ieselrincon.es",
+                "url": "http://www.ieselrincon.es/"
+              },
+              {
+                "text": "admision@ieselrincon.es",
+                "url": "mailto:admision@ieselrincon.es"
+              }
+            ]
+          },
+          "embeddingTextHash": "4d549fdca6f54003a90a4da6c92721a35bda7da63694f1901f106b81ab69194a",
+          "offsetBytes": 73728,
+          "lengthFloats": 1024
+        }
+      ]
+    },
+    {
+      "key": "curso-python",
+      "url": "https://sites.google.com/ieselrincon.es/desarrollodeaplicacionespython",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "078bff9b-b334-5710-9446-ffbe3161bc0f",
+      "versionId": "032a5ce1-38a5-5ff9-8bdb-0c31fbc711cb",
+      "contentHash": "5e4345050efe57a963194b4fc2a3cf4fa2b54caa68911f0f9f06bfcfe9197b4d",
+      "chunks": [
+        {
+          "pointId": "f7ba909d-45df-5141-9cc3-0932df06a7d9",
+          "payload": {
+            "documentId": "078bff9b-b334-5710-9446-ffbe3161bc0f",
+            "versionId": "032a5ce1-38a5-5ff9-8bdb-0c31fbc711cb",
+            "documentTitle": "Curso de Especialización en Desarrollo de Aplicaciones en Lenguaje Python",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿A quién va dirigido?"
+            ],
+            "section": "¿A quién va dirigido?",
+            "chunkIndex": 0,
+            "contentHash": "5e4345050efe57a963194b4fc2a3cf4fa2b54caa68911f0f9f06bfcfe9197b4d",
+            "text": "Técnico Superior en Desarrollo de Proyectos de Instalaciones Térmicas y de Fluidos\nTécnico Superior en Mantenimiento de Instalaciones Térmicas y de Fluidos\nTécnico Superior en Administración de Sistemas Informáticos en Red\nTécnico Superior en Desarrollo de Aplicaciones Web\nTécnico Superior en Desarrollo de Aplicaciones Multiplataforma\nTécnico Superior en Sistemas Electrotécnicos y Automatizados\nTécnico Superior en Sistemas de Telecomunicaciones e Informáticos\nTécnico Superior en Mecatrónica Industrial\nTécnico Superior en Mantenimiento Electrónico\nTécnico Superior en Automatización y Robótica Industrial\nTécnico Superior en Electromedicina Clínica\nProcedimiento de admisión\nInstrucciones del procedimiento",
+            "links": [
+              {
+                "text": "Instrucciones del procedimiento",
+                "url": "https://www.gobiernodecanarias.org/educacion/web/formacion_profesional/ensenanzas/cursos-especializacion-fp/"
+              }
+            ]
+          },
+          "embeddingTextHash": "2704d1e2be6ff15e2b209e29c988067a030cfd2fd74ed7ac7527152acdeaa289",
+          "offsetBytes": 77824,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "64aba06d-9028-5806-82bc-2fd26804fdde",
+          "payload": {
+            "documentId": "078bff9b-b334-5710-9446-ffbe3161bc0f",
+            "versionId": "032a5ce1-38a5-5ff9-8bdb-0c31fbc711cb",
+            "documentTitle": "Curso de Especialización en Desarrollo de Aplicaciones en Lenguaje Python",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Estructura del Curso"
+            ],
+            "section": "Estructura del Curso",
+            "chunkIndex": 1,
+            "contentHash": "5e4345050efe57a963194b4fc2a3cf4fa2b54caa68911f0f9f06bfcfe9197b4d",
+            "text": "Duración de 430 horas.\nEn el curso 26-27 se impartirá en el turno de tarde-noche.\nFormación DUAL.\nEl curso contiene los siguientes módulos:\nEntornos y sintaxis en Python.\nEstructuras de control en Python.\nProgramación orientada a objetos.\nAnálisis de datos con Python.\nMás información: [enlace]",
+            "links": [
+              {
+                "text": "https://todofp.es/que-estudiar/familias-profesionales/informatica-comunicaciones/ce-lenguaje-phyton.html",
+                "url": "https://todofp.es/que-estudiar/familias-profesionales/informatica-comunicaciones/ce-lenguaje-phyton.html"
+              }
+            ]
+          },
+          "embeddingTextHash": "02ec1844f8be88d6709afa7658098de9a6388eaf5700adb1ac36cf03dd39fa2c",
+          "offsetBytes": 81920,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "35a57fcb-756f-54e5-b146-a51302ab9a20",
+          "payload": {
+            "documentId": "078bff9b-b334-5710-9446-ffbe3161bc0f",
+            "versionId": "032a5ce1-38a5-5ff9-8bdb-0c31fbc711cb",
+            "documentTitle": "Curso de Especialización en Desarrollo de Aplicaciones en Lenguaje Python",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Fechas importantes"
+            ],
+            "section": "Fechas importantes",
+            "chunkIndex": 2,
+            "contentHash": "5e4345050efe57a963194b4fc2a3cf4fa2b54caa68911f0f9f06bfcfe9197b4d",
+            "text": "Solicitud de plazas hasta el 3 de julio de 2026.\nPublicación de listas provisionales de admitidos: 13 de julio.\nReclamaciones hasta el 15 de julio.\nPublicación de listas definitivas de admitidos, reserva y excluidos: 20 de julio.\nMatrícula del 20 de julio al 27 de julio.\nNota importante: si quedan vacantes disponibles se recogerán solicitudes en septiembre de 2026.",
+            "links": []
+          },
+          "embeddingTextHash": "ba9aec55a32066c093a32f49ae7125b15fceafff78e0d272277b4b94696df4d4",
+          "offsetBytes": 86016,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "0fbda809-bb19-5654-b145-b5012b8cc7f5",
+          "payload": {
+            "documentId": "078bff9b-b334-5710-9446-ffbe3161bc0f",
+            "versionId": "032a5ce1-38a5-5ff9-8bdb-0c31fbc711cb",
+            "documentTitle": "Curso de Especialización en Desarrollo de Aplicaciones en Lenguaje Python",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿Dónde inscribirte?"
+            ],
+            "section": "¿Dónde inscribirte?",
+            "chunkIndex": 3,
+            "contentHash": "5e4345050efe57a963194b4fc2a3cf4fa2b54caa68911f0f9f06bfcfe9197b4d",
+            "text": "En www.ieselrincon.es o en esta misma sección a través de un generador de solicitudes que estará activo hasta el día 3 de julio y durante septiembre hasta llenar plazas.\nSe requiere para la inscripción un certificado de académico donde aparezca la nota media de los estudios que se aportan.\nMás información: admision@ieselrincon.es",
+            "links": [
+              {
+                "text": "www.ieselrincon.es",
+                "url": "http://www.ieselrincon.es/"
+              },
+              {
+                "text": "admision@ieselrincon.es",
+                "url": "mailto:admision@ieselrincon.es"
+              }
+            ]
+          },
+          "embeddingTextHash": "33e24312627f81e0078ff717e5bd19d6a0900bffc937ad566be573e0ffb0f7ef",
+          "offsetBytes": 90112,
+          "lengthFloats": 1024
+        }
+      ]
+    },
+    {
+      "key": "curso-ciberseguridad",
+      "url": "https://sites.google.com/ieselrincon.es/ciberseguridad/inicio",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "2bb6c742-c956-5f0b-bdd9-6e68a4d2de37",
+      "versionId": "57205e6f-952d-5a6b-a487-a2664afa22e5",
+      "contentHash": "d7f58599f297234a11d7c12e536b07f202e41f6d395e9c5cb2bcaef2ff0327dc",
+      "chunks": [
+        {
+          "pointId": "7b594479-53da-520b-b105-0eff5c986d25",
+          "payload": {
+            "documentId": "2bb6c742-c956-5f0b-bdd9-6e68a4d2de37",
+            "versionId": "57205e6f-952d-5a6b-a487-a2664afa22e5",
+            "documentTitle": "Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿A quién va dirigido?"
+            ],
+            "section": "¿A quién va dirigido?",
+            "chunkIndex": 0,
+            "contentHash": "d7f58599f297234a11d7c12e536b07f202e41f6d395e9c5cb2bcaef2ff0327dc",
+            "text": "Técnicos Superiores en Administración de Sistemas Informáticos y en Red\nTécnicos Superiores en Desarrollo de Aplicaciones Multiplataforma\nTécnicos Superiores en Desarrollo de Aplicaciones Web\nTécnicos Superiores en Sistemas de Telecomunicaciones e Informáticos\nTécnicos Superiores en Mantenimiento electrónico.\nProcedimiento de admisión\nInstrucciones del procedimiento",
+            "links": [
+              {
+                "text": "Instrucciones del procedimiento",
+                "url": "https://www.gobiernodecanarias.org/educacion/web/formacion_profesional/ensenanzas/cursos-especializacion-fp/"
+              }
+            ]
+          },
+          "embeddingTextHash": "6f7dfb77ef61ff5ca0c708906f47c3c5d1301e384468e4d2da52b92ef92b518c",
+          "offsetBytes": 94208,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "29e41a2b-b3a0-525e-acf9-ac720e5488a7",
+          "payload": {
+            "documentId": "2bb6c742-c956-5f0b-bdd9-6e68a4d2de37",
+            "versionId": "57205e6f-952d-5a6b-a487-a2664afa22e5",
+            "documentTitle": "Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Estructura del Curso"
+            ],
+            "section": "Estructura del Curso",
+            "chunkIndex": 1,
+            "contentHash": "d7f58599f297234a11d7c12e536b07f202e41f6d395e9c5cb2bcaef2ff0327dc",
+            "text": "Duración de 720 horas.\nPosibilidad de Formación DUAL\nColaboración de empresas de Ciberseguridad\nEn el curso 26-27 se impartirá en el turno de mañana entre las 8:00 y las 14:00.\nEl curso contiene los siguientes módulos:\nAnálisis Forense\nPuesta en producción\nIncidentes en ciberseguridad\nHacking ético\nNormativa de ciberseguridad\nBastionado de redes\nMás información: [enlace]",
+            "links": [
+              {
+                "text": "https://www.todofp.es/que-estudiar/familias-profesionales/informatica-comunicaciones/ce-ciberseguridad-entornos-tecnologias-informacion.html",
+                "url": "https://www.todofp.es/que-estudiar/familias-profesionales/informatica-comunicaciones/ce-ciberseguridad-entornos-tecnologias-informacion.html"
+              }
+            ]
+          },
+          "embeddingTextHash": "12ec7e33f1af90431aa217b19094d1b7d604c24610c8dff11678ce8efca00901",
+          "offsetBytes": 98304,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "f4fd9458-c19e-5e23-9aae-4285f829b2ef",
+          "payload": {
+            "documentId": "2bb6c742-c956-5f0b-bdd9-6e68a4d2de37",
+            "versionId": "57205e6f-952d-5a6b-a487-a2664afa22e5",
+            "documentTitle": "Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Fechas importantes"
+            ],
+            "section": "Fechas importantes",
+            "chunkIndex": 2,
+            "contentHash": "d7f58599f297234a11d7c12e536b07f202e41f6d395e9c5cb2bcaef2ff0327dc",
+            "text": "Solicitud de plazas hasta el 3 de julio de 2026.\nPublicación de listas provisionales de admitidos: 13 de julio.\nReclamaciones hasta el 15 de julio.\nPublicación de listas definitivas de admitidos, reserva y excluidos: 20 de julio.\nMatrícula del 20 de julio al 27 de julio.",
+            "links": []
+          },
+          "embeddingTextHash": "f2de3a320c6a995807b90accb58fae2e299f61f5292da8a3f70a87b7ca541837",
+          "offsetBytes": 102400,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "0cd89c41-46e1-5921-b66f-9f2fc9ac89b8",
+          "payload": {
+            "documentId": "2bb6c742-c956-5f0b-bdd9-6e68a4d2de37",
+            "versionId": "57205e6f-952d-5a6b-a487-a2664afa22e5",
+            "documentTitle": "Curso de Especialización en Ciberseguridad en Entornos de las Tecnologías de la Información",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿dónde inscribirte?"
+            ],
+            "section": "¿dónde inscribirte?",
+            "chunkIndex": 3,
+            "contentHash": "d7f58599f297234a11d7c12e536b07f202e41f6d395e9c5cb2bcaef2ff0327dc",
+            "text": "En www.ieselrincon.es o en esta misma sección a través de un generador de solicitudes que estará activo hasta el día 3 de julio.\nSe requiere para la inscripción un certificado de académico donde aparezca la nota media de los estudios que se aportan.\nMás información: admision@ieselrincon.es",
+            "links": [
+              {
+                "text": "www.ieselrincon.es",
+                "url": "http://www.ieselrincon.es/"
+              },
+              {
+                "text": "admision@ieselrincon.es",
+                "url": "mailto:admision@ieselrincon.es"
+              }
+            ]
+          },
+          "embeddingTextHash": "8711460821ca54cf93288808ebce52224caf9093633ba30fb34f40911b6b0cf5",
+          "offsetBytes": 106496,
+          "lengthFloats": 1024
+        }
+      ]
+    },
+    {
+      "key": "curso-ia-big-data",
+      "url": "https://sites.google.com/ieselrincon.es/inteligenciaartificialybigdata/inicio",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "64747f39-6036-5945-8cd7-360841536fad",
+      "versionId": "a9a3191a-3d1e-5c2f-a00f-4319416f853b",
+      "contentHash": "48e7784a41d1cbdda832277443d121bcc10db2f2e6823d44145fbb3eea71449f",
+      "chunks": [
+        {
+          "pointId": "67fac19e-0167-55d1-a9f6-09da21885783",
+          "payload": {
+            "documentId": "64747f39-6036-5945-8cd7-360841536fad",
+            "versionId": "a9a3191a-3d1e-5c2f-a00f-4319416f853b",
+            "documentTitle": "Curso de Especialización en Inteligencia Artificial y Big Data",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿A quién va dirigido?"
+            ],
+            "section": "¿A quién va dirigido?",
+            "chunkIndex": 0,
+            "contentHash": "48e7784a41d1cbdda832277443d121bcc10db2f2e6823d44145fbb3eea71449f",
+            "text": "Técnicos Superiores en Administración de Sistemas Informáticos y en Red\nTécnicos Superiores en Desarrollo de Aplicaciones Multiplataforma\nTécnicos Superiores en Desarrollo de Aplicaciones Web\nTécnicos Superiores en Sistemas de Telecomunicaciones e Informáticos\nTécnicos Superiores en Mecatrónica Industrial\nTécnicos Superiores en Automatización y Robótica Industrial\nProcedimiento de admisión\nInstrucciones del procedimiento",
+            "links": [
+              {
+                "text": "Instrucciones del procedimiento",
+                "url": "https://www.gobiernodecanarias.org/educacion/web/formacion_profesional/ensenanzas/cursos-especializacion-fp/"
+              }
+            ]
+          },
+          "embeddingTextHash": "e9d7190f0c5a445047442e3096f69a19541e674b6247c6f6e0e84aabf82d9226",
+          "offsetBytes": 110592,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "fb1f956c-6d8b-5ba9-b0a5-ea4bb3283d7e",
+          "payload": {
+            "documentId": "64747f39-6036-5945-8cd7-360841536fad",
+            "versionId": "a9a3191a-3d1e-5c2f-a00f-4319416f853b",
+            "documentTitle": "Curso de Especialización en Inteligencia Artificial y Big Data",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Estructura del Curso"
+            ],
+            "section": "Estructura del Curso",
+            "chunkIndex": 1,
+            "contentHash": "48e7784a41d1cbdda832277443d121bcc10db2f2e6823d44145fbb3eea71449f",
+            "text": "Duración de 600 horas.\nPosibilidad de formación DUAL.\nEn el curso 26-27 se impartirá en el turno de tarde-noche.\nEl curso contiene los siguientes módulos:\nModelos de Inteligencia artificial.\nSistemas de Aprendizaje Automático\nProgramación en Sistemas de Inteligencia Artificial\nSistemas de Big Data\nBig Data Aplicado\nMás información: [enlace]",
+            "links": [
+              {
+                "text": "https://todofp.es/que-estudiar/familias-profesionales/informatica-comunicaciones/ce-inteligencia-artificial-bigdata.html",
+                "url": "https://todofp.es/que-estudiar/familias-profesionales/informatica-comunicaciones/ce-inteligencia-artificial-bigdata.html"
+              }
+            ]
+          },
+          "embeddingTextHash": "99e53dcc7fc16197baafd824a597ec4635a157a6e1e01556b6eaed4e698958e0",
+          "offsetBytes": 114688,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "bcaa6b4d-3b44-5dcf-b751-2fdbba103bc7",
+          "payload": {
+            "documentId": "64747f39-6036-5945-8cd7-360841536fad",
+            "versionId": "a9a3191a-3d1e-5c2f-a00f-4319416f853b",
+            "documentTitle": "Curso de Especialización en Inteligencia Artificial y Big Data",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Fechas importantes"
+            ],
+            "section": "Fechas importantes",
+            "chunkIndex": 2,
+            "contentHash": "48e7784a41d1cbdda832277443d121bcc10db2f2e6823d44145fbb3eea71449f",
+            "text": "Solicitud de plazas hasta el 3 de julio de 2026.\nPublicación de listas provisionales de admitidos: 13 de julio.\nReclamaciones hasta el 15 de julio.\nPublicación de listas definitivas de admitidos, reserva y excluidos: 20 de julio.\nMatrícula del 20 de julio al 27 de julio.",
+            "links": []
+          },
+          "embeddingTextHash": "7628ad889bb7d16d967d4a18b8f45d5a91d82c1b35acae46e2afd71486bf4bc6",
+          "offsetBytes": 118784,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "3ee21475-60c4-52e4-b8ba-d18580882f60",
+          "payload": {
+            "documentId": "64747f39-6036-5945-8cd7-360841536fad",
+            "versionId": "a9a3191a-3d1e-5c2f-a00f-4319416f853b",
+            "documentTitle": "Curso de Especialización en Inteligencia Artificial y Big Data",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "¿dónde inscribirte?"
+            ],
+            "section": "¿dónde inscribirte?",
+            "chunkIndex": 3,
+            "contentHash": "48e7784a41d1cbdda832277443d121bcc10db2f2e6823d44145fbb3eea71449f",
+            "text": "En www.ieselrincon.es o en esta misma sección a través de un generador de solicitudes que estará activo hasta el día 3 de julio.\nSe requiere para la inscripción un certificado de académico donde aparezca la nota media de los estudios que se aportan.\nMás información: admision@ieselrincon.es",
+            "links": [
+              {
+                "text": "www.ieselrincon.es",
+                "url": "http://www.ieselrincon.es/"
+              },
+              {
+                "text": "admision@ieselrincon.es",
+                "url": "mailto:admision@ieselrincon.es"
+              }
+            ]
+          },
+          "embeddingTextHash": "5f881c7e8f84ae991ec29689f82c48d36dbb256dace4f19ae53f03bd1d3f4059",
+          "offsetBytes": 122880,
+          "lengthFloats": 1024
+        }
+      ]
+    },
+    {
+      "key": "convalidaciones",
+      "url": "https://docs.google.com/document/d/1525uY-ETdxrCrMxt_5yAB0y8CtMTaX-38VJpI6SY7Hs/edit?tab=t.0#heading=h.fu0zfusa5sr9",
+      "audience": "guest",
+      "academicYear": "2026-2027",
+      "documentId": "b24709f8-aa9d-516d-a300-516ca0ff00a7",
+      "versionId": "12f07f7c-3104-575d-b170-03d16cef3502",
+      "contentHash": "253f022f83d44766b8d69f46a183bed2fe7c6bc3ae00ea25cafe29174fc68ae6",
+      "chunks": [
+        {
+          "pointId": "41adb3e0-ac07-5cc4-a6e2-dab1de20003f",
+          "payload": {
+            "documentId": "b24709f8-aa9d-516d-a300-516ca0ff00a7",
+            "versionId": "12f07f7c-3104-575d-b170-03d16cef3502",
+            "documentTitle": "Convalidaciones",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Procedimiento para las convalidaciones"
+            ],
+            "section": "Procedimiento para las convalidaciones",
+            "chunkIndex": 0,
+            "contentHash": "253f022f83d44766b8d69f46a183bed2fe7c6bc3ae00ea25cafe29174fc68ae6",
+            "text": "La solicitud de convalidación se presentará ante la dirección del centro docente en el que el alumnado se encuentra matriculado para cursar las enseñanzas para las que solicita la convalidación. Hay tres tipos de convalidaciones.",
+            "links": []
+          },
+          "embeddingTextHash": "cb3002a094329a3c017f3dd72c59e19aeea2feb90bc1b5109daf87d36ba12378",
+          "offsetBytes": 126976,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "9168a6a8-33d0-5447-ba89-a3eb567618be",
+          "payload": {
+            "documentId": "b24709f8-aa9d-516d-a300-516ca0ff00a7",
+            "versionId": "12f07f7c-3104-575d-b170-03d16cef3502",
+            "documentTitle": "Convalidaciones",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Procedimiento para las convalidaciones",
+              "1. Convalidaciones con estudios universitarios."
+            ],
+            "section": "1. Convalidaciones con estudios universitarios.",
+            "chunkIndex": 1,
+            "contentHash": "253f022f83d44766b8d69f46a183bed2fe7c6bc3ae00ea25cafe29174fc68ae6",
+            "text": "Sólo para ciclos de Grado Superior, nunca para ciclos de grado medio. El número de módulos profesionales de los ciclos de grado superior solicitados y convalidados no superará el 60% de los créditos ECTS establecidos para las enseñanzas mínimas.\nEstas solicitudes las resuelve el Ministerio de Educación Formación Profesional y Deportes. Esta resolución no depende del centro, por tanto, el alumno/a deberá seguir acudiendo a clases con regularidad para que pueda ser evaluado en el caso de que la resolución le venga denegada. ( El Ministerio tiene hasta seis meses para resolver).\nSe deberán presentar en la secretaría del centro solicitando cita previa envíado un correo a secretaria@ieselrincon.es . La secretaría del centro será la responsable de remitir la documentación al Ministerio de Educación, Formación Profesional y Deportes de forma telemática.\nDocumentación a presentar por el interesado ante la Dirección del Centro en el que se encuentra matriculado para solicitud a Ministerio:\n1º) El modelo de solicitud (anexo V del Real Decreto 1085/2020). Debe constar el sello de entrada de la secretaría del centro educativo.\n2º) La justificación documental oficial de estar matriculado en las enseñanzas o en los módulos profesionales para los que solicita la convalidación en el centro (Pincel Ekade).\n3º) La justificación documental oficial de los estudios universitarios cursados mediante original o fotocopia compulsada de las materias o",
+            "links": [
+              {
+                "text": "secretaria@ieselrincon.es",
+                "url": "mailto:secretaria@ieselrincon.es"
+              },
+              {
+                "text": "anexo V del Real Decreto 1085/2020",
+                "url": "https://drive.google.com/file/d/1OszCo-vd3vpMaR7afo-3tdBRJIDTGm3W/view?usp=sharing"
+              }
+            ]
+          },
+          "embeddingTextHash": "f5635104bfd9f9d3fb0f3872c6ef590caaf5213dab0b6e849ae20744f9df81f9",
+          "offsetBytes": 131072,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "1571f146-d888-5a34-8b49-437c32e71679",
+          "payload": {
+            "documentId": "b24709f8-aa9d-516d-a300-516ca0ff00a7",
+            "versionId": "12f07f7c-3104-575d-b170-03d16cef3502",
+            "documentTitle": "Convalidaciones",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Procedimiento para las convalidaciones",
+              "1. Convalidaciones con estudios universitarios."
+            ],
+            "section": "1. Convalidaciones con estudios universitarios.",
+            "chunkIndex": 2,
+            "contentHash": "253f022f83d44766b8d69f46a183bed2fe7c6bc3ae00ea25cafe29174fc68ae6",
+            "text": "3º) La justificación documental oficial de los estudios universitarios cursados mediante original o fotocopia compulsada de las materias o\nasignaturas cursadas, y los programas oficiales, debidamente sellados por el centro universitario correspondiente.\nLa resolución del Ministerio la descargará el alumno/a solicitante desde la propia sede electrónica, previo registro de sus datos personales y contraseña. En tanto el solicitante no haya recibido la resolución de su solicitud por parte del Ministerio, no estará eximido en ningún caso de la asistencia a clase y de la presentación a las evaluaciones correspondientes. Transcurrido el plazo máximo de seis meses sin haberse notificado resolución se entenderá desestimada por silencio administrativo.",
+            "links": []
+          },
+          "embeddingTextHash": "a43749a7c7f5ecc3ea38051a2f8434536472bc67ce99ea91dafed0781d5cfc86",
+          "offsetBytes": 135168,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "7a32362c-1ea4-5080-b956-5ce7df0d7cde",
+          "payload": {
+            "documentId": "b24709f8-aa9d-516d-a300-516ca0ff00a7",
+            "versionId": "12f07f7c-3104-575d-b170-03d16cef3502",
+            "documentTitle": "Convalidaciones",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Procedimiento para las convalidaciones",
+              "2. Convalidación con Certificados de Profesionalidad"
+            ],
+            "section": "2. Convalidación con Certificados de Profesionalidad",
+            "chunkIndex": 3,
+            "contentHash": "253f022f83d44766b8d69f46a183bed2fe7c6bc3ae00ea25cafe29174fc68ae6",
+            "text": "Estas solicitudes las resuelve el centro de acuerdo con la correspondencia de los módulos con las unidades de correspondencia acreditadas que aparecen en el Real Decreto. A continuación se muestran las posibles convalidaciones para cada uno de los ciclos.\nAdministración de Sistemas Informáticos en Red\nDesarrollo de Aplicaciones multiplataforma\nDesarrollo de Aplicaciones Web\nCiclo Grado Medio de Sistemas microinformáticos y Redes\nEsta solicitud deberá enviando un correo a secretaria@ieselrincon.es",
+            "links": [
+              {
+                "text": "Administración de Sistemas Informáticos en Red",
+                "url": "https://docs.google.com/document/d/15BGpHR4QnRNLrbsXBbDpGVw5qSQq9v7qiIkj4E9vwRk/edit?usp=sharing"
+              },
+              {
+                "text": "Desarrollo de Aplicaciones multiplataforma",
+                "url": "https://docs.google.com/document/d/1WbgUMgGN-9PGxOjYFAOI7ZVToZ0IPnKqV4ZxLdX01f8/edit?usp=sharing"
+              },
+              {
+                "text": "Desarrollo de Aplicaciones Web",
+                "url": "https://docs.google.com/document/d/1vGXprGMbNujbM8UFIhC4jfW12E13Ar5JcMJ7SWXhPgY/edit?usp=sharing"
+              },
+              {
+                "text": "Ciclo Grado Medio de Sistemas microinformáticos y Redes",
+                "url": "https://docs.google.com/document/d/1g8eUH-aPM_5J-KQAWAvuGFzJ-dorqYa2aMBu5KyvZBw/edit?usp=sharing"
+              },
+              {
+                "text": "secretaria@ieselrincon.es",
+                "url": "mailto:secretaria@ieselrincon.es"
+              }
+            ]
+          },
+          "embeddingTextHash": "6976fccd101e90a62623eff57f002a68da3140060f21b03854702d413ba13b4c",
+          "offsetBytes": 139264,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "84826695-452b-5a3b-a4c0-9118d309d3d7",
+          "payload": {
+            "documentId": "b24709f8-aa9d-516d-a300-516ca0ff00a7",
+            "versionId": "12f07f7c-3104-575d-b170-03d16cef3502",
+            "documentTitle": "Convalidaciones",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Procedimiento para las convalidaciones",
+              "2. Convalidación con Certificados de Profesionalidad",
+              "Documentación a aportar"
+            ],
+            "section": "Documentación a aportar",
+            "chunkIndex": 4,
+            "contentHash": "253f022f83d44766b8d69f46a183bed2fe7c6bc3ae00ea25cafe29174fc68ae6",
+            "text": "El modelo de solicitud (anexo V del Real Decreto 1085/2020).\nLa Acreditación Profesional o el Certificado de Profesionalidad emitido por la autoridad competente. Será válida también la presentación del informe provisional que se emite una vez se finaliza la formación del certificado de profesionalidad emitido por el ICCP u organismo homólogo de otras comunidades autónomas hasta que la persona interesada obtenga físicamente el título mencionado. No son válidos los expedidos por academias o centros de formación.\nDocumento de identificación (NIF/NIE).",
+            "links": [
+              {
+                "text": "anexo V del Real Decreto 1085/2020",
+                "url": "https://drive.google.com/file/d/1OszCo-vd3vpMaR7afo-3tdBRJIDTGm3W/view?usp=sharing"
+              }
+            ]
+          },
+          "embeddingTextHash": "7f72fed26770ce4778940f8c0a277a0f5dc3611ace99088a536767e9c2060ee9",
+          "offsetBytes": 143360,
+          "lengthFloats": 1024
+        },
+        {
+          "pointId": "67c4e46f-adf4-576b-b17b-cbf51b4fd9b9",
+          "payload": {
+            "documentId": "b24709f8-aa9d-516d-a300-516ca0ff00a7",
+            "versionId": "12f07f7c-3104-575d-b170-03d16cef3502",
+            "documentTitle": "Convalidaciones",
+            "academicYear": "2026-2027",
+            "sectionPath": [
+              "Procedimiento para las convalidaciones",
+              "3. Convalidaciones entre módulos de FP"
+            ],
+            "section": "3. Convalidaciones entre módulos de FP",
+            "chunkIndex": 5,
+            "contentHash": "253f022f83d44766b8d69f46a183bed2fe7c6bc3ae00ea25cafe29174fc68ae6",
+            "text": "Estas solicitudes las resuelve el centro de acuerdo a las correspondencias que figuran en el siguiente enlace: GUÍA CONVALIDACIONES 26-27.pdf\nDocumentación a aportar.\nDocumento de identificación (NIF/NIE). Debe estar en formato pdf un solo fichero.\nCertificado de notas de los módulos que aporta para convalidar (para el alumnado que ha cursado estos módulos en el IES El Rincón no es necesario), Debe estar en formato pdf un solo fichero.\nPara inglés. Certificado de nivel de inglés (Mínimo B2).\nCertificado de prevención de riesgos laborales (mínimo 30 horas) cuando se aporte FOL LOGSE. Debe estar en formato pdf un solo fichero.\nEnvío de solicitudes.\nEstas solicitudes deberán ser enviadas a través del formulario [enlace]",
+            "links": [
+              {
+                "text": "GUÍA CONVALIDACIONES 26-27.pdf",
+                "url": "https://drive.google.com/file/d/1o7Mj3dmzJqW_3kqndU9xgRJsgMJesv1V/view?usp=sharing"
+              },
+              {
+                "text": "https://forms.gle/itvSS9p4jm2NJVQ46",
+                "url": "https://forms.gle/itvSS9p4jm2NJVQ46"
+              }
+            ]
+          },
+          "embeddingTextHash": "18cdf3256b60df9cc614fae2e2f49a1bed5742a0c260a6b81aaca0f73070de5a",
+          "offsetBytes": 147456,
+          "lengthFloats": 1024
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "cfgs-nuevo-ingreso-plazo",
+      "textHash": "d64e5680cfa43a86dd07b01812d5f2c00eb048380212300719126b56e75874bf",
+      "offsetBytes": 151552,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "cfgs-nuevo-ingreso-ya-paso",
+      "textHash": "3c050fab7a1382e3bdf3e1907bfec6f22f521960889f1ed767ff94778095b6b5",
+      "offsetBytes": 155648,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "ciberseguridad-horario",
+      "textHash": "aa310a483abe6e6544d0ec2d8127d3d2400b467d4aa87a8884211c7c7b8bb369",
+      "offsetBytes": 159744,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "ia-big-data-duracion",
+      "textHash": "98aaa6146b9085e425bf00154e8dc16a470361cfa3daa73b8d8c183a14b8fa69",
+      "offsetBytes": 163840,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "convalidaciones-ects",
+      "textHash": "b3fb9f9ebfc7b15350e1ae8b46ebe116c3eb4f635cf3020b1093500d9b1182a5",
+      "offsetBytes": 167936,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "tema-ajeno-corpus",
+      "textHash": "283cd4770ad2add664d5528cd87271df7ad149848a151ae2ad8ab3feff4774d1",
+      "offsetBytes": 172032,
+      "lengthFloats": 1024
+    }
+  ]
+}

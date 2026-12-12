@@ -101,7 +101,8 @@ function isExtractedDocument(value: unknown): value is ExtractedDocument {
   );
 }
 
-function chunkPayload(chunk: Chunk): ChunkPayload {
+/** Qdrant payload stored for a chunk; shared with the evaluation snapshot. */
+export function chunkPayload(chunk: Chunk): ChunkPayload {
   return {
     documentId: chunk.documentId,
     versionId: chunk.versionId,
