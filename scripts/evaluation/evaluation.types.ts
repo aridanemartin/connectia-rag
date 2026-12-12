@@ -1,6 +1,10 @@
 import type { Audience } from "../../src/access/access.types.js";
 import type { Chunk } from "../../src/documents/document.types.js";
 import type {
+  ChatBoundary,
+  ModelProvider,
+} from "../../src/infra/models/models.types.js";
+import type {
   ChunkPayload,
   VectorPoint,
 } from "../../src/infra/vector-store/vector-store.types.js";
@@ -170,4 +174,68 @@ export interface CheckAnswerInput {
   citedChunkIds: string[];
   injected: InjectedChunk[];
   injectedIds: Set<string>;
+}
+
+// ── judge.ts (dictamen B) ───────────────────────────────────────────
+
+/** Reference-free verdict: scores in [0, 1] plus the claims it rejected. */
+export interface JudgeVerdict {
+  faithfulness: number;
+  answerRelevancy: number;
+  unsupportedClaims: string[];
+}
+
+/** What the judge sees. Never the expected answer nor the required facts. */
+export interface JudgeInput {
+  question: string;
+  context: InjectedChunk[];
+  answer: string;
+  /** Date the generation prompt gave the model, so "ya ha pasado" is judgeable. */
+  today: string;
+}
+
+export interface JudgeDependencies {
+  chat: ChatBoundary;
+}
+
+export interface JudgeChatOptions {
+  baseUrl: string;
+  model: string;
+  fetch?: typeof fetch;
+}
+
+export interface JudgePromptIdentity {
+  version: number;
+  hash: string;
+}
+
+// ── harness.ts (capa G) ─────────────────────────────────────────────
+
+/** One generation of one question by one model, with its verdicts. */
+export interface RepetitionResult {
+  status: QuestionResponse["status"] | "error";
+  errorCode: string | null;
+  checks: AnswerChecks;
+  /** Null until the judge pass, and always for not_found questions. */
+  judge: JudgeVerdict | null;
+  judgeError: string | null;
+  answer: string | null;
+  citationIds: string[];
+  tokens: { input: number | null; output: number | null };
+  /** Time of QuestionService.ask only; the judge is never included. */
+  latencyMs: number;
+  passed: boolean;
+}
+
+export interface RunAnswerInput {
+  model: Pick<ModelProvider, "decide">;
+  question: EvaluationQuestion;
+  snapshot: LoadedSnapshot;
+}
+
+/** A repetition before the judge pass, with what the judge will need. */
+export interface AnswerRun {
+  result: RepetitionResult;
+  injected: InjectedChunk[];
+  today: string;
 }

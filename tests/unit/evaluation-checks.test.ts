@@ -103,6 +103,15 @@ describe("dictamen A: deterministic answer checks", () => {
     expect(result.passed).toBe(true);
   });
 
+  it("does not read the digits of a chunk id as numbers", () => {
+    const result = check(
+      found(
+        "El 60% de los créditos ECTS. [fb1f956c-6d8b-5ba9-b0a5-ea4bb3283d7e]",
+      ),
+    );
+    expect(result).toEqual({ passed: true, failures: [] });
+  });
+
   it("fails when a citation is outside the injected set", () => {
     const result = check(found("El 60% de los créditos ECTS."), {
       citedChunkIds: ["chunk-a", "chunk-z"],

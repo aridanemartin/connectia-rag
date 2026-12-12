@@ -5,6 +5,9 @@ import type {
 } from "./evaluation.types.js";
 
 const URL_PATTERN = /https?:\/\//iu;
+/** Chunk ids are UUIDs; models sometimes echo them, and they are not figures. */
+const UUID_PATTERN =
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/giu;
 const NUMBER_PATTERN = /\d+(?:[.,]\d+)?/gu;
 /** A `.` or `,` followed by exactly three digits is a thousands separator. */
 const THOUSANDS_SEPARATOR = /(\d)[.,](?=\d{3}(?!\d))/gu;
@@ -78,7 +81,9 @@ export function checkAnswer(input: CheckAnswerInput): AnswerChecks {
     ),
   );
   const invented = new Set(
-    extractNumbers(answer).filter((number) => !contextNumbers.has(number)),
+    extractNumbers(answer.replace(UUID_PATTERN, " ")).filter(
+      (number) => !contextNumbers.has(number),
+    ),
   );
   for (const number of invented) {
     failures.push({ code: "INVENTED_NUMBER", detail: number });

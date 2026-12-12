@@ -23,7 +23,7 @@ export type { ChatBoundary, EmbeddingsBoundary, OllamaProviderDependencies };
  * unchanged when it isn't valid JSON, so the caller's schema validation
  * fails with its own typed error instead of a raw SyntaxError.
  */
-function parseModelJson(content: string): unknown {
+export function parseModelJson(content: string): unknown {
   const fenced = content.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   const candidate = fenced ? fenced[1] : content.trim();
   try {
