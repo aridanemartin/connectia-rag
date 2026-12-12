@@ -4,6 +4,7 @@ import type {
   ChunkPayload,
   VectorPoint,
 } from "../../src/infra/vector-store/vector-store.types.js";
+import type { FixtureSource } from "../../src/sources/sources.types.js";
 
 // ── snapshot.ts ─────────────────────────────────────────────────────
 
@@ -87,4 +88,14 @@ export interface EvaluationQuestionsFile {
   schema: string;
   academicYear: string;
   questions: EvaluationQuestion[];
+}
+
+// ── drift.ts ────────────────────────────────────────────────────────
+
+/** Everything the snapshot drift guards compare. */
+export interface SnapshotDriftInput {
+  manifest: SnapshotManifest;
+  fixtures: FixtureSource[];
+  questions: EvaluationQuestion[];
+  chunkOf(source: FixtureSource): ChunkedFixture;
 }

@@ -21,6 +21,7 @@ export interface RetrievalResult {
   id: string;
   expected: string;
   rank: number | null;
+  passed: boolean;
   section: string | null;
   sourceKey: string | null;
   topScore: number | null;
