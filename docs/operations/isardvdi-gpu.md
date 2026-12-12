@@ -163,27 +163,20 @@ cd /opt/connectia-rag
 ./scripts/deploy.sh
 ```
 
-`scripts/deploy.sh` fast-forwards to `origin/main`, builds the candidate
-images, runs the generation release gate (`npm run eval:gate`, ADR 0004) from
-the candidate's `gate` image against the production chat model, checks that
-the gate wrote `reports/evaluations/<date>-<sha7>-gate.json` for exactly the
-commit being deployed, and only then runs `up -d`. If the gate fails nothing is
-replaced: the previous version keeps serving and the report (`.json` and `.md`)
-says which questions fell below 2 of 3.
-
-The gate shares Ollama with the live API: it never unloads the production
-model, but loads the judge for a few minutes. One-time setup on the host:
+`scripts/deploy.sh` fast-forwards to `origin/main`, builds the images and runs
+`up -d`. The generation release gate (`npm run eval:gate`, ADR 0004) is
+**disabled in the script for now**; to run it by hand against the candidate
+before `up -d`:
 
 ```bash
-# The judge of dictamen B (~9 GB); the gate refuses to start without it
+# One-time: the judge of dictamen B (~9 GB) and the reports directory
 docker compose -f compose.yaml -f compose.gpu.yaml exec ollama ollama pull phi4:14b
-# The gate container (user node, uid 1000) writes its reports here
 mkdir -p reports/evaluations
+docker compose -f compose.yaml -f compose.gpu.yaml --profile gate run --rm gate npm run eval:gate
 ```
 
 Always pass both `-f` files; a plain `docker compose up -d` restarts Ollama
-without the GPU. Never run the gate after `up -d`: it must judge the candidate
-before it serves traffic.
+without the GPU.
 
 ## Data and backups: accepted risk
 

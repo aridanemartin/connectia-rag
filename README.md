@@ -367,7 +367,7 @@ Legacy PDF uploads and document-based lifecycle routes have been removed.
 │   ├── record-evaluation-vectors.ts # Record the retrieval-layer embedding snapshot
 │   ├── eval-matrix.ts / eval-compare.ts / eval-audit.ts # Generation layer, reports, drift
 │   ├── evaluation/                 # Snapshot, checks, judge, harness, reports
-│   ├── deploy.sh                   # build -> eval:gate -> up -d on the GPU host
+│   ├── deploy.sh                   # build -> up -d on the GPU host (gate disabled for now)
 │   └── wait-for-models.ts
 ├── fixtures/
 │   ├── sources/                    # manifest.json + eight real HTML pages

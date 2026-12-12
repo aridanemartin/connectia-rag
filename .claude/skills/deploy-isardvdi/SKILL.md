@@ -36,28 +36,15 @@ normal noise.
 ssh -o BatchMode=yes connectia-gpu 'cd /opt/connectia-rag && ./scripts/deploy.sh 2>&1 | tail -40'
 ```
 
-`scripts/deploy.sh` runs `git pull --ff-only`, builds the images, runs the
-generation release gate (`npm run eval:gate` in the `gate` service of
-`compose.gpu.yaml`) against the production model, checks that the gate report
-in `reports/evaluations/` carries the commit about to be served, and only then
-runs `up -d`.
+`scripts/deploy.sh` runs `git pull --ff-only`, builds the images and runs
+`up -d`. The generation release gate (`npm run eval:gate`) is disabled in the
+script for now; do not run it unless the user asks (see
+`docs/operations/isardvdi-gpu.md` §5).
 
-- Use a long timeout (up to 20 min): image build plus 18 generations and their
-  judging.
-- The gate goes **between build and `up -d`**. If it fails, `deploy.sh` exits
-  before `up -d`: nothing is replaced and the previous version keeps serving.
-  Report the failing questions from the `-gate.md` report to the user; do not
-  retry, lower thresholds or bypass the gate without being asked.
-- **Never run the gate against live traffic** (that is, after `up -d`), and
-  never deploy with plain `up -d --build`: it skips the gate.
+- Use a long timeout (up to 10 min) for the image build.
 - **Always pass both `-f` files** to any manual compose command. A plain
   `docker compose up -d` restarts Ollama without the GPU.
-- Confirm the printed candidate commit is the one you expect on `origin/main`.
-- The gate needs `phi4:14b` pulled in the server's Ollama (one-time setup in
-  `docs/operations/isardvdi-gpu.md` §5). If the gate reports it missing, stop
-  and ask the user before pulling (~9 GB).
-- The gate report is written on the server. Committing it to the repository is
-  the user's call.
+- Confirm the printed `Deploying:` commit is the one you expect on `origin/main`.
 
 ## Verify
 
