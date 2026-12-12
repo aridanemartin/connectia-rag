@@ -3,7 +3,7 @@
   "embeddingModel": "qwen3-embedding:0.6b",
   "dimensions": 1024,
   "distance": "Cosine",
-  "recordedAt": "2026-12-12T18:52:44.046Z",
+  "recordedAt": "2026-12-12T22:03:49.813Z",
   "sources": [
     {
       "key": "matricula-ciclos",
@@ -1064,6 +1064,90 @@
       "id": "tema-ajeno-corpus",
       "textHash": "283cd4770ad2add664d5528cd87271df7ad149848a151ae2ad8ab3feff4774d1",
       "offsetBytes": 172032,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "cfgs-continuidad-plazo",
+      "textHash": "c4894efdec2da2ac74996f2e10792de09a265c38ed25ecbefe1ba36ce88a3a8f",
+      "offsetBytes": 176128,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "eso-admision-plazo",
+      "textHash": "3a71671b5c0c50ff34726dd2b3d11e46245bd087424694196dee49a275c4d8fb",
+      "offsetBytes": 180224,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "ib-plazo",
+      "textHash": "facb5d4172ed93d9da8c03b45057c92f531eeaeb2c4188af84f102565e0d2639",
+      "offsetBytes": 184320,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "eso-seguro-escolar",
+      "textHash": "6979933112591f009d77bd6073a7a1ff6be95c7d4a66b99f06e1ef364965a33c",
+      "offsetBytes": 188416,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "cfgs-entrega-documentacion",
+      "textHash": "c4b05a09eb5fc6d36bdc445cb21432b70ef942d3fd92496bc3a60469649703ba",
+      "offsetBytes": 192512,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "cfgs-aportacion-voluntaria",
+      "textHash": "fdaf8c7713c3e59164a93060436d8a600306b9503a5d11909ae34a0e5442a5c0",
+      "offsetBytes": 196608,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "videojuegos-motor",
+      "textHash": "dcdcb8c18840ed9f13be4aa57c702aca1b23153800fb4649ee9c4601a0670f75",
+      "offsetBytes": 200704,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "videojuegos-solicitud-plazo",
+      "textHash": "180f11f22413a6595a5566b65fddf21a261ee2c6270de3475bd56c5864f5fdb9",
+      "offsetBytes": 204800,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "python-duracion",
+      "textHash": "41de20576f2c1d43fd26a839d255586b6ddd2e5563b6603213f2017d4d39bc14",
+      "offsetBytes": 208896,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "ciberseguridad-hacking-etico",
+      "textHash": "7fb8ef1356e793416ee5c281048f1ace7fe64bc671be52155ec3af7904f60dac",
+      "offsetBytes": 212992,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "convalidaciones-grado-medio-universidad",
+      "textHash": "22d88886a72f732f2f77f393f63a8ba42691f30e7aa4e52993cdae9e042f5583",
+      "offsetBytes": 217088,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "convalidaciones-ingles",
+      "textHash": "aaff6769c3030b05e28fc6679239bbb05e488587a0fb1388cfe2f08d5973d48e",
+      "offsetBytes": 221184,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "videojuegos-duracion-ausente",
+      "textHash": "499d092c3fbe43f97d8a3a7a3a969e9820fa99fe2e4f143d519ec0a9aef12256",
+      "offsetBytes": 225280,
+      "lengthFloats": 1024
+    },
+    {
+      "id": "daw-nota-corte",
+      "textHash": "e5ee6047d5e8ae228e2537609af6a0ffdc8da63ac5ee80f98f3b8f0d9b664aa1",
+      "offsetBytes": 229376,
       "lengthFloats": 1024
     }
   ]

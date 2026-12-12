@@ -55,6 +55,134 @@
       "expectedSourceKeys": [],
       "expectedSections": [],
       "requiredFacts": []
+    },
+    {
+      "id": "cfgs-continuidad-plazo",
+      "question": "¿Cuál es el plazo de matrícula para el alumnado de continuidad en ciclos formativos?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["matricula-ciclos"],
+      "expectedSections": ["¿A quién va dirigido?"],
+      "requiredFacts": ["22", "29 de junio de 2026"]
+    },
+    {
+      "id": "eso-admision-plazo",
+      "question": "¿Hasta cuándo puede matricularse en ESO o Bachillerato el alumnado que participó en el procedimiento de admisión?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["matricula-eso-bachillerato"],
+      "expectedSections": ["¿A quién va dirigido?"],
+      "requiredFacts": ["8 de julio de 2026"]
+    },
+    {
+      "id": "ib-plazo",
+      "question": "¿Hasta qué fecha se puede formalizar la matrícula del Bachillerato Internacional?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["matricula-ib"],
+      "expectedSections": ["¿A quién va dirigido?"],
+      "requiredFacts": ["8 de julio de 2026"]
+    },
+    {
+      "id": "eso-seguro-escolar",
+      "question": "¿Cuánto cuesta el seguro escolar en ESO y qué alumnado tiene que pagarlo?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["matricula-eso-bachillerato"],
+      "expectedSections": ["Paso 3: Acceso al formulario del centro"],
+      "requiredFacts": ["1,12", "3"]
+    },
+    {
+      "id": "cfgs-entrega-documentacion",
+      "question": "¿Dónde y en qué horario se entrega la documentación de la matrícula de ciclos formativos?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["matricula-ciclos"],
+      "expectedSections": ["Paso 4: Entrega de documentación en el centro"],
+      "requiredFacts": ["conserjeria", "13"]
+    },
+    {
+      "id": "cfgs-aportacion-voluntaria",
+      "question": "¿Es obligatorio el ingreso de 20 euros en la matrícula de ciclos formativos?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["matricula-ciclos"],
+      "expectedSections": [
+        "Paso 2: Acceso al formulario unificado de matrícula · Paso 3: Acceso al formulario del centro"
+      ],
+      "requiredFacts": ["voluntari"]
+    },
+    {
+      "id": "videojuegos-motor",
+      "question": "¿Qué motor de videojuegos se aprende en el curso de especialización en Desarrollo de Videojuegos y Realidad Virtual?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["curso-videojuegos"],
+      "expectedSections": ["¿Qué voy a aprender?"],
+      "requiredFacts": ["unity"]
+    },
+    {
+      "id": "videojuegos-solicitud-plazo",
+      "question": "¿Hasta cuándo se pueden solicitar plazas en el curso de Desarrollo de Videojuegos y Realidad Virtual?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["curso-videojuegos"],
+      "expectedSections": ["Fechas importantes"],
+      "requiredFacts": ["3 de julio de 2026"]
+    },
+    {
+      "id": "python-duracion",
+      "question": "¿Cuántas horas dura el curso de especialización en Desarrollo de Aplicaciones en Python?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["curso-python"],
+      "expectedSections": ["Estructura del Curso"],
+      "requiredFacts": ["430 horas"]
+    },
+    {
+      "id": "ciberseguridad-hacking-etico",
+      "question": "¿Se estudia hacking ético en el curso de especialización en Ciberseguridad?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["curso-ciberseguridad"],
+      "expectedSections": ["Estructura del Curso"],
+      "requiredFacts": ["hacking etico"]
+    },
+    {
+      "id": "convalidaciones-grado-medio-universidad",
+      "question": "¿Puedo convalidar módulos de un ciclo de grado medio con estudios universitarios?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["convalidaciones"],
+      "expectedSections": ["1. Convalidaciones con estudios universitarios."],
+      "requiredFacts": ["grado superior"]
+    },
+    {
+      "id": "convalidaciones-ingles",
+      "question": "¿Qué nivel de inglés necesito acreditar para convalidar el módulo de inglés?",
+      "audience": "guest",
+      "expectedStatus": "found",
+      "expectedSourceKeys": ["convalidaciones"],
+      "expectedSections": ["3. Convalidaciones entre módulos de FP"],
+      "requiredFacts": ["b2"]
+    },
+    {
+      "id": "videojuegos-duracion-ausente",
+      "question": "¿Cuántas horas dura el curso de especialización en Desarrollo de Videojuegos y Realidad Virtual?",
+      "audience": "guest",
+      "expectedStatus": "not_found",
+      "expectedSourceKeys": [],
+      "expectedSections": [],
+      "requiredFacts": []
+    },
+    {
+      "id": "daw-nota-corte",
+      "question": "¿Cuál es la nota de corte para entrar en el ciclo de Desarrollo de Aplicaciones Web?",
+      "audience": "guest",
+      "expectedStatus": "not_found",
+      "expectedSourceKeys": [],
+      "expectedSections": [],
+      "requiredFacts": []
     }
   ]
 }
