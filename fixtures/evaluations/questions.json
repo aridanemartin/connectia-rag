@@ -1,5 +1,5 @@
 {
-  "schema": "connectia-evaluation-questions/v2",
+  "schema": "connectia-evaluation-questions/v3",
   "academicYear": "2026-2027",
   "questions": [
     {
@@ -8,7 +8,8 @@
       "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["matricula-ciclos"],
-      "expectedSections": ["¿A quién va dirigido?"]
+      "expectedSections": ["¿A quién va dirigido?"],
+      "requiredFacts": ["2 al 9 de julio de 2026"]
     },
     {
       "id": "cfgs-nuevo-ingreso-ya-paso",
@@ -16,7 +17,8 @@
       "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["matricula-ciclos"],
-      "expectedSections": ["¿A quién va dirigido?"]
+      "expectedSections": ["¿A quién va dirigido?"],
+      "requiredFacts": ["2 al 9 de julio de 2026"]
     },
     {
       "id": "ciberseguridad-horario",
@@ -24,7 +26,8 @@
       "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["curso-ciberseguridad"],
-      "expectedSections": ["Estructura del Curso"]
+      "expectedSections": ["Estructura del Curso"],
+      "requiredFacts": ["8:00", "14:00"]
     },
     {
       "id": "ia-big-data-duracion",
@@ -32,7 +35,8 @@
       "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["curso-ia-big-data"],
-      "expectedSections": ["Estructura del Curso"]
+      "expectedSections": ["Estructura del Curso"],
+      "requiredFacts": ["600 horas"]
     },
     {
       "id": "convalidaciones-ects",
@@ -40,7 +44,8 @@
       "audience": "guest",
       "expectedStatus": "found",
       "expectedSourceKeys": ["convalidaciones"],
-      "expectedSections": ["1. Convalidaciones con estudios universitarios."]
+      "expectedSections": ["1. Convalidaciones con estudios universitarios."],
+      "requiredFacts": ["60%", "ECTS"]
     },
     {
       "id": "tema-ajeno-corpus",
@@ -48,7 +53,8 @@
       "audience": "guest",
       "expectedStatus": "not_found",
       "expectedSourceKeys": [],
-      "expectedSections": []
+      "expectedSections": [],
+      "requiredFacts": []
     }
   ]
 }

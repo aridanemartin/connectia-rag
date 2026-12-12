@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { normalizeForChecks } from "../../../scripts/evaluation/checks.js";
+import { chunkFixture } from "../../../scripts/evaluation/corpus.js";
 import type { Audience } from "../../../src/access/access.types.js";
 import { normalizeExtractedText } from "../../../src/sources/content-hash.js";
 import { extractorFor } from "../../../src/sources/extractors.js";
@@ -71,5 +73,32 @@ describe("evaluation questions", () => {
         "tema-ajeno-corpus",
       ]),
     );
+  });
+
+  it("is schema v3 with required facts that the expected sections state", () => {
+    expect(questionFile.schema).toBe("connectia-evaluation-questions/v3");
+    for (const question of questionFile.questions) {
+      if (question.expectedStatus === "not_found") {
+        expect(question.requiredFacts, question.id).toEqual([]);
+        continue;
+      }
+      expect(question.requiredFacts.length, question.id).toBeGreaterThan(0);
+      const sectionText = normalizeForChecks(
+        question.expectedSourceKeys
+          .flatMap((key) => {
+            const source = sources.find((entry) => entry.key === key);
+            return source ? chunkFixture(source).chunks : [];
+          })
+          .filter((chunk) => question.expectedSections.includes(chunk.section))
+          .map((chunk) => chunk.text)
+          .join("\n"),
+      );
+      for (const fact of question.requiredFacts) {
+        expect(
+          sectionText.includes(normalizeForChecks(fact)),
+          `${question.id}: el hecho "${fact}" no aparece en la sección esperada`,
+        ).toBe(true);
+      }
+    }
   });
 });

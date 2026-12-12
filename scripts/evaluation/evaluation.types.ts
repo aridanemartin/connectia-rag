@@ -4,6 +4,7 @@ import type {
   ChunkPayload,
   VectorPoint,
 } from "../../src/infra/vector-store/vector-store.types.js";
+import type { QuestionResponse } from "../../src/questions/questions.types.js";
 import type {
   FetchOutcome,
   FixtureSource,
@@ -133,4 +134,40 @@ export interface AuditInput {
   /** Lists production Source URLs; null skips the inventory comparison. */
   listProductionUrls: (() => Promise<string[]>) | null;
   now: Date;
+}
+
+// ── checks.ts (dictamen A) ──────────────────────────────────────────
+
+/** A chunk the harness put in the model's context. */
+export interface InjectedChunk {
+  chunkId: string;
+  text: string;
+}
+
+export const checkFailureCodes = [
+  "STATUS",
+  "MISSING_FACT",
+  "INVENTED_NUMBER",
+  "FOREIGN_CITATION",
+  "URL_IN_ANSWER",
+] as const;
+export type CheckFailureCode = (typeof checkFailureCodes)[number];
+
+export interface CheckFailure {
+  code: CheckFailureCode;
+  detail: string;
+}
+
+export interface AnswerChecks {
+  passed: boolean;
+  failures: CheckFailure[];
+}
+
+export interface CheckAnswerInput {
+  question: EvaluationQuestion;
+  response: QuestionResponse;
+  /** Chunk ids the model cited, read from its raw decision. */
+  citedChunkIds: string[];
+  injected: InjectedChunk[];
+  injectedIds: Set<string>;
 }
