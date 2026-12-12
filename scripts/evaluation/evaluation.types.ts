@@ -239,3 +239,104 @@ export interface AnswerRun {
   injected: InjectedChunk[];
   today: string;
 }
+
+// ── report.ts ───────────────────────────────────────────────────────
+
+/**
+ * Everything that changes what a pass means. Two reports are comparable only
+ * when their identities are equal.
+ */
+export interface ReportIdentity {
+  /** sha256 of fixtures/evaluations/questions.json. */
+  referenceHash: string;
+  snapshotVersion: number;
+  embeddingModel: string;
+  promptVersion: string;
+  promptHash: string;
+  judgeModel: string;
+  judgePromptVersion: number;
+  judgePromptHash: string;
+  repetitions: number;
+  passesRequired: number;
+  topK: number;
+  scoreThreshold: number;
+  faithfulnessThreshold: number;
+  relevancyThreshold: number;
+  /** The fixed "today" given to the generation prompt. */
+  evaluationDate: string;
+}
+
+export interface QuestionReport {
+  id: string;
+  /** Repetitions that passed both verdicts. */
+  passed: number;
+  /** passed >= passesRequired. */
+  verdict: boolean;
+  repetitions: RepetitionResult[];
+}
+
+export interface ModelSummary {
+  questions: number;
+  questionsPassed: number;
+  repetitions: number;
+  repetitionsPassed: number;
+  meanLatencyMs: number | null;
+  meanFaithfulness: number | null;
+  meanRelevancy: number | null;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface ModelReport {
+  model: string;
+  /** The model the API serves; only it can block a deploy. */
+  production: boolean;
+  questions: QuestionReport[];
+  summary: ModelSummary;
+}
+
+export interface EvaluationReport {
+  schema: "connectia-evaluation-report/v1";
+  recordedAt: string;
+  gitSha: string;
+  identity: ReportIdentity;
+  models: ModelReport[];
+}
+
+export interface JudgeThresholds {
+  faithfulness: number;
+  relevancy: number;
+}
+
+export interface QuestionDelta {
+  model: string;
+  question: string;
+  /** Repetitions passed in the base report; null when absent there. */
+  before: number | null;
+  after: number | null;
+}
+
+export interface ReportComparison {
+  comparable: boolean;
+  /** Identity fields that differ, as "field: base → head". */
+  reasons: string[];
+  deltas: QuestionDelta[];
+  repetitions: number;
+}
+
+// ── matrix.ts ───────────────────────────────────────────────────────
+
+export interface MatrixDependencies {
+  models: string[];
+  productionModel: string;
+  questions: EvaluationQuestion[];
+  repetitions: number;
+  passesRequired: number;
+  thresholds: JudgeThresholds;
+  judgeModel: string;
+  answer(model: string, question: EvaluationQuestion): Promise<AnswerRun>;
+  judge(input: JudgeInput): Promise<JudgeVerdict>;
+  /** Frees the model's memory (Ollama keep_alive: 0). */
+  unload(model: string): Promise<void>;
+  log(message: string): void;
+}

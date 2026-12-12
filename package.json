@@ -26,6 +26,9 @@
     "fixtures:record": "tsx scripts/record-fixtures.ts",
     "fixtures:record-eval-vectors": "tsx scripts/record-evaluation-vectors.ts",
     "eval:audit": "tsx scripts/eval-audit.ts",
+    "eval:matrix": "tsx scripts/eval-matrix.ts",
+    "eval:gate": "tsx scripts/eval-matrix.ts --gate",
+    "eval:compare": "tsx scripts/eval-compare.ts",
     "diagnostics": "tsx src/diagnostics/diagnostics.cli.ts"
   },
   "keywords": [],
