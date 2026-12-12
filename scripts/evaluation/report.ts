@@ -69,13 +69,20 @@ export function buildModelReport(
   return { model, production, questions: reports, summary };
 }
 
-/** `<YYYY-MM-DD>-<sha7>`, with `-gate` for release-gate runs. */
+/**
+ * `<YYYY-MM-DD>-<HHMMSS>-<sha7>` in UTC, with `-gate` for release-gate runs.
+ * The time keeps apart several runs of one commit on the same day (e.g. while
+ * iterating the prompt), which would otherwise overwrite each other.
+ */
 export function reportBaseName(
   at: Date,
   gitSha: string,
   gate: boolean,
 ): string {
-  return `${at.toISOString().slice(0, 10)}-${gitSha.slice(0, 7)}${gate ? "-gate" : ""}`;
+  const iso = at.toISOString();
+  const date = iso.slice(0, 10);
+  const time = iso.slice(11, 19).replaceAll(":", "");
+  return `${date}-${time}-${gitSha.slice(0, 7)}${gate ? "-gate" : ""}`;
 }
 
 function formatScore(value: number | null): string {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GroundedPrompt } from "../../../src/infra/models/models.types.js";
 import type { SearchHit } from "../../../src/infra/vector-store/vector-store.types.js";
+import { GROUNDING_PROMPT_VERSION } from "../../../src/questions/prompt.js";
 import { QuestionService } from "../../../src/questions/question.service.js";
 import type { QuestionTrace } from "../../../src/questions/questions.types.js";
 import type { Clock } from "../../../src/shared/shared.types.js";
@@ -624,7 +625,7 @@ describe("QuestionService traces", () => {
       requestId: "req-1",
       outcome: "found",
       errorCode: null,
-      promptVersion: "v1",
+      promptVersion: GROUNDING_PROMPT_VERSION,
       retrievedCount: 1,
       citedCount: 1,
       topScore: 0.82,

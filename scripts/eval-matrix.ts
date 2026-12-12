@@ -11,7 +11,7 @@
  * (JUDGE_MODEL, phi4:14b by default) at 0.8 or more on both scores.
  *
  * Models run in series and are unloaded (keep_alive 0) when done; the judge
- * runs in its own pass at the end. Writes reports/evaluations/<date>-<sha7>.json
+ * runs in its own pass at the end. Writes reports/evaluations/<date>-<HHMMSS>-<sha7>.json
  * and .md (`-gate` for the gate). Needs every model already pulled in Ollama.
  */
 
@@ -179,9 +179,12 @@ async function main(): Promise<void> {
     process.env.EVAL_REPORTS_DIR ?? join(REPO_ROOT, "reports", "evaluations");
   mkdirSync(dir, { recursive: true });
   const base = join(dir, reportBaseName(recordedAt, sha, gate));
-  writeFileSync(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`);
+  // "wx": never overwrite an earlier report, even one not committed yet.
+  writeFileSync(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`, {
+    flag: "wx",
+  });
   const markdown = renderMarkdown(report);
-  writeFileSync(`${base}.md`, markdown);
+  writeFileSync(`${base}.md`, markdown, { flag: "wx" });
   console.log(`\n${markdown}\nInforme: ${base}.json`);
 
   if (gate) {

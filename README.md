@@ -234,7 +234,7 @@ npm run fixtures:record-eval-vectors
 **Generation layer (capa G, outside CI).** It needs real models, takes minutes and is not deterministic, so it cannot block a pull request; it blocks the deploy instead. Each question runs 3 times with the context pinned to the recorded chunks (so only generation can fail) and passes with 2 of 3. Every repetition must state the question's `requiredFacts`, invent no number, cite only injected chunks and contain no URL (dictamen A), and a reference-free judge (`JUDGE_MODEL`, `phi4:14b` by default) that never sees an expected answer must give faithfulness and relevancy of at least 0.8 (dictamen B).
 
 ```bash
-# Every model of the 2x2 matrix (EVAL_CHAT_MODELS); writes reports/evaluations/<date>-<sha7>.{json,md}
+# Every model of the 2x2 matrix (EVAL_CHAT_MODELS); writes reports/evaluations/<date>-<HHMMSS>-<sha7>.{json,md}
 npm run eval:matrix
 
 # Release gate: only OLLAMA_CHAT_MODEL (production); exits 1 if any question is below 2/3

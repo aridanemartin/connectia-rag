@@ -178,12 +178,19 @@ describe("evaluation report", () => {
     expect(text).toContain("qwen3:8b · a: — → 3/3");
   });
 
-  it("names report files by date and short sha", () => {
+  it("names report files by UTC date, time and short sha", () => {
     expect(
-      reportBaseName(new Date("2026-12-12T23:30:00Z"), "0123456789", false),
-    ).toBe("2026-12-12-0123456");
+      reportBaseName(new Date("2026-12-12T23:30:05Z"), "0123456789", false),
+    ).toBe("2026-12-12-233005-0123456");
     expect(
-      reportBaseName(new Date("2026-12-12T23:30:00Z"), "0123456789", true),
-    ).toBe("2026-12-12-0123456-gate");
+      reportBaseName(new Date("2026-12-12T23:30:05Z"), "0123456789", true),
+    ).toBe("2026-12-12-233005-0123456-gate");
+  });
+
+  it("gives two runs of the same commit on the same day different names", () => {
+    const sha = "0123456789";
+    expect(
+      reportBaseName(new Date("2026-12-12T21:06:00Z"), sha, false),
+    ).not.toBe(reportBaseName(new Date("2026-12-12T21:53:00Z"), sha, false));
   });
 });
