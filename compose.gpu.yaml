@@ -6,7 +6,7 @@
 #
 # Ollama gets the GPU and serves up to 4 generations at once; the API's
 # generation limit matches so requests queue in the API instead of in Ollama.
-# Sized for one NVIDIA L40S (46 GB VRAM) with gemma3:12b plus the embedding
+# Sized for one NVIDIA L40S (46 GB VRAM) with qwen3:8b plus the embedding
 # model kept loaded. See docs/operations/isardvdi-gpu.md.
 #
 # The "gate" profile adds the release gate of the evaluation (ADR 0004). It

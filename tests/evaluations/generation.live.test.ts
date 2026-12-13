@@ -4,7 +4,7 @@
  * It writes no report; the full matrix is `npm run eval:matrix`.
  *
  * Skipped unless EVAL_LIVE=true (needs Ollama with OLLAMA_CHAT_MODEL,
- * default gemma3:12b). `npm run eval:live` runs it.
+ * default qwen3:8b). `npm run eval:live` runs it.
  *
  * @vitest-environment node
  */
@@ -19,7 +19,7 @@ import { providerFor } from "../../scripts/evaluation/models.js";
 import { loadSnapshot } from "../../scripts/evaluation/snapshot.js";
 
 const LIVE = process.env.EVAL_LIVE === "true";
-const MODEL = process.env.OLLAMA_CHAT_MODEL ?? "gemma3:12b";
+const MODEL = process.env.OLLAMA_CHAT_MODEL ?? "qwen3:8b";
 
 describe.skipIf(!LIVE)(`capa G en vivo · ${MODEL}`, () => {
   it("answers ia-big-data-duracion with its required facts", async () => {

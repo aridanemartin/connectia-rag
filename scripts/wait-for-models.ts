@@ -9,7 +9,7 @@
 // Environment variables read
 // ──────────────────────────────────────────────────────────────────────────
 //   OLLAMA_BASE_URL          defaults to http://localhost:11434
-//   OLLAMA_CHAT_MODEL        required (e.g. gemma3:12b)
+//   OLLAMA_CHAT_MODEL        required (e.g. qwen3:8b)
 //   OLLAMA_EMBEDDING_MODEL   required (e.g. qwen3-embedding:0.6b)
 // ──────────────────────────────────────────────────────────────────────────
 

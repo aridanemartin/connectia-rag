@@ -75,7 +75,7 @@ TEACHER_AUTH_TOKEN=replace-with-a-teacher-secret-token-of-at-least-32-chars
 SITE_ADDRESS=rag.example.com
 
 # Optional: change Ollama models (defaults shown)
-# OLLAMA_CHAT_MODEL=gemma3:12b
+# OLLAMA_CHAT_MODEL=qwen3:8b
 # OLLAMA_EMBEDDING_MODEL=qwen3-embedding:0.6b
 ```
 
@@ -184,7 +184,7 @@ sudo ufw enable
 | **Disk** | 20 GB | 50 GB (SSD) |
 | **Swap** | 2 GB | 4 GB |
 
-The Ollama model `gemma3:12b` requires approximately 8 GB of RAM at load time.
+The Ollama model `qwen3:8b` requires approximately 6 GB of RAM at load time.
 The embedding model `qwen3-embedding:0.6b` is lightweight (< 1 GB).
 
 ---

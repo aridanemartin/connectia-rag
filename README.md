@@ -8,7 +8,7 @@ Teacher-owned, Spanish-only RAG service for the Connectia course project. Source
 - Node.js 24.x (for development without Docker)
 - Git
 - Ubuntu Server 24.04 LTS or compatible Linux
-- At least 8 GB RAM and 4 CPU cores (for `gemma3:12b`)
+- At least 8 GB RAM and 4 CPU cores (for `qwen3:8b`)
 
 ```bash
 git clone https://github.com/aridanemartin/connectia-rag.git
@@ -51,7 +51,7 @@ docker compose logs -f api
 
 ## 3. Model warmup
 
-The initial `model-init` run downloads `gemma3:12b` and `qwen3-embedding:0.6b`. It may take several minutes; the API remains unready until models are healthy.
+The initial `model-init` run downloads `qwen3:8b` and `qwen3-embedding:0.6b`. It may take several minutes; the API remains unready until models are healthy.
 
 ```bash
 npm run wait:models

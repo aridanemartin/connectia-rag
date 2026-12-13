@@ -29,7 +29,7 @@ export function evalConfig(
   });
 }
 
-/** The 2×2 matrix; gemma3:12b is the production model. */
+/** The 2×2 matrix; qwen3:8b is the production model (ADR 0005). */
 export const DEFAULT_EVAL_CHAT_MODELS = [
   "gemma3:4b",
   "gemma3:12b",

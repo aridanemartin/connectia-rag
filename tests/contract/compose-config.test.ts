@@ -308,7 +308,7 @@ describe("Docker Compose production config", () => {
           : "";
       const normalized = script.replace(/\$\$\{/g, "$").replace(/\$\{/g, "$");
       // The command is written with variable-with-default syntax:
-      //   ollama pull "${OLLAMA_CHAT_MODEL:-gemma3:12b}"
+      //   ollama pull "${OLLAMA_CHAT_MODEL:-qwen3:8b}"
       //   ollama pull "${OLLAMA_EMBEDDING_MODEL:-qwen3-embedding:0.6b}"
       // When Docker is unavailable, the YAML fallback preserves the raw
       // variable reference; when Docker IS available (as in CI), `docker
@@ -316,7 +316,7 @@ describe("Docker Compose production config", () => {
       // form so the intent (pull both configured models) holds everywhere.
       const chatModelReferenced =
         normalized.includes("$OLLAMA_CHAT_MODEL") ||
-        normalized.includes("gemma3:12b");
+        normalized.includes("qwen3:8b");
       const embeddingModelReferenced =
         normalized.includes("$OLLAMA_EMBEDDING_MODEL") ||
         normalized.includes("qwen3-embedding:0.6b");
@@ -335,7 +335,7 @@ describe("Docker Compose production config", () => {
     // Loading the chat model after the embedding model evicts the latter, so
     // the chat model is loaded first.
     const chatRun = normalized.search(
-      /ollama run "?\$OLLAMA_CHAT_MODEL|ollama run "?gemma/,
+      /ollama run "?\$OLLAMA_CHAT_MODEL|ollama run "?qwen3:8b/,
     );
     const embeddingRun = normalized.search(
       /ollama run "?\$OLLAMA_EMBEDDING_MODEL|ollama run "?qwen3-embedding/,
