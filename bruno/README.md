@@ -13,8 +13,11 @@ operations** in the documented IsardVDI deployment (counting `/docs` and
 | `isardvdi` | `https://95729e86-5ee4-49d1-90c9.943d52c5059d.sites.escritorios.ieselrincon.es/rag` | Public deployment; keep the `/rag` prefix |
 
 Open the collection at `bruno/` in Bruno and activate the appropriate
-environment. Set these variables locally, using values from the corresponding
-server's secret configuration:
+environment. The committed `local.bru` and `isardvdi.bru` keep placeholders;
+to run requests without editing them, create or fill the matching
+`local.private.bru` / `isardvdi.private.bru` environment with the real
+tokens. Those files are gitignored (`bruno/environments/*.private.bru`), so
+secrets stay out of the repository. The variables to set are:
 
 | Variable | Value |
 |---|---|

@@ -15,13 +15,13 @@ headers {
   Content-Type: application/json
 }
 
+auth:bearer {
+  token: {{authToken}}
+}
+
 body:json {
   {
     "question": "¿Cuál es el plazo de matrícula de nuevo ingreso en ciclos formativos?",
     "audience": "guest"
   }
-}
-
-auth:bearer {
-  token: {{authToken}}
 }

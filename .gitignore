@@ -1,5 +1,6 @@
 .DS_Store
 .env
+bruno/environments/*.private.bru
 dist/
 coverage/
 data/
