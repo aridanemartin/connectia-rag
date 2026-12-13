@@ -328,21 +328,93 @@ See [docs/operations/backup-restore.md](docs/operations/backup-restore.md) for o
 
 ---
 
-## Architecture
+## How it works
 
-```text
-Caddy → API (Express + Sources + SectionChunker + workers)
-         ├── SQLite (sources, Versions, jobs, warnings, citations)
-         ├── Qdrant (section embeddings + canonical payloads)
-         └── Ollama (chat + embeddings)
+connectia-rag answers questions about the school using only official pages. It has two halves that share SQLite, Qdrant and Ollama: **ingestion** keeps an indexed copy of every Source up to date, and **answering** turns a question into a grounded, cited answer.
 
-Scheduler hourly/trigger → SourceCheckService → IndexingWorker → activation
+```mermaid
+flowchart LR
+    client(["Consumer<br/>course backend"]) -- "POST /api/v1/questions" --> caddy
+    admin(["Admin<br/>Bruno"]) -- "/api/v1/admin/*" --> caddy
+    caddy["Caddy<br/>TLS + /rag prefix"] --> api["API (Express)<br/>+ scheduler<br/>+ indexing and cleanup workers"]
+    api --> sqlite[("SQLite<br/>Sources, Versions, jobs,<br/>Traces, diagnostics")]
+    api --> qdrant[("Qdrant<br/>section vectors + payloads")]
+    api --> ollama[["Ollama<br/>qwen3-embedding:0.6b<br/>qwen3:8b"]]
+    api -- "hourly check" --> sites(["Google Sites / Docs"])
 ```
 
-- **API:** Express, Zod, admin bearer separated from public bearer auth.
-- **Sources:** current institutional URLs, normalized fetch/extraction, content hashes, check metadata, and audiences.
-- **SQLite:** authoritative Version state, Source data, job metadata, cleanup and optional diagnostics.
-- **Qdrant:** verified section-payload vectors; URLs are enriched later from SQLite at answer time.
+### Ingestion
+
+```mermaid
+flowchart TD
+    A["Scheduler: every hour,<br/>or POST /sources/:id/check"] --> B["SafeFetcher downloads the Source<br/>allow-listed hosts · no private IPs · timeout · size limit"]
+    B --> C["Extractor: HTML → headings,<br/>paragraphs, list items, links"]
+    C --> D{"Content hash equal<br/>to the latest Version?"}
+    D -- yes --> E["unchanged<br/>nothing is re-indexed"]
+    D -- no --> F["Candidate Version + indexing job<br/>(SQLite)"]
+    F --> G["SectionChunker: one chunk per section<br/>merge &lt; 150 chars · split &gt; 1,500"]
+    G --> H["Embed chunks in batches<br/>qwen3-embedding:0.6b · 1,024 dims"]
+    H --> I["Upsert points into Qdrant<br/>vector + text, section, Version, links"]
+    I --> J{"Activation guards:<br/>review required? no sections?<br/>text shrank &gt; 50 %? other academic year?"}
+    J -- "no warnings" --> K["ACTIVE<br/>previous Version archived<br/>and removed from Qdrant"]
+    J -- "warnings" --> L["READY<br/>admin reviews /diff and /preview,<br/>then /activate"]
+```
+
+1. **Source.** An admin registers the URL of an institutional Google Sites page or Google Doc, with its academic year and audience (`guest` or `teacher`). The Source stores only the address and that metadata, not the content.
+2. **Comprobación (check).** Every hour, or on demand with `POST /admin/sources/:id/check`, the scheduler downloads each Source through `SafeFetcher`. It follows redirects by hand, re-checking each hop against `SOURCE_ALLOWED_HOSTS`, rejects private IPs, and stops at the timeout or size limit. A transient failure (timeout, 5xx) is ignored; a persistent one counts, and after `SOURCE_FAILURE_ARCHIVE_THRESHOLD` failures in a row the Source's Versions are archived.
+3. **Extraction and hash.** The extractor turns the HTML into ordered blocks (headings, paragraphs, list items) with absolute links. A hash of that content is compared with the latest Version: if it is the same, the check ends as `unchanged` and nothing is re-indexed. This is what makes an hourly check cheap.
+4. **Chunking.** When the content changed, a candidate Version is created and an indexing job is queued. The worker splits the document **by section**: each heading starts a chunk, sections shorter than 150 characters are merged and sections longer than 1,500 are split. Each chunk keeps its section path and links, and is embedded with the document title and section in front, so a chunk always means something on its own.
+5. **Embedding and storage.** Chunks are embedded in batches with `qwen3-embedding:0.6b` (1,024 dimensions) and stored in Qdrant with their payload (text, section, Version, links). If embedding keeps failing, the Version ends `FAILED` and the current ACTIVE one keeps answering.
+6. **Activation.** The activation guards look for warnings: the Source requires manual review, no sections were found, the text shrank by more than half, or the page seems to belong to another academic year. With no warnings, the Version becomes `ACTIVE` and the previous one is archived and cleaned out of Qdrant. With warnings, it stays `READY` until an admin compares it (`/diff`), tries it (`/preview`) and activates it. Activating only changes state in SQLite, so the switch is instant.
+
+### Answering a question
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Consumer
+    participant A as API
+    participant S as SQLite
+    participant O as Ollama
+    participant Q as Qdrant
+    C->>A: POST /api/v1/questions<br/>{question, audience, history?} + Bearer token
+    A->>A: token allows this audience? (else 403)
+    A->>S: ACTIVE Versions visible to the audience
+    S-->>A: allowed Version IDs
+    opt history sent
+        A->>O: rewrite the follow-up (qwen3:8b, through the gate)
+        O-->>A: standalone question (or keep the original)
+    end
+    A->>O: embed the question
+    O-->>A: vector
+    A->>Q: search top 6, score ≥ 0.35, only allowed Versions
+    Q-->>A: chunks
+    alt no chunk is similar enough
+        A-->>C: 200 not_found (no LLM call)
+    else chunks found
+        A->>O: grounding prompt + chunks (qwen3:8b, through the gate)
+        O-->>A: {status, answer, citedChunkIds}
+        A->>A: validate (cited IDs retrieved, no URLs), retry once
+        A->>S: Source URL and checkedAt for the citations
+        A->>S: Trace (and diagnostics if enabled)
+        A-->>C: 200 {status, answer, citations, requestId}
+    end
+```
+
+1. **Who is asking.** The request carries a consumer token and an `audience`. The token sets the maximum audience (ADR 0002): asking as `teacher` with the guest token returns `403 AUDIENCE_NOT_ALLOWED`. Audiences are hierarchical (`guest ⊂ teacher`), and SQLite turns the audience into the exact list of ACTIVE Version IDs the question may use. That list is the only access control Qdrant needs.
+2. **Follow-ups.** The API keeps no conversation state. If the client sends earlier turns in `history`, the latest `RAG_HISTORY_TURNS` go to a short rewrite step that turns "¿y qué se aprende en ese curso?" into a question that stands on its own. If the rewrite fails or times out, the original question is used. The history never reaches the answering model (see [Follow-up questions](#follow-up-questions)).
+3. **Retrieval.** The question is embedded with the same model as the chunks, and Qdrant returns at most `RAG_TOP_K` (6) chunks with a cosine score of at least `RAG_SCORE_THRESHOLD` (0.35), filtered to the allowed Versions. If nothing is similar enough, the answer is `not_found` without calling the LLM. This threshold is the first guard against made-up answers.
+4. **Generation.** Model calls go through a generation gate that limits concurrent generations and the queue (`MAX_ACTIVE_GENERATIONS`, `MAX_QUEUED_GENERATIONS`, `QUESTION_QUEUE_TIMEOUT_MS`); a full queue returns `429` with `Retry-After`. `qwen3:8b` receives the grounding prompt (Spanish only, today's date in Atlantic/Canary, context treated as untrusted data, no URLs) and the retrieved chunks as JSON, and returns a decision: `found` with an answer and the IDs of the chunks it cites, or `not_found` / `ambiguous`.
+5. **Validation and citations.** The decision is validated with Zod: every cited chunk must be one that was retrieved and the answer may not contain URLs. An invalid decision is retried once; a second failure returns `502 MODEL_OUTPUT_INVALID`. The model only chooses *which* chunks to cite: title, section, excerpt, links, Source URL and `checkedAt` are filled in by the server from Qdrant and SQLite, so they cannot be invented.
+6. **Observability.** Every question leaves a text-free Trace (prompt version, outcome, time and tokens per phase: rewrite, embed, retrieve, generate). With `DIAGNOSTICS_ENABLED`, question and answer texts are also kept for `DIAGNOSTICS_TTL_HOURS`.
+
+### Components
+
+- **Caddy:** TLS and reverse proxy; serves the API under an optional path prefix (`/rag` in production).
+- **API:** Express and Zod. Admin and consumer bearer tokens are separate. The same process runs the scheduler and the indexing and cleanup workers.
+- **SQLite:** the source of truth for Sources, Version states, jobs, warnings, Traces and optional diagnostics.
+- **Qdrant:** section vectors with their payloads. It holds no state about which Version is active; Source URLs are added from SQLite at answer time.
+- **Ollama:** `qwen3-embedding:0.6b` for embeddings and `qwen3:8b` for answers and follow-up rewrites ([ADR 0005](docs/adr/0005-qwen3-8b-como-modelo-de-produccion.md)).
 
 ---
 
