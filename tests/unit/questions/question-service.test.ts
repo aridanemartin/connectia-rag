@@ -231,6 +231,36 @@ describe("QuestionService", () => {
     });
   });
 
+  it.each(["ambiguous", "not_found"] as const)(
+    "accepts a %s decision that still carries an explanation and citations",
+    async (status) => {
+      // Models like gemma3:12b explain why they refuse; the decision is valid,
+      // only the extra fields are dropped, and no retry is spent on it.
+      const model = fakeModel();
+      model.decide.mockResolvedValueOnce(
+        generation({
+          status,
+          answer: "Solo se pueden convalidar módulos de Grado Superior.",
+          citedChunkIds: ["chunk-1", "not-even-retrieved"],
+        }),
+      );
+      const service = new QuestionService({
+        model,
+        vectorStore: fakeVectorStore([makeHit("chunk-1")]),
+        gate: fakeGate(),
+        topK: 6,
+        scoreThreshold: 0.35,
+        sources: fakeSources(),
+        clock: fixedClock,
+      });
+
+      const result = await service.ask("¿Puedo convalidar?", ["v1"]);
+
+      expect(result).toEqual({ status, answer: null, citations: [] });
+      expect(model.decide).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("rejects a model citation that was not retrieved", async () => {
     const hit = makeHit("chunk-1");
     const model = fakeModel();

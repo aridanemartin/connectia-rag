@@ -31,11 +31,27 @@ function validateQuestion(question: string): string {
   return trimmed;
 }
 
+/**
+ * A refusal (not_found / ambiguous) never shows an answer or citations, so
+ * extra ones are dropped instead of failing the decision: some models
+ * (gemma3:12b) always explain why they refuse, which made a well-formed
+ * refusal end as MODEL_OUTPUT_INVALID.
+ */
+function dropRefusalExtras(raw: unknown): unknown {
+  if (
+    isRecord(raw) &&
+    (raw.status === "not_found" || raw.status === "ambiguous")
+  ) {
+    return { status: raw.status, answer: null, citedChunkIds: [] };
+  }
+  return raw;
+}
+
 function parseAndValidate(
   raw: unknown,
   retrievedIds: Set<string>,
 ): AnswerDecision {
-  const parsed = answerDecisionSchema.safeParse(raw);
+  const parsed = answerDecisionSchema.safeParse(dropRefusalExtras(raw));
   if (!parsed.success) {
     throw Object.assign(
       new Error("La respuesta del modelo no tiene el formato esperado."),
