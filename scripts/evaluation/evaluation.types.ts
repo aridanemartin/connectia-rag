@@ -79,6 +79,13 @@ export interface ChunkedFixture {
 
 // ── reference set (fixtures/evaluations/questions.json) ─────────────
 
+/** Several phrasings of one fact; the answer needs only one of them. */
+export interface AnyOfFact {
+  anyOf: string[];
+}
+
+export type RequiredFact = string | AnyOfFact;
+
 export interface EvaluationQuestion {
   id: string;
   question: string;
@@ -86,8 +93,12 @@ export interface EvaluationQuestion {
   expectedStatus: "found" | "not_found";
   expectedSourceKeys: string[];
   expectedSections: string[];
-  /** Facts every answer must state; compared normalized, as substrings. */
-  requiredFacts: string[];
+  /**
+   * Facts every answer must state; compared normalized, as substrings. A
+   * plain string must appear in the expected section; an `anyOf` fact checks
+   * phrasing (e.g. that a deadline has passed) and is met by any alternative.
+   */
+  requiredFacts: RequiredFact[];
   /** Worst acceptable rank in the retrieval layer; defaults to 3. */
   maxRank?: number;
 }

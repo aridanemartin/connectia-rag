@@ -54,10 +54,13 @@ describe("evaluation questions", () => {
         expect(keys, `${question.id}: unknown Source ${key}`).toContain(key);
       }
       for (const section of question.expectedSections) {
-        expect(
-          headings,
-          `${question.id}: unknown section ${section}`,
-        ).toContain(section);
+        // The SectionChunker merges short neighbours into one chunk named
+        // "A · B"; every part of such a label must still be a real heading.
+        for (const part of section.split(" · ")) {
+          expect(headings, `${question.id}: unknown section ${part}`).toContain(
+            part,
+          );
+        }
       }
     }
   });
@@ -75,8 +78,8 @@ describe("evaluation questions", () => {
     );
   });
 
-  it("is schema v3 with required facts that the expected sections state", () => {
-    expect(questionFile.schema).toBe("connectia-evaluation-questions/v3");
+  it("is schema v4 with required facts that the expected sections state", () => {
+    expect(questionFile.schema).toBe("connectia-evaluation-questions/v4");
     for (const question of questionFile.questions) {
       if (question.expectedStatus === "not_found") {
         expect(question.requiredFacts, question.id).toEqual([]);
@@ -94,6 +97,12 @@ describe("evaluation questions", () => {
           .join("\n"),
       );
       for (const fact of question.requiredFacts) {
+        // anyOf facts check phrasing ("the deadline has passed"), which the
+        // Source never states; they only need real alternatives.
+        if (typeof fact !== "string") {
+          expect(fact.anyOf.length, question.id).toBeGreaterThan(1);
+          continue;
+        }
         expect(
           sectionText.includes(normalizeForChecks(fact)),
           `${question.id}: el hecho "${fact}" no aparece en la sección esperada`,

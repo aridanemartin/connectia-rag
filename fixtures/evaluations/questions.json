@@ -1,5 +1,5 @@
 {
-  "schema": "connectia-evaluation-questions/v3",
+  "schema": "connectia-evaluation-questions/v4",
   "academicYear": "2026-2027",
   "questions": [
     {
@@ -18,7 +18,25 @@
       "expectedStatus": "found",
       "expectedSourceKeys": ["matricula-ciclos"],
       "expectedSections": ["¿A quién va dirigido?"],
-      "requiredFacts": ["2 al 9 de julio de 2026"]
+      "requiredFacts": [
+        "9 de julio de 2026",
+        {
+          "anyOf": [
+            "finaliz",
+            "termin",
+            "concluy",
+            "cerro",
+            "esta cerrado",
+            "ya ha pasado",
+            "ya paso",
+            "vencid",
+            "expir",
+            "no sigue abierto",
+            "no esta abierto",
+            "ya no esta abierto"
+          ]
+        }
+      ]
     },
     {
       "id": "ciberseguridad-horario",

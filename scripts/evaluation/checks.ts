@@ -2,6 +2,7 @@ import type {
   AnswerChecks,
   CheckAnswerInput,
   CheckFailure,
+  RequiredFact,
 } from "./evaluation.types.js";
 
 const URL_PATTERN = /https?:\/\//iu;
@@ -41,6 +42,11 @@ export function extractNumbers(normalized: string): string[] {
   });
 }
 
+/** The phrasings that satisfy a required fact: one, or every `anyOf` entry. */
+export function factAlternatives(fact: RequiredFact): string[] {
+  return typeof fact === "string" ? [fact] : fact.anyOf;
+}
+
 /**
  * Dictamen A for one repetition: right status, every required fact present,
  * no number missing from the injected context, only injected chunks cited
@@ -59,7 +65,9 @@ export function checkAnswer(input: CheckAnswerInput): AnswerChecks {
   }
 
   if (question.expectedStatus === "not_found") {
-    if (response.answer !== null || input.citedChunkIds.length > 0) {
+    // Judged on what the user receives: QuestionService drops the
+    // explanation and citations a model attaches to a refusal.
+    if (response.answer !== null || response.citations.length > 0) {
       failures.push({
         code: "STATUS",
         detail: "not_found debe llegar sin respuesta ni citas",
@@ -70,8 +78,13 @@ export function checkAnswer(input: CheckAnswerInput): AnswerChecks {
 
   const answer = normalizeForChecks(response.answer ?? "");
   for (const fact of question.requiredFacts) {
-    if (!answer.includes(normalizeForChecks(fact))) {
-      failures.push({ code: "MISSING_FACT", detail: fact });
+    const alternatives = factAlternatives(fact);
+    if (
+      !alternatives.some((alternative) =>
+        answer.includes(normalizeForChecks(alternative)),
+      )
+    ) {
+      failures.push({ code: "MISSING_FACT", detail: alternatives.join(" | ") });
     }
   }
 

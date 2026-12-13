@@ -68,6 +68,35 @@ describe("dictamen A: deterministic answer checks", () => {
     expect(result.passed).toBe(true);
   });
 
+  it("accepts any alternative of an anyOf fact, normalized", () => {
+    const withAlternatives = {
+      ...question,
+      requiredFacts: ["60%", { anyOf: ["finalizó", "ya ha pasado"] }],
+    };
+    expect(
+      check(found("El plazo del 60% finalizo."), {
+        question: withAlternatives,
+      }).passed,
+    ).toBe(true);
+    expect(
+      check(found("Del 60%, y el plazo ya ha pasado."), {
+        question: withAlternatives,
+      }).passed,
+    ).toBe(true);
+  });
+
+  it("fails an anyOf fact when no alternative is present, naming them all", () => {
+    const result = check(found("El plazo del 60% sigue abierto."), {
+      question: {
+        ...question,
+        requiredFacts: ["60%", { anyOf: ["finalizó", "ya ha pasado"] }],
+      },
+    });
+    expect(result.failures).toEqual([
+      { code: "MISSING_FACT", detail: "finalizó | ya ha pasado" },
+    ]);
+  });
+
   it("fails when the answer invents a number not in the context", () => {
     const result = check(
       found("El 60% de los créditos ECTS, unos 45 módulos."),
@@ -152,6 +181,15 @@ describe("dictamen A: deterministic answer checks", () => {
       check(
         { status: "not_found", answer: null, citations: [] },
         { question: notFound, citedChunkIds: [] },
+      ),
+    ).toEqual({ passed: true, failures: [] });
+
+    // The service drops the explanation and citations of a refusal, so only
+    // what the user receives counts, not the model's raw citations.
+    expect(
+      check(
+        { status: "not_found", answer: null, citations: [] },
+        { question: notFound, citedChunkIds: ["chunk-a"] },
       ),
     ).toEqual({ passed: true, failures: [] });
 
