@@ -259,4 +259,70 @@ describe("HTTP boundary", () => {
     );
     expect(JSON.stringify(response.body)).not.toContain("stack");
   });
+
+  it("logs the real cause of an unexpected error, not only its status", async () => {
+    // Without it, pino-http logs a synthetic "failed with status code 500"
+    // and the cause of an INTERNAL_ERROR is lost (seen under load testing).
+    const [{ errorHandler }, { requestId }, { pinoHttp }] = await Promise.all([
+      import("../../../src/api/middleware/error-handler.js"),
+      import("../../../src/api/middleware/request-id.js"),
+      import("pino-http"),
+    ]);
+    const chunks: string[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, callback) {
+        chunks.push(chunk.toString());
+        callback();
+      },
+    });
+    const app = express();
+    app.use(requestId);
+    app.use(pinoHttp({ logger: pino(stream) }));
+    app.get("/unexpected-error", () => {
+      throw new Error("ollama stream closed early");
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).get("/unexpected-error");
+
+    expect(response.status).toBe(500);
+    expect(JSON.stringify(response.body)).not.toContain("ollama stream");
+    const logged = chunks
+      .map(
+        (line) =>
+          JSON.parse(line) as { err?: { message?: string; stack?: string } },
+      )
+      .find((line) => line.err !== undefined);
+    expect(logged?.err?.message).toBe("ollama stream closed early");
+    expect(logged?.err?.stack).toContain("ollama stream closed early");
+  });
+
+  it("keeps the synthetic log error for an expected AppError", async () => {
+    // A 4xx AppError is part of the contract and must not be logged as a failure.
+    const [{ AppError }, { errorHandler }, { requestId }, { pinoHttp }] =
+      await Promise.all([
+        import("../../../src/api/errors.js"),
+        import("../../../src/api/middleware/error-handler.js"),
+        import("../../../src/api/middleware/request-id.js"),
+        import("pino-http"),
+      ]);
+    const chunks: string[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, callback) {
+        chunks.push(chunk.toString());
+        callback();
+      },
+    });
+    const app = express();
+    app.use(requestId);
+    app.use(pinoHttp({ logger: pino(stream) }));
+    app.get("/saturated", () => {
+      throw new AppError(429, "QUEUE_SATURATED", "Saturada.");
+    });
+    app.use(errorHandler);
+
+    await request(app).get("/saturated");
+
+    expect(chunks.join("")).not.toContain('"err"');
+  });
 });

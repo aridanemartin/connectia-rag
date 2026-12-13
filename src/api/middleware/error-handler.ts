@@ -37,11 +37,18 @@ export const errorHandler: ErrorRequestHandler = (
   response,
   _next,
 ) => {
-  const safeError =
+  const mapped =
     error instanceof AppError
       ? error
-      : (mapBodyParserError(error as BodyParserError) ??
-        new AppError(500, "INTERNAL_ERROR", "Ha ocurrido un error interno."));
+      : mapBodyParserError(error as BodyParserError);
+  if (mapped === undefined && error instanceof Error) {
+    // The client only sees INTERNAL_ERROR; pino-http logs res.err with its
+    // message and stack, so the real cause is not lost.
+    response.err = error;
+  }
+  const safeError =
+    mapped ??
+    new AppError(500, "INTERNAL_ERROR", "Ha ocurrido un error interno.");
   const body = {
     code: safeError.code,
     message: safeError.message,
