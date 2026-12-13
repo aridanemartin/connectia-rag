@@ -29,6 +29,7 @@
     "eval:matrix": "tsx scripts/eval-matrix.ts",
     "eval:gate": "tsx scripts/eval-matrix.ts --gate",
     "eval:compare": "tsx scripts/eval-compare.ts",
+    "eval:follow-ups": "tsx scripts/eval-follow-ups.ts",
     "diagnostics": "tsx src/diagnostics/diagnostics.cli.ts"
   },
   "keywords": [],

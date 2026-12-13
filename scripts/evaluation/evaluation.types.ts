@@ -109,6 +109,59 @@ export interface EvaluationQuestionsFile {
   questions: EvaluationQuestion[];
 }
 
+// ── follow-ups (fixtures/evaluations/follow-ups.json) ───────────────
+
+/** A follow-up question and what its standalone rewrite must say. */
+export interface FollowUpCase {
+  id: string;
+  question: string;
+  history: Array<{ question: string; answer: string | null }>;
+  /** Every fact must appear in the rewrite (normalized substrings). */
+  mustInclude: RequiredFact[];
+  /** None of these may appear in the rewrite (normalized substrings). */
+  mustNotInclude: string[];
+}
+
+export interface FollowUpCasesFile {
+  schema: string;
+  description: string;
+  cases: FollowUpCase[];
+}
+
+/** Why one rewrite failed its case; empty when it passed. */
+export interface RewriteCheck {
+  missing: string[];
+  forbidden: string[];
+}
+
+/** Pass counts of one case across its repetitions. */
+export interface FollowUpCaseSummary {
+  caseId: string;
+  passed: number;
+  total: number;
+}
+
+export interface FollowUpSummary {
+  passRate: number;
+  cases: FollowUpCaseSummary[];
+  medianDurationMs: number;
+  maxDurationMs: number;
+}
+
+/** One rewrite of one case, with what it cost. */
+export interface RewriteAttempt {
+  caseId: string;
+  repetition: number;
+  /** The rewritten question, or the original when the rewrite failed. */
+  rewritten: string;
+  /** Set when the call failed or the output was malformed. */
+  failure: string | null;
+  check: RewriteCheck;
+  passed: boolean;
+  durationMs: number;
+  outputTokens: number | null;
+}
+
 // ── drift.ts ────────────────────────────────────────────────────────
 
 /** Everything the snapshot drift guards compare. */

@@ -355,6 +355,66 @@ describe("OllamaProvider", () => {
     }
   });
 
+  it("bounds a follow-up rewrite by REWRITE_TIMEOUT_MS", async () => {
+    vi.useFakeTimers();
+    const timeoutConfig = loadConfig({
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
+      GENERATION_TIMEOUT_MS: "1000",
+      REWRITE_TIMEOUT_MS: "50",
+    });
+    let chatSignal: AbortSignal | undefined;
+    const stalledFetch = vi.fn(
+      (_input: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          chatSignal = init?.signal ?? undefined;
+          chatSignal?.addEventListener("abort", () => {
+            reject(new Error("aborted"));
+          });
+        }),
+    );
+    const provider = new OllamaProvider(timeoutConfig, {
+      fetch: stalledFetch,
+    });
+
+    try {
+      const rewrite = provider
+        .condense({ system: "s", question: "q", history: [] })
+        .catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(50);
+      expect(chatSignal?.aborted).toBe(true);
+      expect(await rewrite).toBeInstanceOf(Error);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("caps the output tokens of a rewrite with REWRITE_MAX_TOKENS", async () => {
+    const capConfig = loadConfig({
+      ...consumerTokenEnv("test-auth-token-with-at-least-32-characters"),
+      REWRITE_MAX_TOKENS: "321",
+    });
+    let body: unknown;
+    const fetch = vi.fn(
+      async (_input: string | URL | Request, init?: RequestInit) => {
+        body = JSON.parse(String(init?.body));
+        return new Response(
+          JSON.stringify({
+            model: "qwen3:8b",
+            message: { role: "assistant", content: '{"question":"q"}' },
+            done: true,
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      },
+    );
+    const provider = new OllamaProvider(capConfig, { fetch });
+
+    await provider.condense({ system: "s", question: "q", history: [] });
+
+    expect(body).toMatchObject({ options: { num_predict: 321 } });
+  });
+
   it("aborts a stalled tag request at the dependency deadline", async () => {
     vi.useFakeTimers();
     const timeoutConfig = loadConfig({

@@ -64,18 +64,22 @@ export interface EmbeddingsBoundary {
 
 /**
  * Overrides for OllamaProvider. `fetch` is wrapped with the dependency
- * deadline for health probes and embeddings, and with the generation deadline
- * for chat; `chat` and `embeddings` default to LangChain clients built on it.
+ * deadline for health probes and embeddings, with the generation deadline for
+ * chat and with the rewrite deadline for follow-up rewrites; `chat`,
+ * `rewriteChat` and `embeddings` default to LangChain clients built on it.
  */
 export interface OllamaProviderDependencies {
   fetch: typeof fetch;
   chat?: ChatBoundary;
+  /** Chat client for follow-up rewrites; defaults to `chat` when given. */
+  rewriteChat?: ChatBoundary;
   embeddings?: EmbeddingsBoundary;
 }
 
 export interface ResolvedOllamaDependencies {
   fetch: typeof fetch;
   chat: ChatBoundary;
+  rewriteChat: ChatBoundary;
   embeddings: EmbeddingsBoundary;
 }
 

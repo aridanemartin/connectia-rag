@@ -31,8 +31,8 @@ describe("rewrite prompt identity", () => {
     // REWRITE_PROMPT_VERSION in src/questions/prompt.ts and record the new
     // hash here.
     expect(rewritePromptIdentity()).toEqual({
-      version: "v1",
-      hash: "d129dd619aab",
+      version: "v2",
+      hash: "59c6fe7174eb",
     });
   });
 });

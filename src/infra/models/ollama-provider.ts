@@ -183,8 +183,21 @@ export class OllamaProvider implements ModelProvider {
       baseFetch,
       config.GENERATION_TIMEOUT_MS,
     );
+    // A rewrite is a one-line JSON, so it gets a short deadline and an output
+    // cap: qwen3 can loop while reasoning, and a stuck rewrite must not hold
+    // the question for the full generation deadline.
+    const rewriteFetch = withTimeout(baseFetch, config.REWRITE_TIMEOUT_MS);
     this.deps = {
       fetch: dependencyFetch,
+      rewriteChat:
+        deps?.rewriteChat ??
+        deps?.chat ??
+        (new ChatOllama({
+          baseUrl: config.OLLAMA_BASE_URL,
+          model: config.OLLAMA_CHAT_MODEL,
+          numPredict: config.REWRITE_MAX_TOKENS,
+          fetch: rewriteFetch,
+        }) as ChatBoundary),
       chat:
         deps?.chat ??
         (new ChatOllama({
@@ -213,6 +226,7 @@ export class OllamaProvider implements ModelProvider {
 
   decide(input: GroundedPrompt): Promise<ModelGeneration> {
     return this.chat(
+      this.deps.chat,
       input.system,
       JSON.stringify({ question: input.question, context: input.context }),
     );
@@ -220,14 +234,19 @@ export class OllamaProvider implements ModelProvider {
 
   condense(input: CondensePrompt): Promise<ModelGeneration> {
     return this.chat(
+      this.deps.rewriteChat,
       input.system,
       JSON.stringify({ history: input.history, question: input.question }),
     );
   }
 
   /** One chat call: the parsed JSON output plus model and token usage. */
-  private async chat(system: string, human: string): Promise<ModelGeneration> {
-    const result = await this.deps.chat.invoke([
+  private async chat(
+    client: ChatBoundary,
+    system: string,
+    human: string,
+  ): Promise<ModelGeneration> {
+    const result = await client.invoke([
       ["system", system],
       ["human", human],
     ]);

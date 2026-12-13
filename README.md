@@ -191,7 +191,9 @@ curl http://localhost/api/v1/questions \
   }'
 ```
 
-`history` accepts up to 10 turns of `{ question, answer }`, where `question` has 1–1000 characters and `answer` up to 4000 characters, or `null` when that turn had no answer. Anything else returns `400 QUESTION_HISTORY_INVALID`. The rewrite goes through the same generation queue and is recorded as a `rewrite` Phase in the Trace. If it returns malformed output, the original question is used. With diagnostics enabled, the rewritten question is stored next to the typed one in `searched_question`.
+`history` accepts up to 10 turns of `{ question, answer }`, where `question` has 1–1000 characters and `answer` up to 4000 characters, or `null` when that turn had no answer. Anything else returns `400 QUESTION_HISTORY_INVALID`. The rewrite goes through the same generation queue and is recorded as a `rewrite` Phase in the Trace. It has its own deadline (`REWRITE_TIMEOUT_MS`, 20 s) and output cap (`REWRITE_MAX_TOKENS`, 1024 tokens including qwen3's reasoning), because the model can occasionally loop while reasoning. If the rewrite fails, times out or returns malformed output, the original question is answered instead; only a saturated or expired queue fails the request.
+
+`npm run eval:follow-ups` measures the rewrite against `fixtures/evaluations/follow-ups.json`: each case lists what its standalone question must and must not say. Run it after changing the rewrite prompt or the chat model (`--repetitions N`, `--json`, `--gate` with `EVAL_FOLLOW_UP_MIN_PASS`, 0.9 by default). With diagnostics enabled, the rewritten question is stored next to the typed one in `searched_question`.
 
 ---
 

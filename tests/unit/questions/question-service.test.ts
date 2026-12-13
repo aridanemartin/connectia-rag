@@ -916,6 +916,25 @@ describe("QuestionService traces", () => {
       );
     });
 
+    it("answers the original question when the rewrite call fails", async () => {
+      const { service, model, traces } = followUpService();
+      model.condense.mockRejectedValueOnce(
+        Object.assign(new Error("This operation was aborted"), {
+          name: "AbortError",
+        }),
+      );
+
+      await expect(
+        service.ask("que se aprende en ese curso?", ["v1"], "req-1", [
+          cybersecurityTurn,
+        ]),
+      ).resolves.toMatchObject({ status: "found" });
+      expect(model.embedQuery).toHaveBeenCalledWith(
+        "que se aprende en ese curso?",
+      );
+      expect(traces[0]?.outcome).toBe("found");
+    });
+
     it("runs the rewrite through the gate and maps a saturated queue", async () => {
       const gate = {
         run: vi.fn(async () => {

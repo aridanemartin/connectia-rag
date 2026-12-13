@@ -28,6 +28,10 @@ import type {
 } from "./questions.types.js";
 
 const DEFAULT_HISTORY_TURNS = 3;
+const QUEUE_ERROR_CODES = new Set([
+  "QUESTION_QUEUE_SATURATED",
+  "QUESTION_QUEUE_TIMEOUT",
+]);
 /** Longest text of one turn shown to the rewrite, in characters. */
 const MAX_TURN_LENGTH = 1000;
 
@@ -350,17 +354,31 @@ export class QuestionService implements QuestionAnswerer {
 
   /**
    * Turns a follow-up into a standalone question with the latest turns. A
-   * malformed rewrite falls back to the original question: answering it
-   * without context is no worse than before. Gate errors still propagate.
+   * malformed, failed or timed-out rewrite falls back to the original
+   * question: answering it without context is no worse than before. Only a
+   * saturated or expired generation queue propagates, since the answer would
+   * hit the same queue.
    */
   private async rewrite(
     question: string,
     history: ConversationTurn[],
     run: TraceRun,
   ): Promise<string> {
-    const output = await this.runPhase("rewrite", 1, run, () =>
-      this.model.condense({ system: buildRewritePrompt(), question, history }),
-    );
+    let output: unknown;
+    try {
+      output = await this.runPhase("rewrite", 1, run, () =>
+        this.model.condense({
+          system: buildRewritePrompt(),
+          question,
+          history,
+        }),
+      );
+    } catch (error) {
+      if (QUEUE_ERROR_CODES.has(errorCodeOf(error))) {
+        throw error;
+      }
+      return question;
+    }
     const parsed = standaloneQuestionSchema.safeParse(output);
     return parsed.success ? parsed.data.question : question;
   }

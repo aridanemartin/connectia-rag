@@ -32,6 +32,8 @@ export const envSchema = z
     RAG_TOP_K: z.coerce.number().int().positive().default(6),
     RAG_SCORE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.35),
     RAG_HISTORY_TURNS: z.coerce.number().int().min(1).max(10).default(3),
+    REWRITE_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
+    REWRITE_MAX_TOKENS: z.coerce.number().int().positive().default(1024),
     DIAGNOSTICS_ENABLED: booleanFromEnvironment,
     DIAGNOSTICS_TTL_HOURS: z.coerce.number().int().positive().default(24),
     ENABLE_INTERNAL_METRICS: booleanFromEnvironment,
