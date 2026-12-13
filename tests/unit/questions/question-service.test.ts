@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import type { GroundedPrompt } from "../../../src/infra/models/models.types.js";
+import type {
+  CondensePrompt,
+  GroundedPrompt,
+} from "../../../src/infra/models/models.types.js";
 import type { SearchHit } from "../../../src/infra/vector-store/vector-store.types.js";
 import { GROUNDING_PROMPT_VERSION } from "../../../src/questions/prompt.js";
 import { QuestionService } from "../../../src/questions/question.service.js";
-import type { QuestionTrace } from "../../../src/questions/questions.types.js";
+import type {
+  ConversationTurn,
+  QuestionTrace,
+} from "../../../src/questions/questions.types.js";
 import type { Clock } from "../../../src/shared/shared.types.js";
 import { generation } from "../../support/model-generation.js";
 
@@ -15,6 +21,12 @@ function fakeModel() {
         status: "found",
         answer: "El plazo es el 15 de julio.",
         citedChunkIds: ["chunk-1"],
+      }),
+    ),
+    condense: vi.fn(async (_input: CondensePrompt) =>
+      generation({
+        question:
+          "¿Qué se aprende en el Curso de Especialización en Ciberseguridad?",
       }),
     ),
     embedDocuments: vi.fn(async () => []),
@@ -788,6 +800,178 @@ describe("QuestionService traces", () => {
 
     await expect(service.ask("Pregunta", ["v1"])).resolves.toMatchObject({
       status: "found",
+    });
+  });
+
+  describe("follow-up questions", () => {
+    const cybersecurityTurn: ConversationTurn = {
+      question:
+        "¿Cuántas horas dura el curso de especialización en Ciberseguridad?",
+      answer: "El curso de especialización en Ciberseguridad dura 720 horas.",
+    };
+    const rewritten =
+      "¿Qué se aprende en el Curso de Especialización en Ciberseguridad?";
+
+    function followUpService(
+      overrides: Partial<ConstructorParameters<typeof QuestionService>[0]> = {},
+    ) {
+      const traces: QuestionTrace[] = [];
+      const model = fakeModel();
+      const diagnostics = { record: vi.fn(async () => {}) };
+      const service = new QuestionService({
+        model,
+        vectorStore: fakeVectorStore([makeHit("chunk-1")]),
+        gate: fakeGate(),
+        topK: 6,
+        scoreThreshold: 0.35,
+        sources: fakeSources(),
+        clock: fixedClock,
+        diagnostics,
+        traces: { record: (trace) => void traces.push(trace) },
+        ...overrides,
+      });
+      return { service, model, traces, diagnostics };
+    }
+
+    it("does not rewrite a question that comes without history", async () => {
+      const { service, model, traces } = followUpService();
+
+      await service.ask("¿Qué se aprende en ese curso?", ["v1"], "req-1", []);
+
+      expect(model.condense).not.toHaveBeenCalled();
+      expect(model.embedQuery).toHaveBeenCalledWith(
+        "¿Qué se aprende en ese curso?",
+      );
+      expect(traces[0]?.phases.map((phase) => phase.name)).not.toContain(
+        "rewrite",
+      );
+    });
+
+    it("searches and answers the standalone rewrite of a follow-up", async () => {
+      const { service, model } = followUpService();
+
+      await service.ask("que se aprende en ese curso?", ["v1"], "req-1", [
+        cybersecurityTurn,
+      ]);
+
+      expect(model.condense).toHaveBeenCalledWith(
+        expect.objectContaining({
+          question: "que se aprende en ese curso?",
+          history: [cybersecurityTurn],
+        }),
+      );
+      expect(model.embedQuery).toHaveBeenCalledWith(rewritten);
+      expect(model.decide.mock.calls[0]?.[0].question).toBe(rewritten);
+    });
+
+    it("never gives the history to the answering model", async () => {
+      const { service, model } = followUpService();
+
+      await service.ask("que se aprende en ese curso?", ["v1"], "req-1", [
+        cybersecurityTurn,
+      ]);
+
+      const prompt = model.decide.mock.calls[0]?.[0];
+      expect(JSON.stringify(prompt)).not.toContain("720 horas");
+    });
+
+    it("shows the rewrite only the latest historyTurns turns", async () => {
+      const { service, model } = followUpService({ historyTurns: 2 });
+      const turns: ConversationTurn[] = [1, 2, 3, 4].map((n) => ({
+        question: `Pregunta ${n}`,
+        answer: n === 3 ? null : `Respuesta ${n}`,
+      }));
+
+      await service.ask("¿Y eso?", ["v1"], "req-1", turns);
+
+      expect(model.condense.mock.calls[0]?.[0].history).toEqual([
+        turns[2],
+        turns[3],
+      ]);
+    });
+
+    it("cuts long turns before they reach the rewrite", async () => {
+      const { service, model } = followUpService();
+
+      await service.ask("¿Y eso?", ["v1"], "req-1", [
+        { question: "q".repeat(3000), answer: "a".repeat(3000) },
+      ]);
+
+      const [turn] = model.condense.mock.calls[0]?.[0].history ?? [];
+      expect(turn?.question.length).toBeLessThanOrEqual(1000);
+      expect(turn?.answer?.length).toBeLessThanOrEqual(1000);
+    });
+
+    it("falls back to the original question when the rewrite is malformed", async () => {
+      const { service, model } = followUpService();
+      model.condense.mockResolvedValueOnce(generation("no es JSON"));
+
+      await expect(
+        service.ask("que se aprende en ese curso?", ["v1"], "req-1", [
+          cybersecurityTurn,
+        ]),
+      ).resolves.toMatchObject({ status: "found" });
+      expect(model.embedQuery).toHaveBeenCalledWith(
+        "que se aprende en ese curso?",
+      );
+    });
+
+    it("runs the rewrite through the gate and maps a saturated queue", async () => {
+      const gate = {
+        run: vi.fn(async () => {
+          throw Object.assign(new Error("full"), {
+            code: "QUEUE_SATURATED",
+            retryAfterSeconds: 2,
+          });
+        }),
+      };
+      const { service, model } = followUpService({ gate });
+
+      await expect(
+        service.ask("¿Y eso?", ["v1"], "req-1", [cybersecurityTurn]),
+      ).rejects.toMatchObject({ code: "QUESTION_QUEUE_SATURATED" });
+      expect(model.embedQuery).not.toHaveBeenCalled();
+    });
+
+    it("records the rewrite as the first phase of the trace", async () => {
+      const model = fakeModel();
+      model.condense.mockResolvedValueOnce(
+        generation(
+          { question: rewritten },
+          { model: "qwen3:8b", inputTokens: 300, outputTokens: 25 },
+        ),
+      );
+      const { service, traces } = followUpService({ model });
+
+      await service.ask("¿Y eso?", ["v1"], "req-1", [cybersecurityTurn]);
+
+      expect(traces[0]?.phases.map((phase) => phase.name)).toEqual([
+        "rewrite",
+        "embed",
+        "retrieve",
+        "generate",
+      ]);
+      expect(traces[0]?.phases[0]).toMatchObject({
+        attempt: 1,
+        model: "qwen3:8b",
+        inputTokens: 300,
+        outputTokens: 25,
+      });
+    });
+
+    it("keeps the original question in diagnostics next to the searched one", async () => {
+      const { service, diagnostics } = followUpService();
+
+      await service.ask("que se aprende en ese curso?", ["v1"], "req-1", [
+        cybersecurityTurn,
+      ]);
+
+      expect(diagnostics.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          question: "que se aprende en ese curso?",
+          searchedQuestion: rewritten,
+        }),
+      );
     });
   });
 });

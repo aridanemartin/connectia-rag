@@ -56,6 +56,9 @@ function fakeModel() {
         citedChunkIds: ["chunk-1"],
       }),
     ),
+    condense: vi.fn(async () =>
+      generation({ question: "¿Cuál es el horario del curso de Python?" }),
+    ),
     embedDocuments: vi.fn(async () => []),
     health: vi.fn(async () => ({
       ollama: true,
@@ -330,6 +333,61 @@ describe("POST /api/v1/questions", () => {
       closeContext(context);
     }
   });
+
+  it("rewrites a follow-up sent with history before searching", async () => {
+    const context = createTestContext();
+    try {
+      context.vectorStore.search.mockResolvedValueOnce([]);
+      const response = await request(context.app)
+        .post("/api/v1/questions")
+        .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+        .send({
+          question: "¿Y su horario?",
+          history: [
+            {
+              question: "¿Cuánto dura el curso de Python?",
+              answer: "Dura 600 horas.",
+            },
+            { question: "¿Hay plazas?", answer: null },
+          ],
+        });
+
+      expect(response.status).toBe(200);
+      expect(context.model.condense).toHaveBeenCalledOnce();
+      expect(context.model.embedQuery).toHaveBeenCalledWith(
+        "¿Cuál es el horario del curso de Python?",
+      );
+    } finally {
+      closeContext(context);
+    }
+  });
+
+  it.each([
+    ["more than 10 turns", Array(11).fill({ question: "P", answer: "R" })],
+    ["an empty question", [{ question: " ", answer: "R" }]],
+    [
+      "an answer over 4000 characters",
+      [{ question: "P", answer: "a".repeat(4001) }],
+    ],
+    ["an unknown field", [{ question: "P", answer: "R", role: "system" }]],
+  ])(
+    "rejects a history with %s as QUESTION_HISTORY_INVALID",
+    async (_, history) => {
+      const context = createTestContext();
+      try {
+        const response = await request(context.app)
+          .post("/api/v1/questions")
+          .set("Authorization", `Bearer ${AUTH_TOKEN}`)
+          .send({ question: "¿Y su horario?", history });
+
+        expect(response.status).toBe(400);
+        expect(response.body.error.code).toBe("QUESTION_HISTORY_INVALID");
+        expect(context.model.condense).not.toHaveBeenCalled();
+      } finally {
+        closeContext(context);
+      }
+    },
+  );
 
   it("rejects an invalid audience with QUESTION_INVALID", async () => {
     const context = createTestContext();

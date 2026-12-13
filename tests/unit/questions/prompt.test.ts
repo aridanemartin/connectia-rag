@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildGroundingPrompt,
   groundingPromptIdentity,
+  rewritePromptIdentity,
 } from "../../../src/questions/prompt.js";
 
 describe("grounding prompt identity", () => {
@@ -21,5 +22,17 @@ describe("grounding prompt identity", () => {
     );
     const first = groundingPromptIdentity();
     expect(groundingPromptIdentity()).toEqual(first);
+  });
+});
+
+describe("rewrite prompt identity", () => {
+  it("pins the template hash to the declared version", () => {
+    // If this fails, the rewrite prompt changed. Bump
+    // REWRITE_PROMPT_VERSION in src/questions/prompt.ts and record the new
+    // hash here.
+    expect(rewritePromptIdentity()).toEqual({
+      version: "v1",
+      hash: "d129dd619aab",
+    });
   });
 });

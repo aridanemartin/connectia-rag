@@ -174,6 +174,25 @@ Citations combine verified Qdrant chunk data with Source data in SQLite: `docume
 
 A question without supporting evidence returns `{ status: "not_found", answer: null, citations: [] }`.
 
+### Follow-up questions
+
+The API keeps no conversation state. To ask a follow-up ("¿Y qué se aprende en ese curso?"), the client sends the earlier turns in `history`, oldest first. The latest `RAG_HISTORY_TURNS` turns (3 by default) go to a short rewrite step that turns the follow-up into a standalone question. That rewritten question is then searched and answered as usual. The history is only used to understand the question; the answering model never sees it and it is never cited.
+
+```bash
+curl http://localhost/api/v1/questions \
+  -H "Authorization: Bearer $(grep '^GUEST_AUTH_TOKEN=' .env | cut -d= -f2)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "question": "¿Y qué se aprende en ese curso?",
+    "history": [{
+      "question": "¿Cuántas horas dura el curso de especialización en Ciberseguridad?",
+      "answer": "El curso de especialización en Ciberseguridad dura 720 horas."
+    }]
+  }'
+```
+
+`history` accepts up to 10 turns of `{ question, answer }`, where `question` has 1–1000 characters and `answer` up to 4000 characters, or `null` when that turn had no answer. Anything else returns `400 QUESTION_HISTORY_INVALID`. The rewrite goes through the same generation queue and is recorded as a `rewrite` Phase in the Trace. If it returns malformed output, the original question is used. With diagnostics enabled, the rewritten question is stored next to the typed one in `searched_question`.
+
 ---
 
 ## 8. Preview

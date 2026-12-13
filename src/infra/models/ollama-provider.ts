@@ -3,6 +3,7 @@ import type { AppConfig } from "../../config/config.types.js";
 import { isRecord } from "../../shared/guards.js";
 import type {
   ChatBoundary,
+  CondensePrompt,
   EmbeddingsBoundary,
   GroundedPrompt,
   ModelGeneration,
@@ -160,8 +161,9 @@ function readModelTags(value: unknown): Set<string> | undefined {
 
 /**
  * ModelProvider backed by Ollama: embeds documents and queries, runs chat
- * decisions with a timeout-bounded fetch, and probes model health. Key
- * methods: embedDocuments, embedQuery, decide, health.
+ * decisions and follow-up rewrites with a timeout-bounded fetch, and probes
+ * model health. Key methods: embedDocuments, embedQuery, decide, condense,
+ * health.
  */
 export class OllamaProvider implements ModelProvider {
   private readonly deps: ResolvedOllamaDependencies;
@@ -209,13 +211,25 @@ export class OllamaProvider implements ModelProvider {
     return this.deps.embeddings.embedQuery(text);
   }
 
-  async decide(input: GroundedPrompt): Promise<ModelGeneration> {
+  decide(input: GroundedPrompt): Promise<ModelGeneration> {
+    return this.chat(
+      input.system,
+      JSON.stringify({ question: input.question, context: input.context }),
+    );
+  }
+
+  condense(input: CondensePrompt): Promise<ModelGeneration> {
+    return this.chat(
+      input.system,
+      JSON.stringify({ history: input.history, question: input.question }),
+    );
+  }
+
+  /** One chat call: the parsed JSON output plus model and token usage. */
+  private async chat(system: string, human: string): Promise<ModelGeneration> {
     const result = await this.deps.chat.invoke([
-      ["system", input.system],
-      [
-        "human",
-        JSON.stringify({ question: input.question, context: input.context }),
-      ],
+      ["system", system],
+      ["human", human],
     ]);
 
     const usage = readTokenUsage(result);

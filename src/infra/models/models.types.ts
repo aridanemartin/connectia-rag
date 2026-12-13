@@ -11,6 +11,19 @@ export interface GroundedPrompt {
   }>;
 }
 
+/**
+ * Input of a rewrite: the latest turns of the conversation and the new
+ * question, which the model turns into a question that stands on its own.
+ */
+export interface CondensePrompt {
+  system: string;
+  question: string;
+  history: ReadonlyArray<{
+    question: string;
+    answer: string | null;
+  }>;
+}
+
 export interface ModelHealth {
   ollama: boolean;
   chat: boolean;
@@ -33,6 +46,8 @@ export interface ModelProvider {
   embedDocuments(texts: string[]): Promise<number[][]>;
   embedQuery(text: string): Promise<number[]>;
   decide(input: GroundedPrompt): Promise<ModelGeneration>;
+  /** Rewrites a follow-up question so it can be searched without history. */
+  condense(input: CondensePrompt): Promise<ModelGeneration>;
   health(): Promise<ModelHealth>;
 }
 

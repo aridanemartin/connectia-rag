@@ -36,6 +36,7 @@ function readyService(
       embedDocuments: vi.fn(),
       embedQuery: vi.fn(),
       decide: vi.fn(),
+      condense: vi.fn(),
       health: vi.fn().mockResolvedValue({
         ollama: true,
         chat: true,
@@ -84,6 +85,7 @@ describe("ReadinessService", () => {
         embedDocuments: vi.fn(),
         embedQuery: vi.fn(),
         decide: vi.fn(),
+        condense: vi.fn(),
         health: vi.fn().mockResolvedValue({
           ollama: true,
           chat: true,
@@ -136,6 +138,7 @@ describe("ReadinessService", () => {
           embedDocuments: vi.fn(),
           embedQuery: vi.fn(),
           decide: vi.fn(),
+          condense: vi.fn(),
           health: () => stalledModelHealth,
         },
       },

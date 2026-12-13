@@ -3,7 +3,10 @@ import type { ModelProvider } from "../infra/models/models.types.js";
 import type { VectorStore } from "../infra/vector-store/vector-store.types.js";
 import type { Clock, DiagnosticsRecorder } from "../shared/shared.types.js";
 import type { ExtractedLink, SourceStore } from "../sources/sources.types.js";
-import type { answerDecisionSchema } from "./answer.schema.js";
+import type {
+  answerDecisionSchema,
+  standaloneQuestionSchema,
+} from "./answer.schema.js";
 
 // ── citation.service.ts ─────────────────────────────────────────────
 
@@ -22,6 +25,17 @@ export interface Citation {
 
 // ── question.service.ts ─────────────────────────────────────────────
 
+/**
+ * One earlier exchange of the same conversation, sent by the client so a
+ * follow-up ("¿y ese curso?") can be rewritten into a standalone question.
+ * It is only used to rewrite the question, never as evidence for an answer.
+ */
+export interface ConversationTurn {
+  question: string;
+  /** null when that turn ended without an answer (not_found, ambiguous). */
+  answer: string | null;
+}
+
 export interface QuestionResponse {
   status: "found" | "not_found" | "ambiguous";
   answer: string | null;
@@ -29,7 +43,7 @@ export interface QuestionResponse {
 }
 
 export interface QuestionServiceDependencies {
-  model: Pick<ModelProvider, "embedQuery" | "decide">;
+  model: Pick<ModelProvider, "embedQuery" | "decide" | "condense">;
   vectorStore: Pick<VectorStore, "search">;
   sources: Pick<SourceStore, "citationContext">;
   clock: Clock;
@@ -38,6 +52,8 @@ export interface QuestionServiceDependencies {
   };
   topK: number;
   scoreThreshold: number;
+  /** How many of the latest turns the rewrite sees; defaults to 3. */
+  historyTurns?: number;
   diagnostics?: DiagnosticsRecorder;
   /** Receives one Trace per answered or failed question. */
   traces?: TraceRecorder;
@@ -49,7 +65,7 @@ export interface QuestionServiceDependencies {
 
 // ── traces ──────────────────────────────────────────────────────────
 
-export type TracePhaseName = "embed" | "retrieve" | "generate";
+export type TracePhaseName = "rewrite" | "embed" | "retrieve" | "generate";
 
 /** What one Phase used and cost; never any question or answer text. */
 export interface TracePhase {
@@ -135,6 +151,7 @@ export interface QuestionAnswerer {
     question: string,
     allowedVersionIds: string[],
     requestId?: string,
+    history?: readonly ConversationTurn[],
   ): Promise<QuestionResponse>;
 }
 
@@ -148,3 +165,5 @@ export interface PromptIdentity {
 // ── answer.schema.ts ────────────────────────────────────────────────
 
 export type AnswerDecision = z.infer<typeof answerDecisionSchema>;
+
+export type StandaloneQuestion = z.infer<typeof standaloneQuestionSchema>;

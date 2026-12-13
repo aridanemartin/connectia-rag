@@ -265,7 +265,8 @@ openApiRegistry.registerPath({
       },
     },
     400: {
-      description: "Pregunta no válida.",
+      description:
+        "QUESTION_INVALID: pregunta o audiencia no válidas. QUESTION_HISTORY_INVALID: el historial no cumple los límites.",
     },
     401: {
       description: "Falta el Token de consumidor o no es válido.",

@@ -1,19 +1,50 @@
-import type { GroundedPrompt } from "../infra/models/models.types.js";
+import type {
+  GroundedPrompt,
+  ModelGeneration,
+} from "../infra/models/models.types.js";
 import { readErrorCode } from "../shared/errors.js";
 import { isRecord } from "../shared/guards.js";
 import type { Clock } from "../shared/shared.types.js";
-import { answerDecisionSchema } from "./answer.schema.js";
+import {
+  answerDecisionSchema,
+  standaloneQuestionSchema,
+} from "./answer.schema.js";
 import { buildCitations, deduplicateHits } from "./citation.service.js";
-import { buildGroundingPrompt, groundingPromptIdentity } from "./prompt.js";
+import {
+  buildGroundingPrompt,
+  buildRewritePrompt,
+  groundingPromptIdentity,
+} from "./prompt.js";
 import type {
   AnswerDecision,
+  ConversationTurn,
   QuestionAnswerer,
   QuestionResponse,
   QuestionServiceDependencies,
   QuestionTrace,
   TraceOutcome,
+  TracePhaseName,
   TraceRun,
 } from "./questions.types.js";
+
+const DEFAULT_HISTORY_TURNS = 3;
+/** Longest text of one turn shown to the rewrite, in characters. */
+const MAX_TURN_LENGTH = 1000;
+
+function clip(text: string): string {
+  return text.length > MAX_TURN_LENGTH ? text.slice(0, MAX_TURN_LENGTH) : text;
+}
+
+/** The latest `limit` turns, each cut to MAX_TURN_LENGTH characters. */
+function recentTurns(
+  history: readonly ConversationTurn[],
+  limit: number,
+): ConversationTurn[] {
+  return history.slice(-limit).map((turn) => ({
+    question: clip(turn.question),
+    answer: turn.answer === null ? null : clip(turn.answer),
+  }));
+}
 
 export type {
   QuestionResponse,
@@ -116,9 +147,11 @@ function errorCodeOf(error: unknown): string {
 }
 
 /**
- * Answers grounded questions: embeds the query, searches the vector store
+ * Answers grounded questions: rewrites a follow-up into a standalone question
+ * when the client sends earlier turns, embeds it, searches the vector store
  * over allowed versions, has the model decide an answer, validates citations
- * with one blind retry, and records diagnostics. Every question that passes
+ * with one blind retry, and records diagnostics. The history only feeds the
+ * rewrite; the answering model never sees it. Every question that passes
  * validation also leaves a Trace (prompt version, outcome, per-Phase time and
  * tokens, never any text); a failing trace store never breaks the answer.
  * Key method: ask(...).
@@ -129,6 +162,7 @@ export class QuestionService implements QuestionAnswerer {
   private readonly gate: QuestionServiceDependencies["gate"];
   private readonly topK: number;
   private readonly scoreThreshold: number;
+  private readonly historyTurns: number;
   private readonly sources: QuestionServiceDependencies["sources"];
   private readonly clock: QuestionServiceDependencies["clock"];
   private readonly diagnostics: QuestionServiceDependencies["diagnostics"];
@@ -142,6 +176,7 @@ export class QuestionService implements QuestionAnswerer {
     this.gate = deps.gate;
     this.topK = deps.topK;
     this.scoreThreshold = deps.scoreThreshold;
+    this.historyTurns = deps.historyTurns ?? DEFAULT_HISTORY_TURNS;
     this.sources = deps.sources;
     this.clock = deps.clock;
     this.diagnostics = deps.diagnostics;
@@ -154,6 +189,7 @@ export class QuestionService implements QuestionAnswerer {
     question: string,
     allowedVersionIds: string[],
     requestId?: string,
+    history: readonly ConversationTurn[] = [],
   ): Promise<QuestionResponse> {
     const validatedQuestion = validateQuestion(question);
     const run: TraceRun = {
@@ -167,6 +203,7 @@ export class QuestionService implements QuestionAnswerer {
     try {
       const result = await this.answer(
         validatedQuestion,
+        recentTurns(history, this.historyTurns),
         allowedVersionIds,
         requestId ?? "auto",
         run,
@@ -193,11 +230,17 @@ export class QuestionService implements QuestionAnswerer {
   }
 
   private async answer(
-    validatedQuestion: string,
+    originalQuestion: string,
+    history: ConversationTurn[],
     allowedVersionIds: string[],
     requestId: string,
     run: TraceRun,
   ): Promise<QuestionResponse> {
+    const validatedQuestion =
+      history.length === 0
+        ? originalQuestion
+        : await this.rewrite(originalQuestion, history, run);
+
     const embedStartedAt = this.stopwatch();
     const vector = await this.model.embedQuery(validatedQuestion);
     run.phases.push({
@@ -292,7 +335,9 @@ export class QuestionService implements QuestionAnswerer {
     await this.diagnostics
       ?.record({
         requestId,
-        question: validatedQuestion,
+        question: originalQuestion,
+        searchedQuestion:
+          validatedQuestion === originalQuestion ? null : validatedQuestion,
         answer: result.answer,
         retrievedChunkIds,
       })
@@ -304,13 +349,41 @@ export class QuestionService implements QuestionAnswerer {
   }
 
   /**
-   * Runs one generation through the gate and records it as a generate Phase,
-   * splitting the wait in the gate (queueMs) from the model work (durationMs).
+   * Turns a follow-up into a standalone question with the latest turns. A
+   * malformed rewrite falls back to the original question: answering it
+   * without context is no worse than before. Gate errors still propagate.
    */
-  private async generate(
+  private async rewrite(
+    question: string,
+    history: ConversationTurn[],
+    run: TraceRun,
+  ): Promise<string> {
+    const output = await this.runPhase("rewrite", 1, run, () =>
+      this.model.condense({ system: buildRewritePrompt(), question, history }),
+    );
+    const parsed = standaloneQuestionSchema.safeParse(output);
+    return parsed.success ? parsed.data.question : question;
+  }
+
+  private generate(
     prompt: GroundedPrompt,
     attempt: number,
     run: TraceRun,
+  ): Promise<unknown> {
+    return this.runPhase("generate", attempt, run, () =>
+      this.model.decide(prompt),
+    );
+  }
+
+  /**
+   * Runs one model call through the gate and records it as a Phase,
+   * splitting the wait in the gate (queueMs) from the model work (durationMs).
+   */
+  private async runPhase(
+    name: TracePhaseName,
+    attempt: number,
+    run: TraceRun,
+    call: () => Promise<ModelGeneration>,
   ): Promise<unknown> {
     const queuedAt = this.stopwatch();
     let startedAt = queuedAt;
@@ -318,12 +391,12 @@ export class QuestionService implements QuestionAnswerer {
     try {
       const generation = await this.gate.run(async () => {
         startedAt = this.stopwatch();
-        const result = await this.model.decide(prompt);
+        const result = await call();
         finishedAt = this.stopwatch();
         return result;
       });
       run.phases.push({
-        name: "generate",
+        name,
         attempt,
         model: generation.model,
         queueMs: startedAt - queuedAt,

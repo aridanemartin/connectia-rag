@@ -65,6 +65,16 @@ function canonicalHandler(deps: QuestionRouteDependencies): RequestHandler {
     const execute = async () => {
       try {
         const parsed = questionRequestSchema.safeParse(request.body);
+        if (
+          !parsed.success &&
+          parsed.error.issues.every((issue) => issue.path[0] === "history")
+        ) {
+          throw new AppError(
+            400,
+            "QUESTION_HISTORY_INVALID",
+            "El historial admite hasta 10 turnos, cada uno con una pregunta de 1 a 1000 caracteres y una respuesta de hasta 4000 o null.",
+          );
+        }
         if (!parsed.success) {
           throw new AppError(
             400,
@@ -91,6 +101,7 @@ function canonicalHandler(deps: QuestionRouteDependencies): RequestHandler {
           parsed.data.question,
           allowedVersionIds,
           request.requestId,
+          parsed.data.history,
         );
         response.status(200).json({ ...result, requestId: request.requestId });
       } catch (error) {

@@ -36,6 +36,7 @@ export class DiagnosticsService implements DiagnosticsRecorder {
       id: randomUUID(),
       requestId: entry.requestId,
       question: entry.question,
+      searchedQuestion: entry.searchedQuestion ?? null,
       answer: entry.answer,
       retrievedChunkIds: entry.retrievedChunkIds,
       expiresAt,

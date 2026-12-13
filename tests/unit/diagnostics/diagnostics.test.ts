@@ -68,6 +68,32 @@ describe("DiagnosticsService", () => {
     closeDatabase(database);
   });
 
+  it("keeps the rewritten question of a follow-up next to the typed one", async () => {
+    const database = createTestDatabase();
+    const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));
+    const repository = new DiagnosticsRepository(database, clock);
+    const service = new DiagnosticsService({
+      repository,
+      enabled: true,
+      ttlHours: 24,
+      clock,
+    });
+
+    await service.record({
+      ...makeEntry(),
+      question: "¿Y el plazo?",
+      searchedQuestion: "¿Cuál es el plazo de matrícula?",
+    });
+    await service.record(makeEntry());
+
+    const entries = repository.listRecent(10);
+    expect(entries.map((entry) => entry.searchedQuestion).sort()).toEqual(
+      ["¿Cuál es el plazo de matrícula?", null].sort(),
+    );
+
+    closeDatabase(database);
+  });
+
   it("stores a diagnostic entry when diagnostics are enabled", async () => {
     const database = createTestDatabase();
     const clock = new MutableClock(new Date("2026-08-16T10:00:00.000Z"));

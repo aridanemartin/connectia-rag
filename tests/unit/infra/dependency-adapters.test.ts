@@ -555,6 +555,43 @@ describe("OllamaProvider", () => {
     });
   });
 
+  it("condenses a follow-up by sending the history and question as data", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      content:
+        '```json\n{"question":"¿Qué se aprende en Ciberseguridad?"}\n```',
+      usage_metadata: { input_tokens: 300, output_tokens: 20 },
+    });
+    const provider = new OllamaProvider(config, {
+      fetch: vi.fn(),
+      chat: { invoke },
+      embeddings: { embedDocuments: vi.fn(), embedQuery: vi.fn() },
+    });
+    const history = [{ question: "¿Horas de Ciberseguridad?", answer: "720." }];
+
+    const rewrite = await provider.condense({
+      system: "rewrite prompt",
+      question: "¿Y qué se aprende en ese curso?",
+      history,
+    });
+
+    expect(invoke).toHaveBeenCalledWith([
+      ["system", "rewrite prompt"],
+      [
+        "human",
+        JSON.stringify({
+          history,
+          question: "¿Y qué se aprende en ese curso?",
+        }),
+      ],
+    ]);
+    expect(rewrite).toEqual({
+      output: { question: "¿Qué se aprende en Ciberseguridad?" },
+      model: "gemma3:12b",
+      inputTokens: 300,
+      outputTokens: 20,
+    });
+  });
+
   it("reports unknown token usage when the chat model omits it", async () => {
     const provider = new OllamaProvider(config, {
       fetch: vi.fn(),

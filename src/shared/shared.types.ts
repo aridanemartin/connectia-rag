@@ -6,6 +6,8 @@ export interface DiagnosticsRecorder {
   record(entry: {
     requestId: string;
     question: string;
+    /** The rewritten question that was searched; null if not rewritten. */
+    searchedQuestion?: string | null;
     answer: string | null;
     retrievedChunkIds: string[];
   }): Promise<void>;

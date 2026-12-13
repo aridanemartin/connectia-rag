@@ -25,6 +25,7 @@ function toDiagnosticEntry(row: DiagnosticRow): DiagnosticEntry {
     id: row.id,
     requestId: row.request_id,
     question: row.question,
+    searchedQuestion: row.searched_question,
     answer: row.answer,
     retrievedChunkIds: chunkIds,
     expiresAt: row.expires_at,
@@ -58,15 +59,16 @@ export class DiagnosticsRepository implements DiagnosticsStore {
       .prepare(
         `
           INSERT INTO diagnostics (
-            id, request_id, question, answer, retrieved_chunk_ids,
-            expires_at, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            id, request_id, question, searched_question, answer,
+            retrieved_chunk_ids, expires_at, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `,
       )
       .run(
         input.id,
         input.requestId,
         input.question,
+        input.searchedQuestion ?? null,
         input.answer,
         JSON.stringify(input.retrievedChunkIds),
         expiresAt,

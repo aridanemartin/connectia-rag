@@ -113,6 +113,10 @@ export async function runAnswer(input: RunAnswerInput): Promise<AnswerRun> {
         generations.push(generation);
         return generation;
       },
+      // Evaluation questions are asked without history, so no rewrite runs.
+      condense: async () => {
+        throw new Error("Las preguntas de evaluación no llevan historial.");
+      },
     },
     vectorStore: { search: async () => pinned },
     sources: {

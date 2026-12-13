@@ -196,6 +196,9 @@ describe("E2E: Document question flow", () => {
           outputTokens: null,
         };
       },
+      condense: async () => {
+        throw new Error("Este flujo no envía historial.");
+      },
     };
 
     const questionService = new QuestionService({

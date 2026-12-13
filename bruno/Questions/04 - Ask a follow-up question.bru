@@ -1,0 +1,39 @@
+meta {
+  name: Ask a follow-up question
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/questions
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "question": "¿Y qué se aprende en ese curso?",
+    "audience": "guest",
+    "history": [
+      {
+        "question": "¿Cuántas horas dura el curso de especialización en Ciberseguridad?",
+        "answer": "El curso de especialización en Ciberseguridad dura 720 horas."
+      }
+    ]
+  }
+}
+
+docs {
+  The API keeps no conversation state: the client sends earlier turns in
+  `history`. The follow-up is rewritten into a standalone question before
+  searching, so the citation should be the Ciberseguridad course, not Python.
+}

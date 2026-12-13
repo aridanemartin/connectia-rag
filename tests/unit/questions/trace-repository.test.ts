@@ -68,6 +68,31 @@ describe("TraceRepository", () => {
     ]);
   });
 
+  it("stores the rewrite of a follow-up as a phase", () => {
+    const { repository } = createRepository();
+    const base = makeTrace();
+    const trace = makeTrace({
+      phases: [
+        {
+          name: "rewrite",
+          attempt: 1,
+          model: "qwen3:8b",
+          queueMs: 3,
+          durationMs: 900,
+          inputTokens: 300,
+          outputTokens: 25,
+        },
+        ...base.phases,
+      ],
+    });
+
+    repository.record(trace);
+
+    expect(
+      repository.listRecent(1)[0]?.phases.map((phase) => phase.name),
+    ).toEqual(["rewrite", "embed", "retrieve", "generate"]);
+  });
+
   it("stores a failed trace with its error code", () => {
     const { repository } = createRepository();
 

@@ -3,6 +3,8 @@ import type { Clock, DiagnosticsRecorder } from "../shared/shared.types.js";
 export interface DiagnosticRecordInput {
   requestId: string;
   question: string;
+  /** The rewritten question that was searched; null if not rewritten. */
+  searchedQuestion?: string | null;
   answer: string | null;
   retrievedChunkIds: string[];
 }
@@ -25,6 +27,7 @@ export interface DiagnosticInput {
   id: string;
   requestId: string;
   question: string;
+  searchedQuestion?: string | null;
   answer: string | null;
   retrievedChunkIds: string[];
   expiresAt: string | Date;
@@ -34,6 +37,7 @@ export interface DiagnosticEntry {
   id: string;
   requestId: string;
   question: string;
+  searchedQuestion: string | null;
   answer: string | null;
   retrievedChunkIds: string[];
   expiresAt: string;
@@ -44,6 +48,7 @@ export interface DiagnosticRow {
   id: string;
   request_id: string;
   question: string;
+  searched_question: string | null;
   answer: string | null;
   retrieved_chunk_ids: string;
   expires_at: string;

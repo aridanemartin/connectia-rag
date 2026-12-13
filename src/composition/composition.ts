@@ -90,6 +90,7 @@ export function createComposition(
       }),
       topK: config.RAG_TOP_K,
       scoreThreshold: config.RAG_SCORE_THRESHOLD,
+      historyTurns: config.RAG_HISTORY_TURNS,
       sources,
       clock,
       diagnostics,

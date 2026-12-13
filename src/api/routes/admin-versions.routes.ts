@@ -203,6 +203,7 @@ export function createAdminVersionsRouter(
             parsed.data.question,
             allowed,
             request.requestId,
+            parsed.data.history,
           );
           response
             .status(200)
